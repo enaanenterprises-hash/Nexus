@@ -479,6 +479,29 @@ textarea {
   }
 }
 
+/* Premium brushed sterling silver & platinum metallic display ink on pitch black */
+.hero-silver-ink {
+  display: inline-block;
+  color: #e6e7ec;
+  background: linear-gradient(180deg, #ffffff 0%, #e4e5ea 50%, #b4b6bd 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  padding-bottom: 0.06em;
+  margin-bottom: -0.06em;
+}
+
+.hero-platinum-ink {
+  display: inline-block;
+  color: #f4f5f8;
+  background: linear-gradient(180deg, #ffffff 0%, #f0f1f5 56%, #caccd3 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  padding-bottom: 0.06em;
+  margin-bottom: -0.06em;
+}
+
 /* Precision flat logo aperture micro-rotation */
 .nexus-flat-mark .nexus-mark-rotor {
   transform-origin: 53.3px 53.37px;
