@@ -28,7 +28,7 @@ const MAX_PARTICLES = 40000;
 const STATE_WIDTH = 256;
 const DISP_MAP_SIZE = 96;
 const PIXEL_BUDGET = 4.5e6;
-const INTRO_SECONDS = 1.45;
+const INTRO_SECONDS = 2.15;
 const SETTLE_SECONDS = 4.5;
 
 // Measured 3-blade pinwheel geometry in normalized [-1, 1] logo space (+y UP)
@@ -455,14 +455,62 @@ void main() {
   vec3 p = drift(home, seed, id, life);
   if (uStirred > 0.5) p += texelFetch(tOffset, cell, 0).xyz;
 
+  float reveal = 1.0;
+  float introSizeScale = 1.0;
+  float introGlow = 0.0;
+
+  if (uReveal < 0.999) {
+    float rA = random(id * 17u + 3u);
+    float rB = random(id * 17u + 11u);
+    float rC = random(id * 17u + 23u);
+    float rD = random(id * 17u + 37u);
+
+    float startDelay = rA * 0.24;
+    float endTime = min(startDelay + 0.68 + rB * 0.14, 1.0);
+    float rawT = clamp((uReveal - startDelay) / max(endTime - startDelay, 0.01), 0.0, 1.0);
+
+    // Smooth acceleration from wide drift + magnetic ease-out into exact blade positions
+    float easeIn = rawT * rawT * (3.0 - 2.0 * rawT);
+    float easeOut = 1.0 - pow(1.0 - rawT, 3.6);
+    float arrive = mix(easeIn, easeOut, 0.65);
+    float scatterAmt = 1.0 - arrive;
+
+    // Borderless wide scattered cloud around the logo with organic density taper
+    float scatterAngle = rC * 6.2831853;
+    float scatterDist = 0.55 + 1.85 * pow(rD, 0.78);
+    vec2 scatterDir = vec2(cos(scatterAngle), sin(scatterAngle));
+    vec2 outwardBias = normalize(home.xy + vec2(1e-4)) * (0.28 + 0.45 * rB);
+    vec2 scatterXY = scatterDir * scatterDist + outwardBias;
+    float scatterZ = (rA - 0.5) * 1.4;
+
+    // Gentle pinwheel vortex swirl + perpendicular drift wave as particles flow home
+    float swirlAng = scatterAmt * scatterAmt * (0.72 + 0.48 * rB);
+    float cs = cos(swirlAng);
+    float sn = sin(swirlAng);
+    vec2 curvedOffset = vec2(
+      scatterXY.x * cs - scatterXY.y * sn,
+      scatterXY.x * sn + scatterXY.y * cs
+    );
+    float midFlight = sin(arrive * 3.14159265);
+    vec2 perp = vec2(-scatterDir.y, scatterDir.x);
+    vec2 wave = perp * (sin(arrive * 4.5 + rC * 6.2831853) * midFlight * 0.14);
+
+    p.xy += curvedOffset * scatterAmt + wave;
+    p.z += scatterZ * scatterAmt;
+
+    // Fade in softly as a shimmering scattered cloud, brightening smoothly into crisp blades
+    float cloudFade = smoothstep(0.0, 0.16, uReveal - rA * 0.07);
+    reveal = mix(cloudFade * 0.8, 1.0, arrive);
+    introSizeScale = mix(0.68, 1.0, arrive);
+    introGlow = 0.18 * midFlight;
+  }
+
   float front = p.z * 0.5 + 0.5;
   float depthSize = mix(1.0, 0.72 + 0.56 * front, uDepth);
   float depthLight = mix(1.0, 0.48 + 0.66 * front, uDepth);
   float blink = sin(uDustTime * (2.2 + 5.8 * random(id * 7u + 5u)) + random(id * 7u + 6u) * 6.2831853);
   float twinkle = mix(1.0, smoothstep(-0.85, -0.5, blink), uTwinkle);
   float fade = smoothstep(0.03, 0.14, life);
-  float order = (1.0 - clamp((home.y + 1.0) * 0.5, 0.0, 1.0)) * 0.48 + random(id * 7u + 8u) * 0.28;
-  float reveal = smoothstep(order, order + 0.22, uReveal);
   float alpha = random(id * 7u + 9u) < 0.55 || home.w > 3.5 ? 1.0 : 0.68;
 
   vec2 heroScreen = uCenter + p.xy * uRadius;
@@ -511,7 +559,7 @@ void main() {
     reveal = mix(reveal, 1.0, localT);
   }
 
-  float size = seed.x * uPointScale * sizeScale * (0.38 + 0.92 * life) * depthSize * mix(0.5, 1.0, reveal);
+  float size = seed.x * uPointScale * sizeScale * (0.38 + 0.92 * life) * depthSize * introSizeScale;
   gl_Position = vec4(screen / uViewport * 2.0 - 1.0, 0.0, 1.0);
   float px = size * uDpr;
   gl_PointSize = navDensityMask > 0.01 ? (px + 1.8) : 0.0;
@@ -523,7 +571,7 @@ void main() {
     color *
     navGain *
     navDensityMask *
-    (1.0 + flightBoost * 0.32) *
+    (1.0 + flightBoost * 0.32 + introGlow) *
     alpha *
     fade *
     twinkle *
@@ -1203,7 +1251,7 @@ export function NexusParticleLogo({
       dustUniforms.uDepth.value = clamp(s.depth, 0, 1);
       dustUniforms.uTwinkle.value = clamp(s.twinkle, 0, 1);
       dustUniforms.uPointScale.value = Math.max(1.38, heroR / 225);
-      dustUniforms.uReveal.value = smooth(0.08, 0.92, introClock);
+      dustUniforms.uReveal.value = introClock;
       dustUniforms.uTones.value = pColors.tones.flat();
       dustUniforms.uRimTone.value = pColors.rim;
       dustUniforms.uShape.value = s.particleShape === 'square' ? 0 : 1;
