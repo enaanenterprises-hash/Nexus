@@ -139,23 +139,23 @@ export function HeroStage() {
         </GlassSurface>
       </header>
 
-      {/* Pure Black Welcome Stage with Faint Background "Nexus" Wordmark & Interactive Silver Particle Logo */}
+      {/* Pure Black Welcome Stage with Faint Edge-to-Edge "Welcome" Wordmark & Interactive Silver Particle Logo */}
       <section
         id="hero-top"
         data-obsidian-band="true"
         aria-label="Nexus"
-        className="relative flex min-h-[100svh] w-full items-center justify-center overflow-hidden bg-[#000000] px-6"
+        className="relative flex min-h-[100svh] w-full items-center justify-center overflow-hidden bg-[#000000] px-6 pt-6 sm:pt-8"
       >
         <h1 className="sr-only">Nexus</h1>
 
-        {/* Faint full-screen "Welcome" wordmark fading downward into pure black */}
+        {/* Faint edge-to-edge "Welcome" wordmark fading downward into pure black */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 z-[1] flex items-center justify-center overflow-hidden select-none"
         >
           <svg
-            viewBox="0 0 1680 330"
-            className="block h-auto w-[96vw] max-w-none select-none"
+            viewBox="0 0 1396 340"
+            className="block h-auto w-[98.5vw] max-w-none select-none"
             preserveAspectRatio="xMidYMid meet"
             role="presentation"
           >
@@ -168,8 +168,8 @@ export function HeroStage() {
               </linearGradient>
             </defs>
             <text
-              x="840"
-              y="272"
+              x="698"
+              y="284"
               textAnchor="middle"
               fill={`url(#${wordmarkGradId})`}
               style={{
@@ -188,7 +188,7 @@ export function HeroStage() {
         <div
           ref={heroAnchorRef}
           aria-hidden="true"
-          className="relative z-10 aspect-square w-[min(72vw,360px)] cursor-pointer sm:w-[420px] lg:w-[470px]"
+          className="relative z-10 aspect-square w-[min(88vw,440px)] cursor-pointer sm:w-[540px] lg:w-[min(72vh,650px)]"
         />
       </section>
 
@@ -198,17 +198,11 @@ export function HeroStage() {
         navSlotRef={navSlotRef}
         headerRef={headerRef}
         color="#c4c6ce"
-        particleCount={16000}
+        particleCount={22000}
         particleShape="round"
-        strands={5}
-        crackle={0.9}
-        flares={0.8}
-        glow={1}
-        sparks={0.85}
         depth={0.7}
         sway={0.32}
         twinkle={0.72}
-        haze={0.72}
         dustSpeed={1.35}
         hoverStrength={0.8}
       />
