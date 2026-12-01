@@ -25,6 +25,7 @@ export interface NexusParticleLogoProps {
 
 const MAX_PARTICLES = 40000;
 const STATE_WIDTH = 256;
+const DISP_MAP_SIZE = 96;
 const PIXEL_BUDGET = 4.5e6;
 const INTRO_SECONDS = 1.45;
 const SETTLE_SECONDS = 4.5;
@@ -73,6 +74,8 @@ const buildSilverPalette = (tintHex: string) => {
 
   return {
     rim: mixRgb(base, [0.82, 0.83, 0.87], 0.35),
+    rimHot: platinum,
+    rimDeep: mixRgb(base, slate, 0.58),
     tones: [
       mixRgb(base, slate, 0.36), // deep pewter
       mixRgb(base, slate, 0.16), // brushed silver shadow
@@ -215,6 +218,11 @@ const vec2 BLADE0_V0 = vec2(0.1850, 0.8600);
 const vec2 BLADE0_V1 = vec2(0.6310, 0.5512);
 const vec2 BLADE0_V2 = vec2(0.6310, -0.1198);
 const vec2 BLADE0_V3 = vec2(0.1850, -0.1198);
+const float BLADE0_L0 = 0.542516;
+const float BLADE0_L1 = 0.671000;
+const float BLADE0_L2 = 0.446000;
+const float BLADE0_L3 = 0.979800;
+const float BLADE0_PERIM = 2.639316;
 
 vec2 rotPivot(vec2 p, float angle) {
   vec2 d = p - NEXUS_PIVOT;
@@ -223,20 +231,27 @@ vec2 rotPivot(vec2 p, float angle) {
   return NEXUS_PIVOT + vec2(c * d.x - s * d.y, s * d.x + c * d.y);
 }
 
-float edgeDistSq(vec2 p, vec2 a, vec2 b) {
+float edgeDistSq(vec2 p, vec2 a, vec2 b, out float h) {
   vec2 e = b - a;
   vec2 w = p - a;
-  float h = clamp(dot(w, e) / dot(e, e), 0.0, 1.0);
+  h = clamp(dot(w, e) / dot(e, e), 0.0, 1.0);
   vec2 q = w - e * h;
   return dot(q, q);
 }
 
-float sdBlade0(vec2 p) {
-  float d0 = edgeDistSq(p, BLADE0_V0, BLADE0_V1);
-  float d1 = edgeDistSq(p, BLADE0_V1, BLADE0_V2);
-  float d2 = edgeDistSq(p, BLADE0_V2, BLADE0_V3);
-  float d3 = edgeDistSq(p, BLADE0_V3, BLADE0_V0);
-  float dSq = min(min(d0, d1), min(d2, d3));
+float sdBlade0Perim(vec2 p, out float perimFrac) {
+  float h0, h1, h2, h3;
+  float d0 = edgeDistSq(p, BLADE0_V0, BLADE0_V1, h0);
+  float d1 = edgeDistSq(p, BLADE0_V1, BLADE0_V2, h1);
+  float d2 = edgeDistSq(p, BLADE0_V2, BLADE0_V3, h2);
+  float d3 = edgeDistSq(p, BLADE0_V3, BLADE0_V0, h3);
+
+  float dSq = d0;
+  float perimPos = h0 * BLADE0_L0;
+  if (d1 < dSq) { dSq = d1; perimPos = BLADE0_L0 + h1 * BLADE0_L1; }
+  if (d2 < dSq) { dSq = d2; perimPos = BLADE0_L0 + BLADE0_L1 + h2 * BLADE0_L2; }
+  if (d3 < dSq) { dSq = d3; perimPos = BLADE0_L0 + BLADE0_L1 + BLADE0_L2 + h3 * BLADE0_L3; }
+  perimFrac = perimPos / BLADE0_PERIM;
 
   float s = 1.0;
   vec2 e0 = BLADE0_V0 - BLADE0_V3; vec2 w0 = p - BLADE0_V3;
@@ -255,11 +270,21 @@ float sdBlade0(vec2 p) {
   return s * sqrt(dSq);
 }
 
+float sdNexusLogoPerim(vec2 p, out float perimFrac) {
+  float f0, f1, f2;
+  float d0 = sdBlade0Perim(p, f0);
+  float d1 = sdBlade0Perim(rotPivot(p, 2.09439510), f1);
+  float d2 = sdBlade0Perim(rotPivot(p, -2.09439510), f2);
+  float d = d0;
+  perimFrac = f0;
+  if (d1 < d) { d = d1; perimFrac = f1; }
+  if (d2 < d) { d = d2; perimFrac = f2; }
+  return d;
+}
+
 float sdNexusLogo(vec2 p) {
-  float d0 = sdBlade0(p);
-  float d1 = sdBlade0(rotPivot(p, 2.09439510));
-  float d2 = sdBlade0(rotPivot(p, -2.09439510));
-  return min(d0, min(d1, d2));
+  float fp;
+  return sdNexusLogoPerim(p, fp);
 }
 `;
 
@@ -305,6 +330,90 @@ vec3 drift(vec4 home, vec4 seed, uint id, out float life) {
 }
 `;
 
+const dispMapVertex = `#version 300 es
+precision highp float;
+precision highp int;
+
+in float aIndex;
+
+uniform sampler2D tHome;
+uniform sampler2D tOffset;
+
+out float vDisp;
+
+void main() {
+  ivec2 cell = ivec2(int(mod(aIndex, ${STATE_WIDTH}.0)), int(floor(aIndex / ${STATE_WIDTH}.0)));
+  vec4 home = texelFetch(tHome, cell, 0);
+  vec3 o = texelFetch(tOffset, cell, 0).xyz;
+  vDisp = smoothstep(0.018, 0.24, length(o.xy));
+  gl_Position = vec4(home.xy, 0.0, 1.0);
+  gl_PointSize = 11.0;
+}
+`;
+
+const dispMapFragment = `#version 300 es
+precision highp float;
+
+in float vDisp;
+out vec4 fragColor;
+
+void main() {
+  vec2 q = gl_PointCoord * 2.0 - 1.0;
+  float r2 = dot(q, q);
+  if (r2 > 1.0) discard;
+  float w = exp(-r2 * 2.6);
+  fragColor = vec4(vDisp * w, w, 0.0, 1.0);
+}
+`;
+
+const outlineFragment = `#version 300 es
+precision highp float;
+
+uniform sampler2D tDispMap;
+uniform vec2 uCenter;
+uniform float uRadius;
+uniform float uDpr;
+uniform float uTime;
+uniform float uMorph;
+uniform float uEncode;
+uniform vec3 uRim;
+uniform vec3 uRimHot;
+uniform vec3 uRimDeep;
+
+in vec2 vUv;
+out vec4 fragColor;
+${logoGeometryChunk}
+
+void main() {
+  float heroMask = 1.0 - smoothstep(0.0, 0.32, uMorph);
+  if (heroMask <= 0.002) discard;
+
+  vec2 q = (gl_FragCoord.xy / uDpr - uCenter) / uRadius;
+  float perimFrac;
+  float dNorm = sdNexusLogoPerim(q, perimFrac);
+  float dPx = dNorm * uRadius;
+  float maxBand = max(20.0, uRadius * 0.065);
+  if (abs(dPx) > maxBand) discard;
+
+  vec2 dispTex = texture(tDispMap, q * 0.5 + 0.5).rg;
+  float coverage = smoothstep(0.05, 0.4, dispTex.g);
+  float localDisp = smoothstep(0.04, 0.52, dispTex.r / max(dispTex.g, 0.25)) * coverage;
+  if (localDisp <= 0.002) discard;
+
+  float coreW = max(1.05, uRadius * 0.0034);
+  float sheathW = max(4.2, uRadius * 0.015);
+  float haloW = max(11.0, uRadius * 0.038);
+  float d2 = dPx * dPx;
+  float core = exp(-d2 / (coreW * coreW));
+  float sheath = exp(-d2 / (sheathW * sheathW));
+  float halo = exp(-d2 / (haloW * haloW));
+  float shimmer = 0.84 + 0.16 * sin(perimFrac * 6.2831853 * 6.0 - uTime * 2.4);
+
+  vec3 col = (uRimHot * core * 0.92 + uRim * sheath * 0.44 + uRimDeep * halo * 0.26) * shimmer * localDisp * heroMask;
+  fragColor = vec4(col * uEncode, 0.0);
+}
+`;
+
 const dustVertex = `#version 300 es
 precision highp float;
 precision highp int;
@@ -327,7 +436,6 @@ uniform float uPointScale;
 uniform float uReveal;
 uniform float uEncode;
 uniform float uMorph;
-uniform float uTotalParticles;
 uniform vec3 uTones[5];
 uniform vec3 uRimTone;
 
@@ -391,9 +499,8 @@ void main() {
     screen = bezierPos + flightCurl;
     screen.y = min(screen.y, uViewport.y - 4.0);
 
-    // Thin particle count and soften additive luminance when docked at 22px in the navbar
-    float navRank = float(id) / max(uTotalParticles, 1.0);
-    float navKeep = navRank <= 0.038 ? 1.0 : 0.0;
+    // Keep docked navbar concentration constant and light (~820 particles) regardless of hero particle count
+    float navKeep = float(id) <= 820.0 ? 1.0 : 0.0;
     navDensityMask = mix(1.0, navKeep, smoothstep(0.32, 0.90, localT));
 
     sizeScale = mix(1.0, 0.30, easedT) + 0.18 * inFlight;
@@ -587,7 +694,7 @@ export function NexusParticleLogo({
   navSlotRef,
   headerRef,
   color = '#c4c6ce',
-  particleCount = 22000,
+  particleCount = 28000,
   particleShape = 'round',
   depth = 0.7,
   sway = 0.32,
@@ -664,6 +771,19 @@ export function NexusParticleLogo({
       magFilter: gl.NEAREST,
     });
 
+    const dispTarget = halfFloat
+      ? new RenderTarget(gl, {
+          width: DISP_MAP_SIZE,
+          height: DISP_MAP_SIZE,
+          depth: false,
+          type: gl2.HALF_FLOAT,
+          format: gl.RGBA,
+          internalFormat: gl2.RGBA16F,
+          minFilter: gl.LINEAR,
+          magFilter: gl.LINEAR,
+        })
+      : null;
+
     const dustShared = {
       uDustTime: { value: 0 },
       uTurn: { value: [0, 0] },
@@ -671,26 +791,48 @@ export function NexusParticleLogo({
       tSeed: { value: blank },
     };
 
+    const sharedCenter = { value: [0, 0] };
+    const sharedRadius = { value: 300 };
+    const sharedDpr = { value: 1 };
+    const sharedMorph = { value: 0 };
+
     const dustUniforms = {
       ...dustShared,
       tOffset: { value: blank },
       uStirred: { value: 0 },
-      uCenter: { value: [0, 0] },
+      uCenter: sharedCenter,
       uNavCenter: { value: [0, 0] },
       uViewport: { value: [1, 1] },
-      uRadius: { value: 260 },
+      uRadius: sharedRadius,
       uNavRadius: { value: 11 },
-      uDpr: { value: 1 },
+      uDpr: sharedDpr,
       uDepth: { value: 0.7 },
       uTwinkle: { value: 0.72 },
       uPointScale: { value: 1 },
       uReveal: { value: 0 },
       uEncode: { value: encode },
-      uMorph: { value: 0 },
-      uTotalParticles: { value: 22000 },
+      uMorph: sharedMorph,
       uTones: { value: new Array<number>(15).fill(1) },
       uRimTone: { value: [1, 1, 1] },
       uShape: { value: 1 },
+    };
+
+    const dispMapUniforms = {
+      tHome: dustShared.tHome,
+      tOffset: { value: blank },
+    };
+
+    const outlineUniforms = {
+      tDispMap: { value: dispTarget ? dispTarget.texture : blank },
+      uCenter: sharedCenter,
+      uRadius: sharedRadius,
+      uDpr: sharedDpr,
+      uTime: { value: 0 },
+      uMorph: sharedMorph,
+      uEncode: { value: encode },
+      uRim: { value: [1, 1, 1] },
+      uRimHot: { value: [1, 1, 1] },
+      uRimDeep: { value: [0.3, 0.3, 0.35] },
     };
 
     const stirUniforms = {
@@ -724,6 +866,35 @@ export function NexusParticleLogo({
         depthWrite: false,
       })
     );
+
+    const dispProgram = dispTarget
+      ? additive(
+          new Program(gl, {
+            vertex: dispMapVertex,
+            fragment: dispMapFragment,
+            uniforms: dispMapUniforms,
+            transparent: true,
+            depthTest: false,
+            depthWrite: false,
+          })
+        )
+      : null;
+
+    const outlineMesh = dispTarget
+      ? new Mesh(gl, {
+          geometry,
+          program: additive(
+            new Program(gl, {
+              vertex: passVertex,
+              fragment: outlineFragment,
+              uniforms: outlineUniforms,
+              transparent: true,
+              depthTest: false,
+              depthWrite: false,
+            })
+          ),
+        })
+      : null;
 
     const stirMesh = halfFloat
       ? new Mesh(gl, {
@@ -786,11 +957,11 @@ export function NexusParticleLogo({
 
     interface DustLayer {
       requested: number;
-      count: number;
       rows: number;
       home: Texture;
       seed: Texture;
       mesh: Mesh;
+      dispMesh: Mesh | null;
       read: RenderTarget | null;
       write: RenderTarget | null;
     }
@@ -831,11 +1002,11 @@ export function NexusParticleLogo({
       const points = new Geometry(gl, { aIndex: { size: 1, data: indices } });
       dust = {
         requested: total,
-        count: data.count,
         rows: data.rows,
         home: dataTexture(data.home, data.rows),
         seed: dataTexture(data.seed, data.rows),
         mesh: new Mesh(gl, { mode: gl.POINTS, geometry: points, program: dustProgram }),
+        dispMesh: dispProgram ? new Mesh(gl, { mode: gl.POINTS, geometry: points, program: dispProgram }) : null,
         read: stirMesh ? stateTarget(data.rows) : null,
         write: stirMesh ? stateTarget(data.rows) : null,
       };
@@ -852,6 +1023,7 @@ export function NexusParticleLogo({
     let raf = 0;
     let last = performance.now();
     let dustTime = 0;
+    let outlineTime = 0;
     let swayClock = 0;
     let introClock = 0;
     let morphClock = 0;
@@ -885,7 +1057,7 @@ export function NexusParticleLogo({
 
       let heroCx = width * 0.5;
       let heroCyDom = height * 0.5;
-      let heroR = Math.min(width, height) * 0.34;
+      let heroR = Math.min(width, height) * 0.38;
 
       const heroEl = heroRef.current;
       if (heroEl) {
@@ -990,6 +1162,7 @@ export function NexusParticleLogo({
 
       if (moving) {
         dustTime += dt * Math.max(0, s.dustSpeed) * (1 + surge * 0.4);
+        outlineTime += dt;
         swayClock += dt * Math.max(0, s.dustSpeed);
       }
 
@@ -1013,21 +1186,26 @@ export function NexusParticleLogo({
         swing * 0.1 * Math.sin(swayClock * 0.17 + 1.3) - look.y * 0.14,
       ];
 
-      dustUniforms.uCenter.value = [heroCx, heroCyWebgl];
-      dustUniforms.uRadius.value = heroR;
+      sharedCenter.value = [heroCx, heroCyWebgl];
+      sharedRadius.value = heroR;
+      sharedDpr.value = renderer.dpr;
+      sharedMorph.value = smoothMorph;
+
       dustUniforms.uNavCenter.value = [navCx, navCyWebgl];
       dustUniforms.uNavRadius.value = navR;
-      dustUniforms.uDpr.value = renderer.dpr;
-      dustUniforms.uMorph.value = smoothMorph;
       dustUniforms.uViewport.value = [width, height];
       dustUniforms.uDepth.value = clamp(s.depth, 0, 1);
       dustUniforms.uTwinkle.value = clamp(s.twinkle, 0, 1);
-      dustUniforms.uPointScale.value = Math.max(1.35, heroR / 195);
+      dustUniforms.uPointScale.value = Math.max(1.38, heroR / 225);
       dustUniforms.uReveal.value = smooth(0.08, 0.92, introClock);
-      dustUniforms.uTotalParticles.value = dust ? dust.count : 22000;
       dustUniforms.uTones.value = pColors.tones.flat();
       dustUniforms.uRimTone.value = pColors.rim;
       dustUniforms.uShape.value = s.particleShape === 'square' ? 0 : 1;
+
+      outlineUniforms.uTime.value = outlineTime;
+      outlineUniforms.uRim.value = pColors.rim;
+      outlineUniforms.uRimHot.value = pColors.rimHot;
+      outlineUniforms.uRimDeep.value = pColors.rimDeep;
 
       const layer = dust;
       if (layer && stirMesh && (stirEnergy > 0.002 || kick)) stirring = SETTLE_SECONDS;
@@ -1051,11 +1229,17 @@ export function NexusParticleLogo({
         }
       }
       kick = null;
+      const currentOffsetTex = layer && layer.read ? layer.read.textures[0]! : blank;
       dustUniforms.uStirred.value = stirred ? 1 : 0;
-      dustUniforms.tOffset.value = layer && layer.read ? layer.read.textures[0]! : blank;
+      dustUniforms.tOffset.value = currentOffsetTex;
+      dispMapUniforms.tOffset.value = currentOffsetTex;
 
       gl.clearColor(0, 0, 0, 0);
-      if (dust) {
+      if (stirred && smoothMorph < 0.32 && dust && dust.dispMesh && dispTarget && outlineMesh) {
+        renderer.render({ scene: dust.dispMesh, target: dispTarget, clear: true });
+        renderer.render({ scene: outlineMesh, target: sceneTarget, clear: true });
+        renderer.render({ scene: dust.mesh, target: sceneTarget, clear: false });
+      } else if (dust) {
         renderer.render({ scene: dust.mesh, target: sceneTarget, clear: true });
       } else {
         renderer.bindFramebuffer({ target: gl.FRAMEBUFFER, buffer: sceneTarget.buffer });
@@ -1161,6 +1345,7 @@ export function NexusParticleLogo({
       document.removeEventListener('visibilitychange', onVisibility);
       wakeRef.current = null;
       disposeDust();
+      disposeTarget(dispTarget);
       disposeTarget(sceneTarget);
       gl.getExtension('WEBGL_lose_context')?.loseContext();
       if (canvas.parentNode) canvas.parentNode.removeChild(canvas);

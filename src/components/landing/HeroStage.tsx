@@ -139,22 +139,22 @@ export function HeroStage() {
         </GlassSurface>
       </header>
 
-      {/* Pure Black Welcome Stage with Faint Edge-to-Edge "Welcome" Wordmark & Interactive Silver Particle Logo */}
+      {/* Pure Black Welcome Stage with Faint Edge-to-Edge "Nexus" Wordmark, Pure-Particle Logo & Subscript */}
       <section
         id="hero-top"
         data-obsidian-band="true"
         aria-label="Nexus"
-        className="relative flex min-h-[100svh] w-full items-center justify-center overflow-hidden bg-[#000000] px-6 pt-6 sm:pt-8"
+        className="relative flex min-h-[100svh] w-full items-center justify-center overflow-hidden bg-[#000000] px-6 pt-8 pb-12 sm:pt-10 sm:pb-14"
       >
         <h1 className="sr-only">Nexus</h1>
 
-        {/* Faint edge-to-edge "Welcome" wordmark fading downward into pure black */}
+        {/* Faint edge-to-edge "Nexus" wordmark fading downward into pure black */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 z-[1] flex items-center justify-center overflow-hidden select-none"
         >
           <svg
-            viewBox="0 0 1396 340"
+            viewBox="0 0 1000 355"
             className="block h-auto w-[98.5vw] max-w-none select-none"
             preserveAspectRatio="xMidYMid meet"
             role="presentation"
@@ -168,18 +168,18 @@ export function HeroStage() {
               </linearGradient>
             </defs>
             <text
-              x="698"
-              y="284"
+              x="500"
+              y="296"
               textAnchor="middle"
               fill={`url(#${wordmarkGradId})`}
               style={{
                 fontFamily: "var(--font-display)",
-                fontSize: "372px",
+                fontSize: "388px",
                 fontWeight: 500,
-                letterSpacing: "-0.046em",
+                letterSpacing: "-0.048em",
               }}
             >
-              Welcome
+              Nexus
             </text>
           </svg>
         </div>
@@ -188,8 +188,13 @@ export function HeroStage() {
         <div
           ref={heroAnchorRef}
           aria-hidden="true"
-          className="relative z-10 aspect-square w-[min(88vw,440px)] cursor-pointer sm:w-[540px] lg:w-[min(72vh,650px)]"
+          className="relative z-10 aspect-square w-[min(94vw,480px)] cursor-pointer sm:w-[min(78svh,640px)] lg:w-[min(84svh,780px)]"
         />
+
+        {/* Subtle bottom subscript */}
+        <p className="pointer-events-none absolute inset-x-0 bottom-7 z-20 px-6 text-center font-sans text-[13px] font-normal tracking-[0.015em] text-[#b4b7c2]/75 select-none sm:bottom-9 sm:text-[14px]">
+          Build Unified Workflows
+        </p>
       </section>
 
       {/* Fixed WebGL2 Particle Stage: morphs smoothly from hero center into the top-left navbar slot on scroll */}
@@ -198,7 +203,7 @@ export function HeroStage() {
         navSlotRef={navSlotRef}
         headerRef={headerRef}
         color="#c4c6ce"
-        particleCount={22000}
+        particleCount={28000}
         particleShape="round"
         depth={0.7}
         sway={0.32}
