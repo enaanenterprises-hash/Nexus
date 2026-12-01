@@ -1,8 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Check } from "lucide-react";
 import GlassSurface from "./GlassSurface";
 import { NexusParticleLogo } from "./NexusParticleLogo";
 
@@ -21,6 +21,9 @@ export function HeroStage() {
   const [privacyActive, setPrivacyActive] = useState(false);
   const [overLight, setOverLight] = useState(false);
   const [heroRevealed, setHeroRevealed] = useState(false);
+  const [email, setEmail] = useState("");
+  const [waitlistStatus, setWaitlistStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
+  const [waitlistMessage, setWaitlistMessage] = useState<string | null>(null);
 
   const headerRef = useRef<HTMLElement | null>(null);
   const heroAnchorRef = useRef<HTMLDivElement | null>(null);
@@ -103,6 +106,40 @@ export function HeroStage() {
     };
   }, []);
 
+  async function handleWaitlistSubmit(e: FormEvent) {
+    e.preventDefault();
+    const trimmed = email.trim();
+    if (!trimmed) {
+      setWaitlistStatus("error");
+      setWaitlistMessage("Please enter your email address.");
+      return;
+    }
+
+    setWaitlistStatus("loading");
+    setWaitlistMessage(null);
+
+    try {
+      const res = await fetch("/api/waitlist", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: trimmed }),
+      });
+      const data = await res.json();
+
+      if (res.ok && data.ok) {
+        setWaitlistStatus("success");
+        setWaitlistMessage(data.message || "You're on the waitlist.");
+        setEmail("");
+      } else {
+        setWaitlistStatus("error");
+        setWaitlistMessage(data.error || "Please check your email address.");
+      }
+    } catch {
+      setWaitlistStatus("error");
+      setWaitlistMessage("Network error. Try again.");
+    }
+  }
+
   return (
     <>
       {/* Fixed Compact Refractive Liquid Glass Menu Bar (<GlassSurface />) */}
@@ -128,10 +165,10 @@ export function HeroStage() {
             overLight ? "landing-glass-nav--over-light" : ""
           } mx-auto max-w-[1080px]`}
         >
-          <div className="flex h-full w-full items-center justify-between gap-3 pr-1.5 pl-4 sm:pr-1.5 sm:pl-5">
+          <div className="flex h-full w-full items-center justify-between gap-3 pr-2 pl-4 sm:pr-2.5 sm:pl-5">
             <Link
               href="/"
-              aria-label="NEXUS home"
+              aria-label="Nexus home"
               className="relative inline-flex h-full items-center rounded-full pr-[28px] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white/75"
             >
               <span
@@ -140,10 +177,14 @@ export function HeroStage() {
                 aria-hidden="true"
               />
               <span
-                className="landing-glass-text--dark font-literary inline-block text-[15.5px] font-medium tracking-[0.09em] text-[#f5f5f7] will-change-transform"
-                style={{ transform: "translate3d(calc(var(--nav-logo-progress, 0) * 28px), 0, 0)" }}
+                className="landing-glass-text--dark inline-block text-[16.5px] font-medium tracking-[-0.02em] text-[#f5f5f7] will-change-transform"
+                style={{
+                  fontFamily:
+                    'var(--font-general-sans), -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif',
+                  transform: "translate3d(calc(var(--nav-logo-progress, 0) * 28px), 0, 0)",
+                }}
               >
-                NEXUS
+                Nexus
               </span>
             </Link>
 
@@ -170,46 +211,39 @@ export function HeroStage() {
               })}
             </nav>
 
-            <div className="flex items-center gap-1.5 sm:gap-2">
+            <div className="flex items-center">
               <Link
                 href="/signup"
-                className="landing-glass-text--dark hidden h-8 items-center justify-center rounded-full px-3 text-[14px] font-medium text-white/[0.88] transition-all duration-200 hover:bg-white/[0.1] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/75 sm:inline-flex"
+                className="landing-glass-text--dark inline-flex h-8 items-center justify-center rounded-full bg-white/[0.06] px-3.5 text-[13.5px] font-medium text-white/[0.9] ring-1 ring-inset ring-white/[0.14] transition-all duration-200 hover:bg-white/[0.12] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/75"
               >
                 Sign in
               </Link>
-              <a
-                href="#waitlist"
-                className="gal-btn-tactile group inline-flex h-[34px] items-center justify-center gap-1.5 rounded-full bg-[#f5f5f7] px-3.5 text-[13.5px] font-medium text-[#09090b] shadow-[0_6px_18px_-6px_rgba(0,0,0,0.6),inset_0_1px_0_rgba(255,255,255,1)] transition-all duration-200 hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/75 sm:px-4"
-              >
-                <span>Join waitlist</span>
-                <ArrowRight className="gal-arrow-shift h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
-              </a>
             </div>
           </div>
         </GlassSurface>
       </header>
 
-      {/* Pure Black Split Welcome Stage: Synchronized Line-by-Line Editorial Headline + Right Particle Logo */}
+      {/* Pure Black Split Welcome Stage: Line-by-Line Headline + Inline Waitlist + Enlarged Right Particle Logo */}
       <section
         id="hero-top"
         data-obsidian-band="true"
         aria-label="Nexus"
-        className="relative flex min-h-[100svh] w-full items-center overflow-hidden bg-[#000000]"
+        className="relative flex min-h-[100svh] w-full items-start overflow-hidden bg-[#000000] lg:items-center"
       >
-        <div className="mx-auto grid w-full max-w-[1360px] grid-cols-1 items-center gap-6 px-6 pt-24 pb-10 sm:px-10 sm:pt-24 sm:pb-12 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)] lg:gap-8 lg:px-14 lg:pt-16 lg:pb-10">
-          {/* Left Column: Line-by-line Animated Gambetta Headline + Golden-Orange Medallions */}
-          <div className="relative z-20 flex flex-col items-start text-left">
-            <h1
-              data-hero-revealed={heroRevealed ? "true" : "false"}
-              className="font-literary max-w-[650px] text-[clamp(2.2rem,4.5vw,4.35rem)] font-normal leading-[1.1] tracking-[-0.036em] text-[#f5f5f7]"
-            >
+        <div className="mx-auto flex min-h-[100svh] w-full max-w-[1400px] flex-col justify-between gap-8 px-6 pt-24 pb-8 sm:px-10 sm:pt-28 sm:pb-10 lg:grid lg:min-h-0 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.06fr)] lg:items-center lg:gap-6 lg:px-12 lg:pt-16 lg:pb-10 xl:px-14">
+          {/* Left / Mobile-Top Centered Column: Headline + Inline Waitlist */}
+          <div
+            data-hero-revealed={heroRevealed ? "true" : "false"}
+            className="relative z-20 flex flex-col items-center text-center lg:-translate-y-5 lg:items-start lg:text-left"
+          >
+            <h1 className="font-literary max-w-[590px] text-[clamp(2.05rem,8.4vw,2.65rem)] font-normal leading-[1.1] tracking-[-0.036em] text-[#f5f5f7] lg:text-[clamp(2.75rem,4.15vw,4.15rem)]">
               <span className="hero-line-mask">
                 <span className="hero-line-inner hero-line-inner--1">
                   <span>Build</span>
                   <a
                     href="#workspace"
                     aria-label="Jump to interactive Nexus workspace"
-                    className="gal-btn-tactile mx-[0.18em] inline-flex h-[0.9em] w-[0.9em] -translate-y-[0.06em] items-center justify-center rounded-full bg-gradient-to-br from-[#f6c453] via-[#ea9426] to-[#d96d14] align-middle text-[#0b0907] shadow-[0_6px_18px_-6px_rgba(234,148,38,0.45),inset_0_1px_0_rgba(255,244,214,0.55)] hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#f0b54a]"
+                    className="gal-btn-tactile mx-[0.18em] inline-flex h-[0.9em] w-[0.9em] -translate-y-[0.06em] items-center justify-center rounded-full bg-gradient-to-br from-[#f2f4f9] via-[#cdd2de] to-[#989fae] align-middle text-[#09090b] shadow-[0_6px_18px_-6px_rgba(205,210,222,0.34),inset_0_1px_0_rgba(255,255,255,0.85)] hover:brightness-105 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white/75"
                   >
                     <ArrowRight className="gal-arrow-shift h-[0.46em] w-[0.46em]" strokeWidth={2.2} aria-hidden="true" />
                   </a>
@@ -224,11 +258,11 @@ export function HeroStage() {
                     type="button"
                     onClick={() => setLeadCrestIndex((i) => (i + 1) % CREST_COUNT)}
                     aria-label="Cycle Nexus workspace emblems"
-                    className="group ml-[0.26em] mr-[0.18em] inline-flex -translate-y-[0.06em] cursor-pointer items-center rounded-full align-middle focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#f0b54a]"
+                    className="group ml-[0.26em] mr-[0.18em] inline-flex -translate-y-[0.06em] cursor-pointer items-center rounded-full align-middle focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white/75"
                   >
                     {/* Seal 1: Command Grid */}
                     <span
-                      className={`relative flex h-[0.94em] w-[0.94em] items-center justify-center rounded-full border-[2px] border-[#000000] bg-[#1c150c] text-[#f5be4f] shadow-[0_4px_12px_-4px_rgba(0,0,0,0.75)] ring-1 ring-inset ring-[#f0b54a]/45 transition-transform duration-200 ease-out group-hover:-translate-x-1 ${
+                      className={`relative flex h-[0.94em] w-[0.94em] items-center justify-center rounded-full border-[2px] border-[#000000] bg-gradient-to-b from-[#23252d] to-[#131419] text-[#e4e7f0] shadow-[0_4px_12px_-4px_rgba(0,0,0,0.75)] ring-1 ring-inset ring-white/25 transition-transform duration-200 ease-out group-hover:-translate-x-1 ${
                         leadCrestIndex === 0 ? "z-30 scale-105" : "z-10"
                       }`}
                     >
@@ -241,7 +275,7 @@ export function HeroStage() {
 
                     {/* Seal 2: Recording Studio Waveform */}
                     <span
-                      className={`relative -ml-[0.26em] flex h-[0.94em] w-[0.94em] items-center justify-center rounded-full border-[2px] border-[#000000] bg-gradient-to-b from-[#d66d18] to-[#a64809] text-[#fff8eb] shadow-[0_4px_14px_-4px_rgba(214,109,24,0.5)] transition-transform duration-200 ease-out group-hover:scale-105 ${
+                      className={`relative -ml-[0.26em] flex h-[0.94em] w-[0.94em] items-center justify-center rounded-full border-[2px] border-[#000000] bg-gradient-to-b from-[#7f8595] to-[#4c515f] text-[#ffffff] shadow-[0_4px_14px_-4px_rgba(0,0,0,0.65)] transition-transform duration-200 ease-out group-hover:scale-105 ${
                         leadCrestIndex === 1 ? "z-30 scale-105" : "z-20"
                       }`}
                     >
@@ -257,7 +291,7 @@ export function HeroStage() {
 
                     {/* Seal 3: Research Reader Compass */}
                     <span
-                      className={`relative -ml-[0.26em] flex h-[0.94em] w-[0.94em] items-center justify-center rounded-full border-[2px] border-[#000000] bg-gradient-to-br from-[#ffe2a8] to-[#f2b84b] text-[#1c1206] shadow-[0_4px_12px_-4px_rgba(242,184,75,0.35)] ring-1 ring-inset ring-[#fff4d6]/55 transition-transform duration-200 ease-out group-hover:translate-x-1 ${
+                      className={`relative -ml-[0.26em] flex h-[0.94em] w-[0.94em] items-center justify-center rounded-full border-[2px] border-[#000000] bg-gradient-to-br from-[#f5f7fb] via-[#d7dce7] to-[#aeb4c2] text-[#111216] shadow-[0_4px_12px_-4px_rgba(0,0,0,0.45)] ring-1 ring-inset ring-white/60 transition-transform duration-200 ease-out group-hover:translate-x-1 ${
                         leadCrestIndex === 2 ? "z-30 scale-105" : "z-10"
                       }`}
                     >
@@ -282,7 +316,7 @@ export function HeroStage() {
                     onFocus={() => setPrivacyActive(true)}
                     onBlur={() => setPrivacyActive(false)}
                     aria-label="Inspect Nexus privacy guarantees"
-                    className="gal-fingerprint-trigger mx-[0.18em] inline-flex h-[0.94em] w-[0.94em] -translate-y-[0.06em] cursor-pointer items-center justify-center rounded-full bg-[#1d140a] align-middle text-[#f2a83b] ring-1 ring-inset ring-[#f0a83a]/40 transition-transform duration-200 hover:scale-105 hover:ring-[#f5be4f]/70 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#f0b54a]"
+                    className="gal-fingerprint-trigger mx-[0.18em] inline-flex h-[0.94em] w-[0.94em] -translate-y-[0.06em] cursor-pointer items-center justify-center rounded-full bg-gradient-to-b from-[#1e2027] to-[#121318] align-middle text-[#d5d9e4] ring-1 ring-inset ring-white/25 transition-transform duration-200 hover:scale-105 hover:ring-white/50 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white/75"
                   >
                     <svg viewBox="0 0 32 32" className="gal-fingerprint h-[0.66em] w-[0.66em]" fill="none" aria-hidden="true">
                       <path
@@ -333,14 +367,68 @@ export function HeroStage() {
                 </span>
               </span>
             </h1>
+
+            {/* Inline Join Waitlist Section */}
+            <div className="hero-waitlist-enter mt-6 w-full max-w-[360px] sm:mt-7 sm:max-w-[440px] lg:mt-8 lg:max-w-[460px]">
+              {waitlistStatus === "success" ? (
+                <div
+                  role="status"
+                  className="flex items-center justify-center gap-2.5 rounded-full border border-white/[0.16] bg-white/[0.06] px-4 py-3 text-[14px] text-[#e5e7ef] lg:justify-start"
+                >
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#d8dce6] text-[#09090b]">
+                    <Check className="h-3.5 w-3.5" strokeWidth={2.4} aria-hidden="true" />
+                  </span>
+                  <span>{waitlistMessage}</span>
+                </div>
+              ) : (
+                <form onSubmit={handleWaitlistSubmit} noValidate>
+                  <div className="flex items-center gap-1.5 rounded-full border border-white/[0.16] bg-white/[0.045] p-1.5 pl-4 transition-colors duration-200 focus-within:border-white/[0.38] focus-within:bg-white/[0.07]">
+                    <label htmlFor="hero-waitlist-email" className="sr-only">
+                      Email address for waitlist
+                    </label>
+                    <input
+                      id="hero-waitlist-email"
+                      type="email"
+                      required
+                      autoComplete="email"
+                      inputMode="email"
+                      value={email}
+                      onChange={(e) => {
+                        setEmail(e.target.value);
+                        if (waitlistStatus === "error") {
+                          setWaitlistStatus("idle");
+                          setWaitlistMessage(null);
+                        }
+                      }}
+                      disabled={waitlistStatus === "loading"}
+                      placeholder="Enter your email"
+                      className="min-h-[40px] min-w-0 flex-1 bg-transparent pr-2 text-[14.5px] text-[#f5f5f7] placeholder:text-[#8e9099] focus:outline-none sm:text-[15px]"
+                    />
+                    <button
+                      type="submit"
+                      disabled={waitlistStatus === "loading"}
+                      className="gal-btn-tactile group inline-flex min-h-[40px] shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-gradient-to-b from-[#f7f8fb] to-[#d5d9e2] px-4 text-[13.5px] font-medium text-[#09090b] shadow-[0_6px_18px_-6px_rgba(255,255,255,0.28),inset_0_1px_0_rgba(255,255,255,1)] transition-all duration-200 hover:brightness-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/75 disabled:opacity-60 sm:px-5 sm:text-[14px]"
+                    >
+                      <span>{waitlistStatus === "loading" ? "Joining…" : "Join waitlist"}</span>
+                      <ArrowRight className="gal-arrow-shift h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+                    </button>
+                  </div>
+                  {waitlistStatus === "error" && waitlistMessage ? (
+                    <p role="alert" className="mt-2.5 text-center text-[13px] text-[#f0957a] lg:pl-4 lg:text-left">
+                      {waitlistMessage}
+                    </p>
+                  ) : null}
+                </form>
+              )}
+            </div>
           </div>
 
-          {/* Right Column: Interactive WebGL2 Silver Particle Nexus Logo Anchor */}
-          <div className="relative z-10 flex items-center justify-center lg:justify-end">
+          {/* Right / Mobile-Lower Column: Enlarged Interactive WebGL2 Silver Particle Nexus Logo Anchor */}
+          <div className="relative z-10 mt-auto flex items-center justify-center pt-4 lg:mt-0 lg:justify-end lg:pt-0">
             <div
               ref={heroAnchorRef}
               aria-hidden="true"
-              className="aspect-square max-h-[76svh] w-[min(86vw,340px)] cursor-pointer sm:w-[min(68vw,460px)] lg:w-[min(44vw,600px)] xl:w-[min(45vw,650px)]"
+              className="aspect-square w-[min(88vw,356px)] cursor-pointer sm:w-[min(68vw,480px)] lg:max-h-[84svh] lg:w-[min(49vw,680px)] xl:w-[min(50vw,740px)]"
             />
           </div>
         </div>
@@ -352,7 +440,7 @@ export function HeroStage() {
         navSlotRef={navSlotRef}
         headerRef={headerRef}
         color="#c4c6ce"
-        particleCount={28000}
+        particleCount={30000}
         particleShape="round"
         depth={0.7}
         sway={0.32}
