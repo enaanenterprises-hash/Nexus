@@ -12,7 +12,7 @@
   --land-hair: rgba(255, 255, 255, 0.09);
   --land-gold: #f0b54a;
   --land-gold-soft: #ffd99a;
-  --nexus-mark-fill: #e8b048;
+  --nexus-mark-fill: #d0d2da;
   --cmd-alert: #f0957a;
 
   --font-landing: var(--font-general-sans), -apple-system, "SF Pro Text", "Helvetica Neue", sans-serif;
@@ -114,8 +114,8 @@ html {
 
 html:has(.landing-gallery),
 html:has(.landing-gallery) body {
-  background: #faf8f2;
-  scrollbar-color: rgba(14, 15, 18, 0.18) #faf8f2;
+  background: #000000;
+  scrollbar-color: rgba(196, 198, 208, 0.24) #000000;
 }
 
 ::-webkit-scrollbar {
@@ -143,19 +143,19 @@ html:has(.landing-gallery) body {
 
 html:has(.landing-gallery)::-webkit-scrollbar,
 html:has(.landing-gallery)::-webkit-scrollbar-track {
-  background: #faf8f2;
+  background: #000000;
 }
 
 html:has(.landing-gallery)::-webkit-scrollbar-thumb,
 html:has(.landing-gallery) ::-webkit-scrollbar-thumb {
-  background: rgba(14, 15, 18, 0.16);
+  background: rgba(196, 198, 208, 0.22);
   border: 2px solid transparent;
   background-clip: content-box;
 }
 
 html:has(.landing-gallery)::-webkit-scrollbar-thumb:hover,
 html:has(.landing-gallery) ::-webkit-scrollbar-thumb:hover {
-  background: rgba(14, 15, 18, 0.32);
+  background: rgba(220, 224, 235, 0.4);
   border: 2px solid transparent;
   background-clip: content-box;
 }
@@ -196,7 +196,7 @@ textarea {
   --land-hair: rgba(255, 255, 255, 0.09);
   --land-gold: #f0b54a;
   --land-gold-soft: #ffd99a;
-  --nexus-mark-fill: #e8b048;
+  --nexus-mark-fill: #d0d2da;
   --cmd-alert: #f0957a;
   --background: #000000;
   --foreground: var(--land-ink);
@@ -246,7 +246,7 @@ textarea {
   --gal-border-strong: rgba(14, 15, 18, 0.16);
   --gal-gold: #9a6910;
   --gal-gold-bright: #d99f22;
-  --nexus-mark-fill: #d49a1a;
+  --nexus-mark-fill: #8d9099;
 
   --land-ink: #0e0f12;
   --land-muted: #52545d;
@@ -273,7 +273,7 @@ textarea {
   --input: rgba(14, 15, 18, 0.14);
   --ring: rgba(154, 105, 16, 0.45);
 
-  background: #faf8f2;
+  background: #000000;
   color: #0e0f12;
   caret-color: #9a6910;
   font-family: var(--font-landing);
@@ -316,7 +316,7 @@ textarea {
   --land-hair: rgba(255, 255, 255, 0.085);
   --land-gold: #f0b54a;
   --land-gold-soft: #ffd99a;
-  --nexus-mark-fill: #f0b54a;
+  --nexus-mark-fill: #d0d2da;
   --background: #111216;
   --foreground: #f5f5f7;
   --card: #181920;
@@ -409,7 +409,7 @@ textarea {
 
 /* Precision flat logo aperture micro-rotation */
 .nexus-flat-mark .nexus-mark-rotor {
-  transform-origin: 50px 52px;
+  transform-origin: 53.3px 53.37px;
   transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -1409,7 +1409,7 @@ button.landing-signup {
 
 /* ——— Dashboard (Atelier Dual-Mode: Obsidian Dark & Gallery Light) ——— */
 .dash {
-  --nexus-mark-fill: #f0b54a;
+  --nexus-mark-fill: #d0d2da;
   background: #070709;
   color: var(--land-ink);
   font-family: var(--font-landing);
@@ -5941,7 +5941,7 @@ html[data-dash-theme="light"] {
 }
 
 .dash[data-theme="light"] {
-  --nexus-mark-fill: #c88d18;
+  --nexus-mark-fill: #8d9099;
   --land-ink: #0e0f12;
   --land-muted: #52545e;
   --land-faint: #686a73;
@@ -7826,7 +7826,7 @@ html[data-dash-theme="light"] .setup-card {
   --land-hair: rgba(255, 255, 255, 0.1);
   --land-gold: #f0b54a;
   --land-gold-soft: #ffd99a;
-  --nexus-mark-fill: #e8b048;
+  --nexus-mark-fill: #d0d2da;
   --background: #0f0f12;
   --foreground: #f5f5f7;
   --muted: rgba(255, 255, 255, 0.065);

@@ -1,24 +1,27 @@
+import { useId } from "react";
 import Image from "next/image";
 import wordmark from "@/assets/brand/nexus-wordmark.png";
 
 /**
- * Flat 2D geometric three-blade Nexus mark constructed in exact 120° rotational symmetry.
- * Adapts flat burnished gold automatically between Gallery Light and Obsidian Dark grounds,
- * or accepts an explicit flat fill color via `fill` / Tailwind text color when `variant="current"`.
+ * Geometric three-blade Nexus pinwheel mark constructed in exact 120° rotational symmetry.
+ * Defaults to the brushed-silver finish matching the black-and-silver Nexus identity,
+ * or accepts `obsidian` / `current` / `gold` variants when needed.
  */
 export function NexusMark({
   className = "",
-  variant = "gold",
+  variant = "silver",
 }: {
   className?: string;
-  variant?: "gold" | "obsidian" | "current";
+  variant?: "silver" | "gold" | "obsidian" | "current";
 }) {
+  const gradientId = useId();
+  const useMetallicSilver = variant === "silver" || variant === "gold";
   const fill =
     variant === "current"
       ? "currentColor"
       : variant === "obsidian"
         ? "#0e0f12"
-        : "var(--nexus-mark-fill, #c9932c)";
+        : `url(#${gradientId})`;
 
   return (
     <svg
@@ -28,11 +31,28 @@ export function NexusMark({
       className={`nexus-flat-mark block aspect-square shrink-0 select-none ${className}`}
       fill="none"
     >
+      {useMetallicSilver ? (
+        <defs>
+          <linearGradient id={gradientId} x1="14%" y1="10%" x2="86%" y2="90%">
+            <stop offset="0%" stopColor="#9698a1" />
+            <stop offset="28%" stopColor="#e8eaf0" />
+            <stop offset="54%" stopColor="#b0b3bc" />
+            <stop offset="78%" stopColor="#f8f9fc" />
+            <stop offset="100%" stopColor="#989aa3" />
+          </linearGradient>
+        </defs>
+      ) : null}
       <g className="nexus-mark-rotor" fill={fill}>
-        {/* Three identical flat chamfered blades rotated 0°, 120°, 240° around optical center (50, 52) */}
-        <path d="M58.5 7.5 L85.5 23 L85.5 52 L58.5 52 Z" />
-        <path d="M58.5 7.5 L85.5 23 L85.5 52 L58.5 52 Z" transform="rotate(120 50 52)" />
-        <path d="M58.5 7.5 L85.5 23 L85.5 52 L58.5 52 Z" transform="rotate(240 50 52)" />
+        {/* Three identical chamfered blades rotated 0°, 120°, 240° around optical center (53.30, 53.37) */}
+        <path d="M59.25 7.00 L81.55 22.44 L81.55 55.99 L59.25 55.99 Z" />
+        <path
+          d="M59.25 7.00 L81.55 22.44 L81.55 55.99 L59.25 55.99 Z"
+          transform="rotate(120 53.30 53.37)"
+        />
+        <path
+          d="M59.25 7.00 L81.55 22.44 L81.55 55.99 L59.25 55.99 Z"
+          transform="rotate(240 53.30 53.37)"
+        />
       </g>
     </svg>
   );
