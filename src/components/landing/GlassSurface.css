@@ -192,7 +192,7 @@
 
 .landing-glass-nav--obsidian {
   position: relative;
-  border: 1px solid rgba(255, 255, 255, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.16);
 }
 
 .landing-glass-nav--obsidian::before {
@@ -203,45 +203,46 @@
   pointer-events: none;
   z-index: 0;
   background: linear-gradient(
-    168deg,
-    rgba(255, 255, 255, 0.15) 0%,
-    rgba(255, 255, 255, 0.045) 36%,
-    rgba(255, 255, 255, 0) 56%,
-    rgba(255, 255, 255, 0.06) 100%
+    180deg,
+    rgba(255, 255, 255, 0.055) 0%,
+    rgba(255, 255, 255, 0.012) 28%,
+    rgba(255, 255, 255, 0) 52%,
+    rgba(255, 255, 255, 0.02) 100%
   );
 }
 
 .landing-glass-nav--obsidian.glass-surface--svg {
-  background: rgba(14, 15, 20, var(--glass-frost, 0.2));
+  background: rgba(0, 0, 0, var(--glass-frost, 0.14));
   box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.36),
-    inset 0 -1px 0 0 rgba(255, 255, 255, 0.12),
-    inset 0 0 2px 1px rgba(255, 255, 255, 0.2),
-    inset 0 0 14px 3px rgba(255, 255, 255, 0.075),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.3),
+    inset 0 -1px 0 0 rgba(255, 255, 255, 0.1),
+    inset 0 0 1.5px 0.5px rgba(255, 255, 255, 0.16),
+    inset 0 0 8px 1px rgba(255, 255, 255, 0.035),
     0 12px 32px -10px rgba(0, 0, 0, 0.72),
     0 2px 8px rgba(0, 0, 0, 0.42);
 }
 
 .landing-glass-nav--obsidian.glass-surface--fallback {
-  background: rgba(14, 15, 20, calc(0.18 + var(--glass-frost, 0.2) * 0.65));
+  background: rgba(0, 0, 0, calc(0.18 + var(--glass-frost, 0.14) * 0.72));
   -webkit-backdrop-filter: blur(22px) saturate(165%) brightness(1.06);
   backdrop-filter: blur(22px) saturate(165%) brightness(1.06);
   box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.36),
-    inset 0 -1px 0 0 rgba(255, 255, 255, 0.12),
-    inset 0 0 2px 1px rgba(255, 255, 255, 0.2),
-    inset 0 0 14px 3px rgba(255, 255, 255, 0.075),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.3),
+    inset 0 -1px 0 0 rgba(255, 255, 255, 0.1),
+    inset 0 0 1.5px 0.5px rgba(255, 255, 255, 0.16),
+    inset 0 0 8px 1px rgba(255, 255, 255, 0.035),
     0 12px 32px -10px rgba(0, 0, 0, 0.72),
     0 2px 8px rgba(0, 0, 0, 0.42);
 }
 
 .landing-glass-nav--obsidian.landing-glass-nav--over-light {
-  border-color: rgba(255, 255, 255, 0.26);
+  background: rgba(10, 11, 15, var(--glass-frost, 0.8));
+  border-color: rgba(255, 255, 255, 0.24);
   box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.42),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.38),
     inset 0 -1px 0 0 rgba(255, 255, 255, 0.14),
-    inset 0 0 2px 1px rgba(255, 255, 255, 0.24),
-    inset 0 0 14px 3px rgba(255, 255, 255, 0.09),
+    inset 0 0 1.5px 0.5px rgba(255, 255, 255, 0.2),
+    inset 0 0 10px 2px rgba(255, 255, 255, 0.05),
     0 14px 36px -10px rgba(0, 0, 0, 0.42),
     0 2px 8px rgba(0, 0, 0, 0.22);
 }

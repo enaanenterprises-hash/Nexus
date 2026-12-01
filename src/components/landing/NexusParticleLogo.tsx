@@ -20,6 +20,7 @@ export interface NexusParticleLogoProps {
   hoverStrength?: number;
   intro?: boolean;
   paused?: boolean;
+  onIntroStart?: () => void;
   className?: string;
 }
 
@@ -704,18 +705,19 @@ export function NexusParticleLogo({
   hoverStrength = 0.8,
   intro = true,
   paused = false,
+  onIntroStart,
   className = '',
 }: NexusParticleLogoProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const settingsRef = useRef<RuntimeSettings | null>(null);
-  const refsRef = useRef({ heroAnchorRef, navSlotRef, headerRef });
+  const refsRef = useRef({ heroAnchorRef, navSlotRef, headerRef, onIntroStart });
   const wakeRef = useRef<(() => void) | null>(null);
   const [webglUnsupported, setWebglUnsupported] = useState(false);
 
   const palette = useMemo(() => buildSilverPalette(color), [color]);
 
   useEffect(() => {
-    refsRef.current = { heroAnchorRef, navSlotRef, headerRef };
+    refsRef.current = { heroAnchorRef, navSlotRef, headerRef, onIntroStart };
     settingsRef.current = {
       palette,
       particleCount,
@@ -745,7 +747,10 @@ export function NexusParticleLogo({
     const gl = renderer.gl;
     if (!renderer.isWebgl2) {
       gl.getExtension('WEBGL_lose_context')?.loseContext();
-      const id = requestAnimationFrame(() => setWebglUnsupported(true));
+      const id = requestAnimationFrame(() => {
+        setWebglUnsupported(true);
+        refsRef.current.onIntroStart?.();
+      });
       return () => cancelAnimationFrame(id);
     }
 
@@ -1026,6 +1031,7 @@ export function NexusParticleLogo({
     let outlineTime = 0;
     let swayClock = 0;
     let introClock = 0;
+    let introNotified = false;
     let morphClock = 0;
     let alive = true;
     let surge = 0;
@@ -1246,6 +1252,10 @@ export function NexusParticleLogo({
         gl.clear(gl.COLOR_BUFFER_BIT);
       }
       renderer.render({ scene: compositeMesh, clear: true });
+      if (!introNotified) {
+        introNotified = true;
+        refsRef.current.onIntroStart?.();
+      }
 
       const settling =
         Math.abs(scrollTarget - morphClock) > 0.001 ||
