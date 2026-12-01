@@ -148,13 +148,13 @@ export function HeroStage() {
       >
         <h1 className="sr-only">Nexus</h1>
 
-        {/* Faint edge-to-edge "Nexus" wordmark fading downward into pure black */}
+        {/* Faint edge-to-edge "NEXUS" wordmark fading downward into pure black */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 z-[1] flex items-center justify-center overflow-hidden select-none"
+          className="pointer-events-none absolute inset-0 z-[1] flex items-start justify-center overflow-hidden pt-[18svh] select-none sm:items-center sm:pt-0"
         >
           <svg
-            viewBox="0 0 1000 355"
+            viewBox="0 0 1180 340"
             className="block h-auto w-[98.5vw] max-w-none select-none"
             preserveAspectRatio="xMidYMid meet"
             role="presentation"
@@ -168,18 +168,18 @@ export function HeroStage() {
               </linearGradient>
             </defs>
             <text
-              x="500"
-              y="296"
+              x="590"
+              y="294"
               textAnchor="middle"
               fill={`url(#${wordmarkGradId})`}
               style={{
                 fontFamily: "var(--font-display)",
                 fontSize: "388px",
                 fontWeight: 500,
-                letterSpacing: "-0.048em",
+                letterSpacing: "-0.04em",
               }}
             >
-              Nexus
+              NEXUS
             </text>
           </svg>
         </div>
@@ -192,7 +192,7 @@ export function HeroStage() {
         />
 
         {/* Subtle bottom subscript */}
-        <p className="pointer-events-none absolute inset-x-0 bottom-7 z-20 px-6 text-center font-sans text-[13px] font-normal tracking-[0.015em] text-[#b4b7c2]/75 select-none sm:bottom-9 sm:text-[14px]">
+        <p className="pointer-events-none absolute inset-x-0 bottom-7 z-20 px-6 text-center font-sans text-[13px] font-normal tracking-[0.015em] text-white select-none sm:bottom-9 sm:text-[14px]">
           Build Unified Workflows
         </p>
       </section>
