@@ -273,10 +273,17 @@ textarea {
   --input: rgba(14, 15, 18, 0.14);
   --ring: rgba(154, 105, 16, 0.45);
 
+  --font-landing: var(--font-serif);
+  --font-display: var(--font-serif);
+  --font-editorial: var(--font-serif);
+  --font-sans: var(--font-serif);
+  --font-heading: var(--font-serif);
+
   background: #000000;
   color: #0e0f12;
   caret-color: #9a6910;
-  font-family: var(--font-landing);
+  font-family: var(--font-serif);
+  font-optical-sizing: auto;
   -webkit-font-smoothing: antialiased;
 }
 
