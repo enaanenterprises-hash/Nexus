@@ -36,7 +36,7 @@ const MAX_PARTICLES = 40000;
 const STATE_WIDTH = 256;
 const PIXEL_BUDGET = 4.5e6;
 const INTRO_SECONDS = 1.65;
-const SETTLE_SECONDS = 7;
+const SETTLE_SECONDS = 2.8;
 
 // Measured 3-blade pinwheel geometry in normalized [-1, 1] logo space (+y UP)
 const PIVOT_X = 0.066;
@@ -591,9 +591,9 @@ void main() {
     evalNexusField(
       screenPos - uNavCenter,
       uNavRadius,
-      navMask * 0.92,
-      0.22,
-      uActivity * 0.65,
+      navMask * 0.24,
+      0.06,
+      uActivity * 0.45,
       frame,
       col,
       hot
@@ -644,13 +644,9 @@ void main() {
   vec3 p = drift(home, seed, id, life);
   if (uStirred > 0.5) p += texelFetch(tOffset, cell, 0).xyz;
 
-  // Keep stirred particles bounded within a graceful halo around the 3 blades
+  // Evaluate SDF only for rim shading without clamping scattered particles to a visible border
   float fp, bi;
   float dLogo = sdNexusLogo(p.xy, fp, bi);
-  if (dLogo > 0.24) {
-    vec2 n = nexusGrad(p.xy);
-    p.xy -= n * (dLogo - 0.24);
-  }
 
   float front = p.z * 0.5 + 0.5;
   float depthSize = mix(1.0, 0.72 + 0.56 * front, uDepth);
@@ -698,14 +694,14 @@ void main() {
     screen = bezierPos + flightCurl;
     screen.y = min(screen.y, uViewport.y - 4.0);
 
-    // Thin particle count slightly when docked at 22px so the miniature silver Nexus mark reads razor-crisp
+    // Thin particle count and soften additive luminance when docked at 22px in the navbar
     float navRank = float(id) / 16000.0;
-    float navKeep = navRank <= 0.34 ? 1.0 : 0.0;
-    navDensityMask = mix(1.0, navKeep, smoothstep(0.62, 0.96, localT));
+    float navKeep = navRank <= 0.055 ? 1.0 : 0.0;
+    navDensityMask = mix(1.0, navKeep, smoothstep(0.32, 0.90, localT));
 
-    sizeScale = mix(1.0, 0.42, easedT) + 0.26 * inFlight;
-    flightBoost = 0.45 * inFlight;
-    navGain = mix(1.0, 1.38, easedT);
+    sizeScale = mix(1.0, 0.30, easedT) + 0.18 * inFlight;
+    flightBoost = 0.25 * inFlight;
+    navGain = mix(1.0, 0.58, easedT);
     fade = mix(fade, 0.94, localT * 0.65);
     reveal = mix(reveal, 1.0, localT);
   }
@@ -803,13 +799,22 @@ void main() {
   vec3 base = drift(home, seed, id, life);
   vec3 p = base + o;
 
-  // Spring back cleanly into each blade's resting flow
-  float k = mix(1.0, 2.5, random(id * 7u + 11u));
-  vec3 acc = -k * o - 1.6 * sqrt(k) * v;
-
+  // Wide brush scatter + crisp critically-damped return spring
   vec2 gap = p.xy - uBrush.xy;
-  float touch = exp(-dot(gap, gap) / 0.085) * uBrushPower;
-  acc += (vec3(uBrush.zw, 0.0) - v) * touch * 16.0;
+  float gapSq = dot(gap, gap);
+  float touch = exp(-gapSq / 0.14) * uBrushPower;
+  vec2 pushDir = gap / max(sqrt(gapSq), 0.04);
+  float brushSpd = length(uBrush.zw);
+  vec3 scatterVel = vec3(
+    uBrush.zw * 1.25 + pushDir * (0.95 * min(brushSpd, 3.5)),
+    (random(id * 11u + 3u) - 0.5) * 0.9 * min(brushSpd, 3.0)
+  );
+
+  float k = mix(15.0, 32.0, random(id * 7u + 11u)) * (1.0 + 0.9 * dot(o, o));
+  float kActive = k * (1.0 - 0.55 * clamp(touch, 0.0, 1.0));
+  vec3 acc = -kActive * o - 2.08 * sqrt(kActive) * v;
+  acc += (scatterVel - v) * touch * 22.0;
+
   float pace = length(v);
   if (pace > 1e-4) {
     vec3 heading = v / pace;
@@ -829,13 +834,13 @@ void main() {
 
   v += acc * uDt;
   o += v * uDt;
-  vec3 q = base + o;
-  float fp, bi;
-  float dLogo = sdNexusLogo(q.xy, fp, bi);
-  if (dLogo > 0.25) {
-    vec2 n = nexusGrad(q.xy);
-    o.xy -= n * (dLogo - 0.25);
-    v.xy -= n * max(dot(v.xy, n), 0.0) * 1.4;
+
+  // Borderless per-particle soft radial limit so scattered particles feather smoothly into open space
+  float maxReach = 1.35 + 1.15 * random(id * 13u + 17u);
+  float oLen = length(o);
+  if (oLen > 1e-4) {
+    float softLen = maxReach * tanh(oLen / maxReach);
+    o *= softLen / oLen;
   }
   outOffset = vec4(o, 1.0);
   outVelocity = vec4(v, 1.0);
@@ -1367,8 +1372,9 @@ export function NexusParticleLogo({
       const normX = px / Math.max(hitR, 1);
       const normY = py / Math.max(hitR, 1);
       const normReach = Math.hypot(normX, normY);
-      const nearActive = normReach <= 1.25;
-      const target = pointer.inside && nearActive ? strength : 0;
+      const nearActive = normReach <= 2.35;
+      const nearRim = normReach <= 1.3;
+      const target = pointer.inside && nearRim ? strength : 0;
 
       if (heat.power < 0.02) {
         heat.angle = Math.atan2(normY, normX);
@@ -1399,9 +1405,9 @@ export function NexusParticleLogo({
       brush.y = by;
       const brushSpeed = Math.hypot(brush.vx, brush.vy);
       const cap = brushSpeed > 4 ? 4 / brushSpeed : 1;
-      const inLogo = Math.exp(-Math.max(0, Math.hypot(bx, by) - 0.9) * 5);
+      const inLogo = Math.exp(-Math.max(0, Math.hypot(bx, by) - 1.15) * 1.8);
       const brushPower = pointer.inside && nearActive && smoothMorph < 0.7 ? strength * inLogo * presence : 0;
-      stirEnergy = stirEnergy * Math.exp(-dt / 1.2) + brushPower * Math.min(brushSpeed, 4) * dt;
+      stirEnergy = stirEnergy * Math.exp(-dt / 0.45) + brushPower * Math.min(brushSpeed, 4) * dt;
 
       const interactionLevel = clamp(heat.power * 0.95 + surge * 1.15, 0, 1.35);
 

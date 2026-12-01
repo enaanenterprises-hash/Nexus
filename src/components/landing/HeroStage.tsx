@@ -148,43 +148,38 @@ export function HeroStage() {
       >
         <h1 className="sr-only">Nexus</h1>
 
-        {/* Faint background "Nexus" wordmark fading downward into pure black */}
+        {/* Faint full-screen "Welcome" wordmark fading downward into pure black */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 z-[1] flex items-center justify-center px-4 select-none"
-          style={{
-            WebkitMaskImage:
-              "linear-gradient(to bottom, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0.42) 52%, rgba(0, 0, 0, 0) 90%)",
-            maskImage:
-              "linear-gradient(to bottom, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0.42) 52%, rgba(0, 0, 0, 0) 90%)",
-          }}
+          className="pointer-events-none absolute inset-0 z-[1] flex items-center justify-center overflow-hidden select-none"
         >
           <svg
-            viewBox="0 0 1200 345"
-            className="block h-auto w-full max-w-[1280px]"
+            viewBox="0 0 1680 330"
+            className="block h-auto w-[96vw] max-w-none select-none"
             preserveAspectRatio="xMidYMid meet"
             role="presentation"
           >
             <defs>
-              <linearGradient id={wordmarkGradId} x1="0%" y1="12%" x2="0%" y2="92%">
-                <stop offset="0%" stopColor="rgba(220, 224, 235, 0.095)" />
-                <stop offset="48%" stopColor="rgba(220, 224, 235, 0.038)" />
-                <stop offset="100%" stopColor="rgba(220, 224, 235, 0)" />
+              <linearGradient id={wordmarkGradId} x1="0%" y1="10%" x2="0%" y2="92%">
+                <stop offset="0%" stopColor="rgba(228, 232, 242, 0.22)" />
+                <stop offset="36%" stopColor="rgba(222, 226, 236, 0.15)" />
+                <stop offset="68%" stopColor="rgba(212, 216, 228, 0.045)" />
+                <stop offset="96%" stopColor="rgba(212, 216, 228, 0)" />
               </linearGradient>
             </defs>
             <text
-              x="600"
-              y="286"
+              x="840"
+              y="272"
               textAnchor="middle"
               fill={`url(#${wordmarkGradId})`}
               style={{
                 fontFamily: "var(--font-display)",
-                fontSize: "388px",
+                fontSize: "372px",
                 fontWeight: 500,
-                letterSpacing: "-0.048em",
+                letterSpacing: "-0.046em",
               }}
             >
-              Nexus
+              Welcome
             </text>
           </svg>
         </div>
