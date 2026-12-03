@@ -350,62 +350,78 @@ function FutureExtensionCard({
 }
 
 const COPIES = [0, 1, 2] as const;
+const CARD_SLOT_CLASS = "w-[178px] shrink-0 sm:w-[236px] lg:w-[252px] xl:w-[304px]";
 
-function renderColumnSet(colIndex: 1 | 2 | 3, copyIndex: number): ReactNode {
-  if (colIndex === 1) {
-    return (
-      <div
-        key={copyIndex}
-        aria-hidden={copyIndex > 0 ? true : undefined}
-        className="flex flex-col gap-3 pb-3 sm:gap-4 sm:pb-4"
-      >
-        <FutureExtensionCard kind="forge" title="Forge" subtitle="Git & Local Diffs" />
-        <div data-gallery-card={copyIndex === 0 ? "studio" : undefined}>
-          <StudioPreviewCard />
-        </div>
-        <FutureExtensionCard kind="ledger" title="Ledger" subtitle="Finance & Allocation" />
-        <FutureExtensionCard kind="vault" title="Vault" subtitle="Encrypted Media" />
-      </div>
-    );
-  }
+type RowTileSpec =
+  | { type: "cinema"; marker?: string }
+  | { type: "optics"; marker?: string }
+  | { type: "studio"; marker?: string }
+  | { type: "future"; kind: FutureTileId; title: string; subtitle: string; marker?: string };
 
-  if (colIndex === 2) {
-    return (
-      <div
-        key={copyIndex}
-        aria-hidden={copyIndex > 0 ? true : undefined}
-        className="flex flex-col gap-3 pb-3 sm:gap-4 sm:pb-4"
-      >
-        <FutureExtensionCard kind="draft" title="Draft" subtitle="Spatial Writing" />
-        <div data-gallery-card={copyIndex === 0 ? "cinema" : copyIndex === 1 ? "cinema-c1" : undefined}>
-          <CinemaPreviewCard />
-        </div>
-        <OpticsPreviewCard />
-        <FutureExtensionCard kind="scholar" title="Scholar" subtitle="Study & Recall" />
-      </div>
-    );
-  }
+const ROW_CONFIGS: Record<1 | 2 | 3 | 4 | 5, readonly RowTileSpec[]> = {
+  1: [
+    { type: "future", kind: "forge", title: "Forge", subtitle: "Git & Local Diffs" },
+    { type: "studio", marker: "row1-studio" },
+    { type: "future", kind: "ledger", title: "Ledger", subtitle: "Finance & Allocation" },
+    { type: "future", kind: "atlas", title: "Atlas", subtitle: "Routes & Travel" },
+  ],
+  2: [
+    { type: "future", kind: "draft", title: "Draft", subtitle: "Spatial Writing" },
+    { type: "cinema", marker: "row2-cinema" },
+    { type: "optics" },
+    { type: "future", kind: "pulse", title: "Pulse", subtitle: "Health Telemetry" },
+  ],
+  3: [
+    { type: "future", kind: "chrono", title: "Chrono", subtitle: "Focus Schedule" },
+    { type: "future", kind: "vault", title: "Vault", subtitle: "Encrypted Media" },
+    { type: "studio", marker: "row3-studio" },
+    { type: "future", kind: "scholar", title: "Scholar", subtitle: "Study & Recall" },
+  ],
+  4: [
+    { type: "future", kind: "vector", title: "Vector", subtitle: "Canvas & Shaders" },
+    { type: "future", kind: "ledger", title: "Ledger", subtitle: "Finance & Allocation", marker: "row4-ledger" },
+    { type: "cinema" },
+    { type: "future", kind: "forge", title: "Forge", subtitle: "Git & Local Diffs" },
+  ],
+  5: [
+    { type: "future", kind: "atlas", title: "Atlas", subtitle: "Routes & Travel" },
+    { type: "optics" },
+    { type: "future", kind: "draft", title: "Draft", subtitle: "Spatial Writing" },
+    { type: "future", kind: "chrono", title: "Chrono", subtitle: "Focus Schedule" },
+  ],
+};
 
+function renderTile(tile: RowTileSpec): ReactNode {
+  if (tile.type === "cinema") return <CinemaPreviewCard />;
+  if (tile.type === "optics") return <OpticsPreviewCard />;
+  if (tile.type === "studio") return <StudioPreviewCard />;
+  return <FutureExtensionCard kind={tile.kind} title={tile.title} subtitle={tile.subtitle} />;
+}
+
+function renderRowSet(rowIndex: 1 | 2 | 3 | 4 | 5, copyIndex: number): ReactNode {
   return (
     <div
       key={copyIndex}
       aria-hidden={copyIndex > 0 ? true : undefined}
-      className="flex flex-col gap-3 pb-3 sm:gap-4 sm:pb-4"
+      className="flex shrink-0 gap-3 pr-3 sm:gap-4 sm:pr-4"
     >
-      <FutureExtensionCard kind="pulse" title="Pulse" subtitle="Health Telemetry" />
-      <FutureExtensionCard kind="atlas" title="Atlas" subtitle="Routes & Travel" />
-      <div data-gallery-card={copyIndex === 0 ? "chrono" : undefined}>
-        <FutureExtensionCard kind="chrono" title="Chrono" subtitle="Focus Schedule" />
-      </div>
-      <FutureExtensionCard kind="vector" title="Vector" subtitle="Canvas & Shaders" />
+      {ROW_CONFIGS[rowIndex].map((tile, idx) => (
+        <div
+          key={`${rowIndex}-${copyIndex}-${idx}`}
+          className={CARD_SLOT_CLASS}
+          data-gallery-card={copyIndex === 0 && tile.marker ? tile.marker : undefined}
+        >
+          {renderTile(tile)}
+        </div>
+      ))}
     </div>
   );
 }
 
 /**
  * Hero 51 receding perspective gallery wall displaying landscape-proportioned live Nexus
- * extensions (Cinema, Optics, Studio) and clearly badged TBD future extensions in three
- * alternating infinite vertical marquees (Col 1 up, Col 2 down, Col 3 up).
+ * extensions (Cinema, Optics, Studio) and clearly badged TBD future extensions in calm,
+ * alternating row-by-row horizontal marquees (left / right / left / right / left).
  */
 export function PerspectiveExtensionGallery() {
   return (
@@ -419,29 +435,39 @@ export function PerspectiveExtensionGallery() {
         style={{ perspective: "1150px", perspectiveOrigin: "84% 48%" }}
       >
         <div
-          className="-mt-[90px] grid w-full shrink-0 grid-cols-2 items-start gap-3 px-4 sm:-mt-[130px] sm:grid-cols-3 sm:gap-4 sm:px-5 lg:-mt-[165px] lg:pr-4 lg:pl-7"
+          className="-ml-10 flex w-full shrink-0 flex-col gap-3 pt-2 sm:-mt-[28px] sm:-ml-8 sm:gap-4 sm:pt-0 lg:-mt-[52px]"
           style={{
-            transform: "rotateY(18deg) rotateX(1deg) translateX(1%)",
+            transform: "rotateY(18deg) rotateX(1deg)",
             transformOrigin: "left center",
           }}
         >
-          {/* Column 1 — Scrolls UP continuously */}
-          <div data-gallery-col="1" className="gallery-track-up flex flex-col" style={{ animationDelay: "0s" }}>
-            {COPIES.map((copyIndex) => renderColumnSet(1, copyIndex))}
+          {/* Row 1 — Glides LEFT */}
+          <div data-gallery-row="1" className="gallery-row-left flex w-max" style={{ animationDelay: "-16s" }}>
+            {COPIES.map((copyIndex) => renderRowSet(1, copyIndex))}
           </div>
 
-          {/* Column 2 — Focal Hero Column scrolling DOWN continuously */}
-          <div data-gallery-col="2" className="gallery-track-down flex flex-col" style={{ animationDelay: "-3s" }}>
-            {COPIES.map((copyIndex) => renderColumnSet(2, copyIndex))}
+          {/* Row 2 — Glides RIGHT */}
+          <div data-gallery-row="2" className="gallery-row-right flex w-max" style={{ animationDelay: "-86s" }}>
+            {COPIES.map((copyIndex) => renderRowSet(2, copyIndex))}
           </div>
 
-          {/* Column 3 — Receding Horizon Column scrolling UP continuously */}
+          {/* Row 3 — Glides LEFT */}
+          <div data-gallery-row="3" className="gallery-row-left-slow flex w-max" style={{ animationDelay: "-24s" }}>
+            {COPIES.map((copyIndex) => renderRowSet(3, copyIndex))}
+          </div>
+
+          {/* Row 4 — Glides RIGHT */}
+          <div data-gallery-row="4" className="gallery-row-right-slow flex w-max" style={{ animationDelay: "-92s" }}>
+            {COPIES.map((copyIndex) => renderRowSet(4, copyIndex))}
+          </div>
+
+          {/* Row 5 — Tall desktop bottom fill gliding LEFT */}
           <div
-            data-gallery-col="3"
-            className="gallery-track-up-alt hidden flex-col sm:flex"
-            style={{ animationDelay: "-4s" }}
+            data-gallery-row="5"
+            className="gallery-row-left hidden w-max xl:flex"
+            style={{ animationDelay: "-36s" }}
           >
-            {COPIES.map((copyIndex) => renderColumnSet(3, copyIndex))}
+            {COPIES.map((copyIndex) => renderRowSet(5, copyIndex))}
           </div>
         </div>
       </div>

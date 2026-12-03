@@ -502,38 +502,43 @@ textarea {
   margin-bottom: -0.06em;
 }
 
-/* Hero 51 perspective gallery alternating infinite vertical marquees (3-copy tracks for gapless 3D perspective coverage) */
-@keyframes gallery-marquee-up {
+/* Hero 51 perspective gallery alternating slow horizontal row marquees (3-copy w-max tracks) */
+@keyframes gallery-marquee-left {
   0% {
     transform: translate3d(0, 0, 0);
   }
   100% {
-    transform: translate3d(0, calc(-100% / 3), 0);
+    transform: translate3d(calc(-100% / 3), 0, 0);
   }
 }
 
-@keyframes gallery-marquee-down {
+@keyframes gallery-marquee-right {
   0% {
-    transform: translate3d(0, calc(-100% / 3), 0);
+    transform: translate3d(calc(-100% / 3), 0, 0);
   }
   100% {
     transform: translate3d(0, 0, 0);
   }
 }
 
-.gallery-track-up {
+.gallery-row-left {
   will-change: transform;
-  animation: gallery-marquee-up 34s linear infinite;
+  animation: gallery-marquee-left 96s linear infinite;
 }
 
-.gallery-track-down {
+.gallery-row-right {
   will-change: transform;
-  animation: gallery-marquee-down 38s linear infinite;
+  animation: gallery-marquee-right 108s linear infinite;
 }
 
-.gallery-track-up-alt {
+.gallery-row-left-slow {
   will-change: transform;
-  animation: gallery-marquee-up 36s linear infinite;
+  animation: gallery-marquee-left 102s linear infinite;
+}
+
+.gallery-row-right-slow {
+  will-change: transform;
+  animation: gallery-marquee-right 114s linear infinite;
 }
 
 /* Precision flat logo aperture micro-rotation */
@@ -722,9 +727,10 @@ button:hover .nexus-flat-mark .nexus-mark-rotor {
     transform: none;
   }
 
-  .gallery-track-up,
-  .gallery-track-down,
-  .gallery-track-up-alt {
+  .gallery-row-left,
+  .gallery-row-right,
+  .gallery-row-left-slow,
+  .gallery-row-right-slow {
     animation: none;
     transform: none;
     will-change: auto;
