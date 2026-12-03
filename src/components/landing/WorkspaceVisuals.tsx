@@ -242,7 +242,7 @@ export function NeuralNetworkPreview({
     <div
       ref={stageRef}
       className="relative h-[585px] w-full overflow-hidden sm:h-[590px]"
-      style={{ background: isLight ? "#faf8f2" : "#070709" }}
+      style={{ background: isLight ? "#F5F5F5" : "#070709" }}
     >
       {/* Blurring backdrop + canvas layer matching Dashboard's floating orb menu transition */}
       <div
@@ -268,7 +268,7 @@ export function NeuralNetworkPreview({
           className="pointer-events-none absolute inset-0"
           style={{
             background: isLight
-              ? "linear-gradient(0deg, rgba(250,248,242,0.95) 0%, rgba(250,248,242,0.58) 20%, rgba(250,248,242,0) 42%)"
+              ? "linear-gradient(0deg, rgba(245,245,245,0.95) 0%, rgba(245,245,245,0.58) 20%, rgba(245,245,245,0) 42%)"
               : "linear-gradient(0deg, rgba(7,7,9,0.95) 0%, rgba(7,7,9,0.58) 20%, rgba(7,7,9,0) 42%)",
           }}
         />
@@ -299,7 +299,7 @@ export function NeuralNetworkPreview({
               <div className="flex flex-col items-center gap-1">
                 <p
                   className={`font-editorial text-[clamp(1.7rem,2.8vw,2.35rem)] leading-[1.1] font-medium tracking-[-0.025em] ${
-                    isLight ? "text-[#0e0f12]" : "text-[#f5f5f7]"
+                    isLight ? "text-[#0e0f12]" : "text-[#F5F5F5]"
                   }`}
                 >
                   Hello, Elena
@@ -319,7 +319,7 @@ export function NeuralNetworkPreview({
                 </p>
                 <p
                   className={`font-literary max-w-[52ch] text-[clamp(1.08rem,1.55vw,1.3rem)] leading-[1.38] ${
-                    isLight ? "text-[#0e0f12]" : "text-[#f5f5f7]"
+                    isLight ? "text-[#0e0f12]" : "text-[#F5F5F5]"
                   }`}
                 >
                   {conversation.response || "Routing across linked branches…"}
@@ -382,7 +382,7 @@ export function NeuralNetworkPreview({
                 className={`min-w-0 flex-1 bg-transparent text-[14px] outline-none ${
                   isLight
                     ? "text-[#0e0f12] placeholder:text-[#686a73]"
-                    : "text-[#f5f5f7] placeholder:text-[#8e8e95]"
+                    : "text-[#F5F5F5] placeholder:text-[#8e8e95]"
                 }`}
               />
               <button
@@ -391,7 +391,7 @@ export function NeuralNetworkPreview({
                 className={`flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors ${
                   isLight
                     ? "bg-[#0e0f12] text-white hover:bg-[#23252c]"
-                    : "bg-white/[0.16] text-[#f5f5f7] hover:bg-[#f5f5f7] hover:text-[#09090b]"
+                    : "bg-white/[0.16] text-[#F5F5F5] hover:bg-[#F5F5F5] hover:text-[#09090b]"
                 }`}
               >
                 <ArrowUp className="size-4" strokeWidth={1.85} aria-hidden="true" />

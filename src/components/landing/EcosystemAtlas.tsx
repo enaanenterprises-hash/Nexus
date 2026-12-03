@@ -63,12 +63,12 @@ export function IntegrationsAtlas() {
   return (
     <section
       id="integrations"
-      className="scroll-mt-24 border-y border-white/[0.08] bg-[#111216] px-6 py-20 sm:px-10 lg:px-14 lg:py-24"
+      className="scroll-mt-24 border-y border-white/[0.08] bg-[#0A0A0A] px-6 py-20 sm:px-10 lg:px-14 lg:py-24"
       aria-label="Integrations"
     >
       <div className="mx-auto max-w-[1280px]">
         <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
-          <h2 className="font-editorial max-w-[20ch] text-[clamp(2.1rem,3.8vw,3.2rem)] font-medium leading-[1.08] tracking-[-0.032em] text-[#f5f5f7] [text-wrap:balance]">
+          <h2 className="font-editorial max-w-[20ch] text-[clamp(2.1rem,3.8vw,3.2rem)] font-medium leading-[1.08] tracking-[-0.032em] text-[#F5F5F5] [text-wrap:balance]">
             Connected today, expanding across your stack
           </h2>
           <div className="flex items-center gap-6 text-[13px] text-[#a1a1a6]">
@@ -92,7 +92,7 @@ export function IntegrationsAtlas() {
         <div className="grid grid-cols-1 gap-x-10 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
           {SERVICE_ATLAS.map((group) => (
             <div key={group.heading} className="border-t border-white/[0.11] pt-5">
-              <h3 className="text-[14px] font-semibold tracking-[-0.01em] text-[#f5f5f7]">{group.heading}</h3>
+              <h3 className="text-[14px] font-semibold tracking-[-0.01em] text-[#F5F5F5]">{group.heading}</h3>
               <ul className="mt-4 space-y-2.5 text-[14px]">
                 {group.items.map((item) => (
                   <li key={item.name} className="flex items-center justify-between gap-3">

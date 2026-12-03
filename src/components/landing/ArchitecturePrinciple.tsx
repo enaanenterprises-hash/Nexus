@@ -24,13 +24,13 @@ export function ArchitecturePrinciple() {
   return (
     <section
       id="architecture"
-      className="scroll-mt-24 border-b border-white/[0.08] bg-[#121318] px-6 py-24 sm:px-10 lg:px-14 lg:py-32"
+      className="scroll-mt-24 border-b border-white/[0.08] bg-[#0A0A0A] px-6 py-24 sm:px-10 lg:px-14 lg:py-32"
       aria-label="Deterministic architecture principle"
     >
       <div className="mx-auto max-w-[1280px]">
         {/* Centered Monumental Header + Segmented Mode Switch */}
         <div className="mx-auto max-w-[700px] text-center">
-          <h2 className="font-editorial text-[clamp(2.4rem,4.8vw,4.15rem)] font-medium leading-[1.04] tracking-[-0.036em] text-[#f5f5f7] [text-wrap:balance]">
+          <h2 className="font-editorial text-[clamp(2.4rem,4.8vw,4.15rem)] font-medium leading-[1.04] tracking-[-0.036em] text-[#F5F5F5] [text-wrap:balance]">
             Intelligence optional. Foundation unbreakable.
           </h2>
           <p className="font-literary mt-4 text-[17.5px] leading-[1.6] text-[#a1a1a6]">
@@ -47,7 +47,7 @@ export function ArchitecturePrinciple() {
               aria-pressed={aiEnabled}
               onClick={() => setAiEnabled(true)}
               className={`inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-[12.5px] font-medium transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/75 sm:gap-2 sm:px-5 sm:text-[13.5px] ${
-                aiEnabled ? "bg-[#f5f5f7] text-[#09090b]" : "text-[#9d9da6] hover:text-[#f5f5f7]"
+                aiEnabled ? "bg-[#F5F5F5] text-[#09090b]" : "text-[#9d9da6] hover:text-[#F5F5F5]"
               }`}
             >
               <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#f0b54a]" aria-hidden="true" />
@@ -58,7 +58,7 @@ export function ArchitecturePrinciple() {
               aria-pressed={!aiEnabled}
               onClick={() => setAiEnabled(false)}
               className={`inline-flex min-h-[40px] cursor-pointer items-center whitespace-nowrap rounded-full px-3.5 text-[12.5px] font-medium transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/75 sm:px-5 sm:text-[13.5px] ${
-                !aiEnabled ? "bg-[#f5f5f7] text-[#09090b]" : "text-[#9d9da6] hover:text-[#f5f5f7]"
+                !aiEnabled ? "bg-[#F5F5F5] text-[#09090b]" : "text-[#9d9da6] hover:text-[#F5F5F5]"
               }`}
             >
               Core Only · Zero AI
@@ -77,7 +77,7 @@ export function ArchitecturePrinciple() {
             <div className="flex items-center gap-2.5">
               <span
                 className={`text-[14px] font-medium transition-colors duration-300 sm:text-[15px] ${
-                  aiEnabled ? "text-[#f5f5f7]" : "text-[#8e8e95]"
+                  aiEnabled ? "text-[#F5F5F5]" : "text-[#8e8e95]"
                 }`}
               >
                 Network
@@ -99,7 +99,7 @@ export function ArchitecturePrinciple() {
 
           {/* ─── Middle Horizon Labels: Command (Always Platinum-Silver) ─── */}
           <div className="pointer-events-none absolute inset-x-0 top-[41%] flex items-center justify-between gap-4 px-5 sm:px-8">
-            <span className="text-[14px] font-medium text-[#f5f5f7] sm:text-[15px]">Command</span>
+            <span className="text-[14px] font-medium text-[#F5F5F5] sm:text-[15px]">Command</span>
             <span className="inline-flex items-center gap-2 font-mono text-[11.5px] font-medium text-[#d1d1d6] tabular-nums sm:text-[12.5px]">
               <span className="h-1.5 w-1.5 rounded-full bg-[#22c55e]" aria-hidden="true" />
               Always running · $0
@@ -124,7 +124,7 @@ export function ArchitecturePrinciple() {
           {/* ─── Lower Horizon Labels: Nodes (Always Platinum-Silver) ─── */}
           <div className="pointer-events-none absolute inset-x-0 top-[71%] flex items-center justify-between gap-4 px-5 sm:px-8">
             <div className="flex items-center gap-2.5">
-              <span className="text-[14px] font-medium text-[#f5f5f7] sm:text-[15px]">Nodes</span>
+              <span className="text-[14px] font-medium text-[#F5F5F5] sm:text-[15px]">Nodes</span>
               <span className="font-mono text-[11px] text-[#8e8e95]">nexusBus</span>
             </div>
             <span className="inline-flex items-center gap-2 text-[11.5px] font-medium text-[#d1d1d6] tabular-nums sm:text-[12.5px]">
@@ -141,7 +141,7 @@ export function ArchitecturePrinciple() {
               <span
                 key={portal.label}
                 style={{ left: `${portal.xFrac * 100}%` }}
-                className="absolute inline-flex -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-full border border-white/[0.14] bg-[#0b0c10]/88 px-2 py-0.5 text-[10.5px] font-medium text-[#f5f5f7] backdrop-blur-sm sm:px-3 sm:py-1 sm:text-[12px]"
+                className="absolute inline-flex -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-full border border-white/[0.14] bg-[#0b0c10]/88 px-2 py-0.5 text-[10.5px] font-medium text-[#F5F5F5] backdrop-blur-sm sm:px-3 sm:py-1 sm:text-[12px]"
               >
                 <span className="hidden font-mono text-[10px] text-[#9d9da6] sm:inline">
                   {portal.monogram}

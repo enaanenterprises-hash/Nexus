@@ -263,11 +263,10 @@ void main() {
     float s = smootherstep01(t);
     float u = safePow(1.0 - s, 1.85);
 
-    // Exact Oklab endpoints: #faf8f2 (top) -> #111216 (bottom)
-    float warmth = 4.0 * u * (1.0 - u);
-    float L = mix(0.182920, 0.979009, u);
-    float a = mix(0.000643, -0.000212, u) + 0.0012 * warmth;
-    float b = mix(-0.008295, 0.008210, u) + 0.0055 * warmth;
+    // Exact Oklab neutral endpoints: #F5F5F5 (top) -> #0A0A0A (bottom)
+    float L = mix(0.144790, 0.970152, u);
+    float a = 0.0;
+    float b = 0.0;
     float l_ = L + 0.3963377774 * a + 0.2158037573 * b;
     float m_ = L - 0.1055613458 * a - 0.0638541728 * b;
     float s_ = L - 0.0894841775 * a - 1.2914855480 * b;
@@ -284,9 +283,9 @@ void main() {
       1.055 * pow(max(linBg, vec3(1e-6)), vec3(1.0 / 2.4)) - 0.055,
       step(vec3(0.0031308), linBg)
     );
-    // Pin exact CSS endpoints at the outer edges so GPU float rounding matches #faf8f2 and #111216 bit-for-bit
-    vec3 exactTop = vec3(250.0, 248.0, 242.0) / 255.0;
-    vec3 exactBot = vec3(17.0, 18.0, 22.0) / 255.0;
+    // Pin exact CSS endpoints at the outer edges so GPU float rounding matches #F5F5F5 and #0A0A0A bit-for-bit
+    vec3 exactTop = vec3(245.0, 245.0, 245.0) / 255.0;
+    vec3 exactBot = vec3(10.0, 10.0, 10.0) / 255.0;
     srgbBg = mix(exactTop, srgbBg, smootherstep01(t / 0.03));
     srgbBg = mix(srgbBg, exactBot, smootherstep01((t - 0.96) / 0.04));
 

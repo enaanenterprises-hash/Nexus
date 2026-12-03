@@ -548,13 +548,13 @@ void main() {
     screen = bezierPos + flightCurl;
     screen.y = min(screen.y, uViewport.y - 4.0);
 
-    // Keep docked navbar concentration constant and light (~820 particles) regardless of hero particle count
-    float navKeep = float(id) <= 820.0 ? 1.0 : 0.0;
+    // Keep docked top-left corner particle mark crisp and balanced (~1150 particles)
+    float navKeep = float(id) <= 1150.0 ? 1.0 : 0.0;
     navDensityMask = mix(1.0, navKeep, smoothstep(0.32, 0.90, localT));
 
-    sizeScale = mix(1.0, 0.30, easedT) + 0.18 * inFlight;
+    sizeScale = mix(1.0, 0.34, easedT) + 0.18 * inFlight;
     flightBoost = 0.25 * inFlight;
-    navGain = mix(1.0, 0.58, easedT);
+    navGain = mix(1.0, 0.68, easedT);
     fade = mix(fade, 0.94, localT * 0.65);
     reveal = mix(reveal, 1.0, localT);
   }

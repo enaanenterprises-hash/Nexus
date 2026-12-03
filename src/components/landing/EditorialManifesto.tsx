@@ -54,7 +54,7 @@ export function EditorialManifesto() {
     <section
       ref={sectionRef}
       aria-label="What Nexus does"
-      className="relative z-10 bg-[#faf8f2] px-6 pt-10 pb-4 sm:px-10 sm:pt-24 sm:pb-5 lg:px-14 lg:pt-28 lg:pb-6"
+      className="relative z-10 bg-[#F5F5F5] px-6 pt-10 pb-4 sm:px-10 sm:pt-24 sm:pb-5 lg:px-14 lg:pt-28 lg:pb-6"
     >
       <div className="mx-auto flex max-w-[920px] flex-col items-center text-center">
         <p className="font-literary text-[clamp(2rem,4.7vw,4.05rem)] font-normal leading-[1.11] tracking-[-0.036em] text-[#0e0f12] [text-wrap:balance]">
@@ -63,7 +63,7 @@ export function EditorialManifesto() {
             <a
               href="#workspace"
               aria-label="Jump to interactive Nexus workspace"
-              className="gal-btn-tactile mx-[0.16em] inline-flex h-[0.9em] w-[0.9em] -translate-y-[0.06em] items-center justify-center rounded-full bg-[#0e0f12] align-middle text-white shadow-[0_6px_16px_-6px_rgba(14,15,18,0.45)] hover:bg-[#1e2028] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#9a6910]"
+              className="gal-btn-tactile mx-[0.16em] inline-flex h-[0.9em] w-[0.9em] -translate-y-[0.06em] items-center justify-center rounded-full bg-[#0e0f12] align-middle text-[#F5F5F5] shadow-[0_6px_16px_-6px_rgba(14,15,18,0.45)] hover:bg-[#1e2028] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#9a6910]"
             >
               <ArrowRight className="gal-arrow-shift h-[0.46em] w-[0.46em]" strokeWidth={2.2} aria-hidden="true" />
             </a>
@@ -80,7 +80,7 @@ export function EditorialManifesto() {
             >
               {/* Seal 1: Command Grid */}
               <span
-                className={`relative flex h-[0.94em] w-[0.94em] items-center justify-center rounded-full border-[2px] border-[#faf8f2] bg-[#14151a] text-[#f0c05a] shadow-[0_4px_12px_-4px_rgba(14,15,18,0.3)] transition-transform duration-200 ease-out group-hover:-translate-x-1 ${
+                className={`relative flex h-[0.94em] w-[0.94em] items-center justify-center rounded-full border-[2px] border-[#F5F5F5] bg-[#14151a] text-[#f0c05a] shadow-[0_4px_12px_-4px_rgba(14,15,18,0.3)] transition-transform duration-200 ease-out group-hover:-translate-x-1 ${
                   leadCrestIndex === 0 ? "z-30 scale-105" : "z-10"
                 }`}
               >
@@ -93,7 +93,7 @@ export function EditorialManifesto() {
 
               {/* Seal 2: Recording Studio Waveform */}
               <span
-                className={`relative -ml-[0.26em] flex h-[0.94em] w-[0.94em] items-center justify-center rounded-full border-[2px] border-[#faf8f2] bg-[#9a6910] text-[#fffaf0] shadow-[0_4px_12px_-4px_rgba(154,105,16,0.38)] transition-transform duration-200 ease-out group-hover:scale-105 ${
+                className={`relative -ml-[0.26em] flex h-[0.94em] w-[0.94em] items-center justify-center rounded-full border-[2px] border-[#F5F5F5] bg-[#9a6910] text-[#F5F5F5] shadow-[0_4px_12px_-4px_rgba(154,105,16,0.38)] transition-transform duration-200 ease-out group-hover:scale-105 ${
                   leadCrestIndex === 1 ? "z-30 scale-105" : "z-20"
                 }`}
               >
@@ -109,7 +109,7 @@ export function EditorialManifesto() {
 
               {/* Seal 3: Research Reader Compass */}
               <span
-                className={`relative -ml-[0.26em] flex h-[0.94em] w-[0.94em] items-center justify-center rounded-full border-[2px] border-[#faf8f2] bg-[#f3efe6] text-[#86590c] shadow-[0_4px_12px_-4px_rgba(14,15,18,0.18)] ring-1 ring-inset ring-[#9a6910]/25 transition-transform duration-200 ease-out group-hover:translate-x-1 ${
+                className={`relative -ml-[0.26em] flex h-[0.94em] w-[0.94em] items-center justify-center rounded-full border-[2px] border-[#F5F5F5] bg-[#e9e9eb] text-[#86590c] shadow-[0_4px_12px_-4px_rgba(14,15,18,0.18)] ring-1 ring-inset ring-[#9a6910]/25 transition-transform duration-200 ease-out group-hover:translate-x-1 ${
                   leadCrestIndex === 2 ? "z-30 scale-105" : "z-10"
                 }`}
               >
@@ -135,7 +135,7 @@ export function EditorialManifesto() {
               onFocus={() => setPrivacyActive(true)}
               onBlur={() => setPrivacyActive(false)}
               aria-label="Inspect Nexus privacy guarantees"
-              className="gal-fingerprint-trigger mx-[0.16em] inline-flex h-[0.94em] w-[0.94em] -translate-y-[0.06em] cursor-pointer items-center justify-center rounded-full bg-[#f5f2ea] align-middle text-[#9a6910] ring-1 ring-inset ring-[#9a6910]/20 transition-transform duration-200 hover:scale-105 hover:ring-[#9a6910]/45 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#9a6910]"
+              className="gal-fingerprint-trigger mx-[0.16em] inline-flex h-[0.94em] w-[0.94em] -translate-y-[0.06em] cursor-pointer items-center justify-center rounded-full bg-[#ececec] align-middle text-[#9a6910] ring-1 ring-inset ring-[#9a6910]/20 transition-transform duration-200 hover:scale-105 hover:ring-[#9a6910]/45 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#9a6910]"
             >
               <svg viewBox="0 0 32 32" className="gal-fingerprint h-[0.66em] w-[0.66em]" fill="none" aria-hidden="true">
                 <path

@@ -69,7 +69,7 @@ export function GalleryFooter() {
     <footer
       id="gallery-footer"
       aria-label="Site footer"
-      className="border-t border-[#0e0f12]/[0.08] bg-white text-[#0e0f12]"
+      className="border-t border-[#0e0f12]/[0.08] bg-[#F5F5F5] text-[#0A0A0A]"
     >
       {/* Band 1: Pure Gallery White Centered Vertical Editorial Navigation */}
       <div className="mx-auto flex max-w-[1360px] flex-col items-center px-6 pt-20 pb-10 sm:px-10 sm:pt-28 sm:pb-14">

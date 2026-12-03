@@ -315,10 +315,10 @@ function CommandPreview({ theme }: { theme: PreviewTheme }) {
   }
 
   const cardSurface = isLight
-    ? "border-[#0e0f12]/[0.09] bg-white shadow-[0_1px_2px_rgba(14,15,18,0.04)]"
+    ? "border-[#0e0f12]/[0.09] bg-[#F5F5F5] shadow-[0_1px_2px_rgba(14,15,18,0.04)]"
     : "border-white/[0.08] bg-[#181920]";
   const innerSurface = isLight ? "bg-[#f5f6f8] border-[#0e0f12]/[0.07]" : "bg-[#1f2028] border-white/[0.07]";
-  const textPrimary = isLight ? "text-[#0e0f12]" : "text-[#f5f5f7]";
+  const textPrimary = isLight ? "text-[#0e0f12]" : "text-[#F5F5F5]";
   const textSecondary = isLight ? "text-[#2c2e36]" : "text-[#d1d1d6]";
   const textMuted = isLight ? "text-[#575b66]" : "text-[#9d9da6]";
   const textSubtle = isLight ? "text-[#6c707c]" : "text-[#8a8a94]";
@@ -360,8 +360,8 @@ function CommandPreview({ theme }: { theme: PreviewTheme }) {
                   className={`cursor-pointer rounded-full px-2.5 py-1 font-medium transition-colors ${
                     active
                       ? isLight
-                        ? "bg-white text-[#0e0f12] shadow-xs"
-                        : "bg-white/[0.12] text-[#f5f5f7]"
+                        ? "bg-[#F5F5F5] text-[#0e0f12] shadow-xs"
+                        : "bg-white/[0.12] text-[#F5F5F5]"
                       : textMuted
                   }`}
                 >
@@ -398,11 +398,11 @@ function CommandPreview({ theme }: { theme: PreviewTheme }) {
                 className={`cursor-pointer rounded-full px-3 py-1.5 font-medium transition-colors ${
                   active
                     ? isLight
-                      ? "bg-[#0e0f12] text-white"
-                      : "bg-[#f5f5f7] text-[#09090b]"
+                      ? "bg-[#0e0f12] text-[#F5F5F5]"
+                      : "bg-[#F5F5F5] text-[#09090b]"
                     : isLight
                       ? "text-[#575b66] hover:text-[#0e0f12]"
-                      : "text-[#9d9da6] hover:text-[#f5f5f7]"
+                      : "text-[#9d9da6] hover:text-[#F5F5F5]"
                 }`}
               >
                 {t.label}
@@ -420,8 +420,8 @@ function CommandPreview({ theme }: { theme: PreviewTheme }) {
             className={`inline-flex cursor-pointer items-center gap-2 rounded-full border px-3 py-1.5 text-[12px] font-medium transition-colors ${
               focusRunning
                 ? isLight
-                  ? "border-[#0e0f12] bg-[#0e0f12] text-white"
-                  : "border-white/30 bg-white/[0.15] text-white"
+                  ? "border-[#0e0f12] bg-[#0e0f12] text-[#F5F5F5]"
+                  : "border-white/30 bg-white/[0.15] text-[#F5F5F5]"
                 : isLight
                   ? "border-[#0e0f12]/[0.1] bg-[#f5f6f8] text-[#1c1e24] hover:bg-[#eceef2]"
                   : "border-white/[0.1] bg-[#16161d] text-[#d1d1d6] hover:bg-white/[0.1]"
@@ -443,10 +443,10 @@ function CommandPreview({ theme }: { theme: PreviewTheme }) {
             className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[12px] font-medium transition-colors ${
               quickOpen
                 ? isLight
-                  ? "border-[#0e0f12] bg-[#0e0f12] text-white"
-                  : "border-white/30 bg-white/[0.16] text-white"
+                  ? "border-[#0e0f12] bg-[#0e0f12] text-[#F5F5F5]"
+                  : "border-white/30 bg-white/[0.16] text-[#F5F5F5]"
                 : isLight
-                  ? "border-[#0e0f12]/[0.1] bg-white text-[#22242c] hover:bg-[#f3f4f6]"
+                  ? "border-[#0e0f12]/[0.1] bg-[#F5F5F5] text-[#22242c] hover:bg-[#f3f4f6]"
                   : "border-white/[0.1] bg-[#16161d] text-[#d1d1d6] hover:bg-white/[0.1]"
             }`}
           >
@@ -461,8 +461,8 @@ function CommandPreview({ theme }: { theme: PreviewTheme }) {
         <div
           className={`mt-3 flex flex-wrap items-center justify-between gap-2 rounded-[13px] border px-3.5 py-2.5 text-[12px] ${
             isLight
-              ? "border-[#0e0f12]/[0.14] bg-white text-[#0e0f12]"
-              : "border-white/[0.14] bg-[#14141a] text-[#f5f5f7]"
+              ? "border-[#0e0f12]/[0.14] bg-[#F5F5F5] text-[#0e0f12]"
+              : "border-white/[0.14] bg-[#14141a] text-[#F5F5F5]"
           }`}
         >
           <div className="flex items-center gap-2">
@@ -515,8 +515,8 @@ function CommandPreview({ theme }: { theme: PreviewTheme }) {
         <div
           className={`mt-3 flex items-center gap-2 rounded-[12px] border px-3.5 py-2 text-[12px] ${
             isLight
-              ? "border-[#0e0f12]/[0.12] bg-white text-[#0e0f12]"
-              : "border-white/[0.14] bg-white/[0.06] text-[#f5f5f7]"
+              ? "border-[#0e0f12]/[0.12] bg-[#F5F5F5] text-[#0e0f12]"
+              : "border-white/[0.14] bg-white/[0.06] text-[#F5F5F5]"
           }`}
         >
           <Zap className="size-3.5 shrink-0" strokeWidth={1.9} aria-hidden="true" />
@@ -554,12 +554,12 @@ function CommandPreview({ theme }: { theme: PreviewTheme }) {
                     className={`relative flex h-7 cursor-pointer flex-col items-center justify-center rounded-[8px] font-medium transition-colors ${
                       isSelected
                         ? isLight
-                          ? "bg-[#0e0f12] text-white"
-                          : "bg-white/[0.16] text-white"
+                          ? "bg-[#0e0f12] text-[#F5F5F5]"
+                          : "bg-white/[0.16] text-[#F5F5F5]"
                         : hasEvent
                           ? isLight
                             ? "text-[#0e0f12] hover:bg-[#0e0f12]/[0.06]"
-                            : "text-[#f5f5f7] hover:bg-white/[0.06]"
+                            : "text-[#F5F5F5] hover:bg-white/[0.06]"
                           : isLight
                             ? "text-[#575b66] hover:bg-[#0e0f12]/[0.04]"
                             : "text-[#9d9da6] hover:bg-white/[0.04]"
@@ -571,8 +571,8 @@ function CommandPreview({ theme }: { theme: PreviewTheme }) {
                         className={`h-1 w-1 rounded-full ${
                           isSelected
                             ? isLight
-                              ? "bg-white"
-                              : "bg-white"
+                              ? "bg-[#F5F5F5]"
+                              : "bg-[#F5F5F5]"
                             : isLight
                               ? "bg-[#0e0f12]/60"
                               : "bg-white/65"
@@ -619,7 +619,7 @@ function CommandPreview({ theme }: { theme: PreviewTheme }) {
                         active
                           ? isLight
                             ? "bg-[#eef0f4] text-[#0e0f12]"
-                            : "bg-white/[0.09] text-white"
+                            : "bg-white/[0.09] text-[#F5F5F5]"
                           : isLight
                             ? "hover:bg-[#f5f6f8]"
                             : "hover:bg-white/[0.04]"
@@ -629,7 +629,7 @@ function CommandPreview({ theme }: { theme: PreviewTheme }) {
                         <span className={`inline-flex items-center gap-1.5 truncate text-[12px] font-medium ${textPrimary}`}>
                           {m.unread ? (
                             <span
-                              className={`h-1.5 w-1.5 shrink-0 rounded-full ${isLight ? "bg-[#0e0f12]" : "bg-[#f5f5f7]"}`}
+                              className={`h-1.5 w-1.5 shrink-0 rounded-full ${isLight ? "bg-[#0e0f12]" : "bg-[#F5F5F5]"}`}
                               aria-hidden="true"
                             />
                           ) : null}
@@ -705,10 +705,10 @@ function CommandPreview({ theme }: { theme: PreviewTheme }) {
                       className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-[5px] border transition-colors ${
                         task.done
                           ? isLight
-                            ? "border-[#0e0f12] bg-[#0e0f12] text-white"
-                            : "border-[#f5f5f7] bg-[#f5f5f7] text-[#09090b]"
+                            ? "border-[#0e0f12] bg-[#0e0f12] text-[#F5F5F5]"
+                            : "border-[#F5F5F5] bg-[#F5F5F5] text-[#09090b]"
                           : isLight
-                            ? "border-[#0e0f12]/25 bg-white"
+                            ? "border-[#0e0f12]/25 bg-[#F5F5F5]"
                             : "border-white/25 bg-transparent"
                       }`}
                     >
@@ -736,7 +736,7 @@ function CommandPreview({ theme }: { theme: PreviewTheme }) {
             >
               <div
                 className={`h-full rounded-full transition-all duration-300 ${
-                  isLight ? "bg-[#0e0f12]" : "bg-[#f5f5f7]"
+                  isLight ? "bg-[#0e0f12]" : "bg-[#F5F5F5]"
                 }`}
                 style={{ width: `${(completedCount / tasks.length) * 100}%` }}
               />
@@ -866,7 +866,7 @@ function CommandPreview({ theme }: { theme: PreviewTheme }) {
                             pulsing
                               ? isLight
                                 ? "bg-[#0e0f12]"
-                                : "bg-white"
+                                : "bg-[#F5F5F5]"
                               : auto.enabled
                                 ? isLight
                                   ? "bg-[#0e0f12]/45"
@@ -896,8 +896,8 @@ function CommandPreview({ theme }: { theme: PreviewTheme }) {
                       onClick={() => triggerAutomationTest(auto.id)}
                       className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-[12px] font-medium transition-colors ${
                         isLight
-                          ? "border-[#0e0f12]/[0.12] bg-white text-[#0e0f12] hover:border-[#0e0f12]/35"
-                          : "border-white/[0.12] bg-[#16161e] text-[#f5f5f7] hover:border-white/35"
+                          ? "border-[#0e0f12]/[0.12] bg-[#F5F5F5] text-[#0e0f12] hover:border-[#0e0f12]/35"
+                          : "border-white/[0.12] bg-[#16161e] text-[#F5F5F5] hover:border-white/35"
                       }`}
                     >
                       <Zap className="size-3.5" strokeWidth={1.8} aria-hidden="true" />
@@ -919,7 +919,7 @@ function CommandPreview({ theme }: { theme: PreviewTheme }) {
                         auto.enabled
                           ? isLight
                             ? "bg-[#0e0f12]"
-                            : "bg-[#f5f5f7]"
+                            : "bg-[#F5F5F5]"
                           : isLight
                             ? "bg-[#d6d8df]"
                             : "bg-white/[0.15]"
@@ -929,9 +929,9 @@ function CommandPreview({ theme }: { theme: PreviewTheme }) {
                         className={`block h-4 w-4 rounded-full shadow-xs transition-transform ${
                           auto.enabled
                             ? isLight
-                              ? "translate-x-6 bg-white"
+                              ? "translate-x-6 bg-[#F5F5F5]"
                               : "translate-x-6 bg-[#09090b]"
-                            : "translate-x-1 bg-white"
+                            : "translate-x-1 bg-[#F5F5F5]"
                         }`}
                       />
                     </button>
@@ -970,7 +970,7 @@ function CommandPreview({ theme }: { theme: PreviewTheme }) {
                         conn.connected
                           ? isLight
                             ? "bg-[#0e0f12]/[0.07] text-[#0e0f12]"
-                            : "bg-white/[0.1] text-[#f5f5f7]"
+                            : "bg-white/[0.1] text-[#F5F5F5]"
                           : isLight
                             ? "bg-[#f1f2f5] text-[#5c606a]"
                             : "bg-white/[0.05] text-[#8e8e95]"
@@ -981,7 +981,7 @@ function CommandPreview({ theme }: { theme: PreviewTheme }) {
                           conn.connected
                             ? isLight
                               ? "bg-[#0e0f12]"
-                              : "bg-[#f5f5f7]"
+                              : "bg-[#F5F5F5]"
                             : "bg-current opacity-40"
                         }`}
                         aria-hidden="true"
@@ -1014,11 +1014,11 @@ function CommandPreview({ theme }: { theme: PreviewTheme }) {
                     className={`cursor-pointer rounded-full border px-3 py-1 text-[11.5px] font-medium transition-colors ${
                       conn.connected
                         ? isLight
-                          ? "border-[#0e0f12]/12 bg-white text-[#22242c] hover:bg-[#f3f4f6]"
+                          ? "border-[#0e0f12]/12 bg-[#F5F5F5] text-[#22242c] hover:bg-[#f3f4f6]"
                           : "border-white/12 bg-white/[0.04] text-[#d1d1d6] hover:bg-white/[0.09]"
                         : isLight
-                          ? "border-[#0e0f12] bg-[#0e0f12] text-white"
-                          : "border-white/25 bg-[#f5f5f7] text-[#09090b] hover:bg-white"
+                          ? "border-[#0e0f12] bg-[#0e0f12] text-[#F5F5F5]"
+                          : "border-white/25 bg-[#F5F5F5] text-[#09090b] hover:bg-[#F5F5F5]"
                     }`}
                   >
                     {conn.connected ? "Disconnect" : "Connect"}
@@ -1128,10 +1128,10 @@ function NodesPreview({ theme }: { theme: PreviewTheme }) {
   }
 
   const cardSurface = isLight
-    ? "border-[#0e0f12]/[0.09] bg-white shadow-[0_1px_2px_rgba(14,15,18,0.04)]"
+    ? "border-[#0e0f12]/[0.09] bg-[#F5F5F5] shadow-[0_1px_2px_rgba(14,15,18,0.04)]"
     : "border-white/[0.08] bg-[#181920]";
   const innerSurface = isLight ? "bg-[#f5f6f8] border-[#0e0f12]/[0.07]" : "bg-[#1f2028] border-white/[0.07]";
-  const textPrimary = isLight ? "text-[#0e0f12]" : "text-[#f5f5f7]";
+  const textPrimary = isLight ? "text-[#0e0f12]" : "text-[#F5F5F5]";
   const textSecondary = isLight ? "text-[#2c2e36]" : "text-[#d1d1d6]";
   const textMuted = isLight ? "text-[#575b66]" : "text-[#9d9da6]";
   const textSubtle = isLight ? "text-[#6c707c]" : "text-[#8a8a94]";
@@ -1164,7 +1164,7 @@ function NodesPreview({ theme }: { theme: PreviewTheme }) {
                     val
                       ? isLight
                         ? "bg-[#0e0f12]"
-                        : "bg-[#f5f5f7]"
+                        : "bg-[#F5F5F5]"
                       : locked
                         ? isLight
                           ? "bg-[#0e0f12]/[0.1]"
@@ -1189,7 +1189,7 @@ function NodesPreview({ theme }: { theme: PreviewTheme }) {
             className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-[12px] font-medium transition-colors ${
               isLight
                 ? "border-[#0e0f12]/[0.14] bg-[#f5f6f8] text-[#0e0f12] hover:bg-[#e9ebf0]"
-                : "border-white/[0.14] bg-white/[0.07] text-[#f5f5f7] hover:bg-white/[0.13]"
+                : "border-white/[0.14] bg-white/[0.07] text-[#F5F5F5] hover:bg-white/[0.13]"
             }`}
           >
             <Radio className="size-3.5" strokeWidth={1.85} aria-hidden="true" />
@@ -1213,10 +1213,10 @@ function NodesPreview({ theme }: { theme: PreviewTheme }) {
             className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-[12px] font-medium transition-colors ${
               proUnlocked
                 ? isLight
-                  ? "border-[#0e0f12] bg-[#0e0f12] text-white"
-                  : "border-white/25 bg-[#f5f5f7] text-[#09090b]"
+                  ? "border-[#0e0f12] bg-[#0e0f12] text-[#F5F5F5]"
+                  : "border-white/25 bg-[#F5F5F5] text-[#09090b]"
                 : isLight
-                  ? "border-[#0e0f12]/[0.12] bg-white text-[#22242c] hover:bg-[#f3f4f6]"
+                  ? "border-[#0e0f12]/[0.12] bg-[#F5F5F5] text-[#22242c] hover:bg-[#f3f4f6]"
                   : "border-white/[0.12] bg-[#16161d] text-[#d1d1d6] hover:bg-white/[0.09]"
             }`}
           >
@@ -1340,7 +1340,7 @@ function NodesPreview({ theme }: { theme: PreviewTheme }) {
                         fill={
                           isLight
                             ? modId
-                              ? "#ffffff"
+                              ? "#F5F5F5"
                               : "#f7f8fa"
                             : modId
                               ? "#15151c"
@@ -1369,7 +1369,7 @@ function NodesPreview({ theme }: { theme: PreviewTheme }) {
                           modId
                             ? isLight
                               ? "#0e0f12"
-                              : "#f5f5f7"
+                              : "#F5F5F5"
                             : locked
                               ? isLight
                                 ? "#777a86"
@@ -1454,7 +1454,7 @@ function NodesPreview({ theme }: { theme: PreviewTheme }) {
                   selectedModule
                     ? isLight
                       ? "bg-[#0e0f12]/[0.07] text-[#0e0f12]"
-                      : "bg-white/[0.1] text-[#f5f5f7]"
+                      : "bg-white/[0.1] text-[#F5F5F5]"
                     : isLight
                       ? "bg-[#f1f2f5] text-[#575b66]"
                       : "bg-white/[0.06] text-[#9d9da6]"
@@ -1489,8 +1489,8 @@ function NodesPreview({ theme }: { theme: PreviewTheme }) {
                     onClick={() => routeSocket(selectedSocket)}
                     className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12px] font-medium transition-colors ${
                       isLight
-                        ? "bg-[#0e0f12] text-white hover:bg-[#23252c]"
-                        : "bg-[#f5f5f7] text-[#09090b] hover:bg-white"
+                        ? "bg-[#0e0f12] text-[#F5F5F5] hover:bg-[#23252c]"
+                        : "bg-[#F5F5F5] text-[#09090b] hover:bg-[#F5F5F5]"
                     }`}
                   >
                     <Send className="size-3" strokeWidth={1.9} aria-hidden="true" />
@@ -1501,7 +1501,7 @@ function NodesPreview({ theme }: { theme: PreviewTheme }) {
                     onClick={() => releaseSocket(selectedSocket)}
                     className={`cursor-pointer rounded-full border px-3 py-1.5 text-[12px] font-medium transition-colors ${
                       isLight
-                        ? "border-[#0e0f12]/12 bg-white text-[#22242c] hover:bg-[#f3f4f6]"
+                        ? "border-[#0e0f12]/12 bg-[#F5F5F5] text-[#22242c] hover:bg-[#f3f4f6]"
                         : "border-white/12 bg-white/[0.05] text-[#d1d1d6] hover:bg-white/[0.1]"
                     }`}
                   >
@@ -1522,8 +1522,8 @@ function NodesPreview({ theme }: { theme: PreviewTheme }) {
                   }}
                   className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12px] font-medium ${
                     isLight
-                      ? "bg-[#0e0f12] text-white hover:bg-[#23252c]"
-                      : "bg-[#f5f5f7] text-[#09090b] hover:bg-white"
+                      ? "bg-[#0e0f12] text-[#F5F5F5] hover:bg-[#23252c]"
+                      : "bg-[#F5F5F5] text-[#09090b] hover:bg-[#F5F5F5]"
                   }`}
                 >
                   Unlock in preview
@@ -1546,7 +1546,7 @@ function NodesPreview({ theme }: { theme: PreviewTheme }) {
                         className={`inline-flex cursor-pointer items-center gap-1 rounded-full border px-3 py-1 text-[11.5px] font-medium transition-colors ${
                           isLight
                             ? "border-[#0e0f12]/16 bg-[#f5f6f8] text-[#0e0f12] hover:bg-[#e9ebf0]"
-                            : "border-white/16 bg-white/[0.08] text-[#f5f5f7] hover:bg-white/[0.14]"
+                            : "border-white/16 bg-white/[0.08] text-[#F5F5F5] hover:bg-white/[0.14]"
                         }`}
                       >
                         <Plus className="size-3" strokeWidth={2} aria-hidden="true" />
@@ -1563,7 +1563,7 @@ function NodesPreview({ theme }: { theme: PreviewTheme }) {
             <div className="flex items-center justify-between gap-2">
               <span className={`inline-flex items-center gap-2 text-[12.5px] font-semibold ${textPrimary}`}>
                 <span
-                  className={`h-1.5 w-1.5 rounded-full ${isLight ? "bg-[#0e0f12]" : "bg-[#f5f5f7]"}`}
+                  className={`h-1.5 w-1.5 rounded-full ${isLight ? "bg-[#0e0f12]" : "bg-[#F5F5F5]"}`}
                   aria-hidden="true"
                 />
                 Live nexusBus stream
@@ -1618,10 +1618,10 @@ function NodesPreview({ theme }: { theme: PreviewTheme }) {
                     className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border text-[10.5px] font-semibold ${
                       isMounted
                         ? isLight
-                          ? "border-[#0e0f12]/25 bg-white text-[#0e0f12]"
-                          : "border-white/25 bg-[#121218] text-[#f5f5f7]"
+                          ? "border-[#0e0f12]/25 bg-[#F5F5F5] text-[#0e0f12]"
+                          : "border-white/25 bg-[#121218] text-[#F5F5F5]"
                         : isLight
-                          ? "border-[#0e0f12]/12 bg-white text-[#575b66]"
+                          ? "border-[#0e0f12]/12 bg-[#F5F5F5] text-[#575b66]"
                           : "border-white/12 bg-[#101015] text-[#9d9da6]"
                     }`}
                   >
@@ -1655,13 +1655,13 @@ export function SingularityStage() {
   return (
     <section
       id="workspace"
-      className="relative scroll-mt-24 overflow-hidden bg-[#111216] pt-14 pb-20 text-[#f5f5f7] sm:pt-18 sm:pb-24"
+      className="relative scroll-mt-24 overflow-hidden bg-[#0A0A0A] pt-14 pb-20 text-[#F5F5F5] sm:pt-18 sm:pb-24"
     >
       <div className="relative z-10 mx-auto max-w-[1400px] px-5 sm:px-8 lg:px-10">
         {/* Clean Editorial Header + Borderless 3-Lens Optical Conduit */}
         <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-10">
           <div className="lg:col-span-5">
-            <h2 className="font-editorial text-[clamp(2.55rem,5.1vw,4.35rem)] leading-[1.01] font-medium tracking-[-0.038em] text-[#f5f5f7]">
+            <h2 className="font-editorial text-[clamp(2.55rem,5.1vw,4.35rem)] leading-[1.01] font-medium tracking-[-0.038em] text-[#F5F5F5]">
               Build unified workflows
             </h2>
             <p className="font-literary mt-5 max-w-[40ch] text-[17px] leading-[1.6] text-[#b4b4bc] sm:text-[18.5px]">
@@ -1693,8 +1693,8 @@ export function SingularityStage() {
                   onClick={() => setActiveLayer(tab.id)}
                   className={`min-h-[40px] cursor-pointer rounded-full px-4 py-2 text-[13px] font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/75 sm:px-6 sm:text-[14px] ${
                     active
-                      ? "bg-[#f5f5f7] text-[#09090b] shadow-xs"
-                      : "text-[#a1a1a6] hover:bg-white/[0.06] hover:text-[#f5f5f7]"
+                      ? "bg-[#F5F5F5] text-[#09090b] shadow-xs"
+                      : "text-[#a1a1a6] hover:bg-white/[0.06] hover:text-[#F5F5F5]"
                   }`}
                 >
                   {tab.title}
@@ -1715,8 +1715,8 @@ export function SingularityStage() {
           <div
             className={`flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3 sm:px-5 ${
               isLightPreview
-                ? "border-[#0e0f12]/[0.09] bg-[#ffffff] text-[#0e0f12]"
-                : "border-white/[0.08] bg-[#16171e] text-[#f5f5f7]"
+                ? "border-[#0e0f12]/[0.09] bg-[#F5F5F5] text-[#0e0f12]"
+                : "border-white/[0.08] bg-[#16171e] text-[#F5F5F5]"
             }`}
           >
             <p
@@ -1742,8 +1742,8 @@ export function SingularityStage() {
                 aria-pressed={isLightPreview}
                 className={`inline-flex cursor-pointer items-center gap-1 rounded-full px-2.5 py-1 font-medium transition-colors ${
                   isLightPreview
-                    ? "bg-white text-[#0e0f12] shadow-xs"
-                    : "text-[#9d9da6] hover:text-white"
+                    ? "bg-[#F5F5F5] text-[#0e0f12] shadow-xs"
+                    : "text-[#9d9da6] hover:text-[#F5F5F5]"
                 }`}
               >
                 <Sun className="size-3" strokeWidth={1.85} aria-hidden="true" />
@@ -1755,7 +1755,7 @@ export function SingularityStage() {
                 aria-pressed={!isLightPreview}
                 className={`inline-flex cursor-pointer items-center gap-1 rounded-full px-2.5 py-1 font-medium transition-colors ${
                   !isLightPreview
-                    ? "bg-white/[0.14] text-white"
+                    ? "bg-white/[0.14] text-[#F5F5F5]"
                     : "text-[#575b66] hover:text-[#0e0f12]"
                 }`}
               >
@@ -1781,14 +1781,14 @@ export function SingularityStage() {
           <div className="flex items-center gap-5">
             <a
               href="#waitlist"
-              className="inline-flex items-center gap-1.5 font-medium text-[#f5f5f7] transition-colors hover:text-white"
+              className="inline-flex items-center gap-1.5 font-medium text-[#F5F5F5] transition-colors hover:text-[#F5F5F5]"
             >
               Join waitlist
               <ArrowRight className="size-3.5" strokeWidth={1.85} aria-hidden="true" />
             </a>
             <Link
               href="/signup"
-              className="font-medium text-[#9d9da6] transition-colors hover:text-white"
+              className="font-medium text-[#9d9da6] transition-colors hover:text-[#F5F5F5]"
             >
               Sign in
             </Link>

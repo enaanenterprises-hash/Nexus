@@ -3,7 +3,7 @@
 import Lightfall from "./Lightfall";
 
 /**
- * Seamless Soft Cream (#faf8f2) -> Deep Charcoal-Grey (#111216) transition.
+ * Seamless Light (#F5F5F5) -> Deep Obsidian (#0A0A0A) transition.
  *
  * Uses a single-pass WebGL2 C2-continuous Oklab perceptual lightness ramp with
  * triangular-PDF sub-pixel dithering and integrated golden <Lightfall /> streaks —
@@ -18,13 +18,13 @@ export function LightfallTransition() {
       style={{
         // Matching C2-continuous composed quintic Oklab fallback for SSR / non-WebGL frames
         background:
-          "linear-gradient(180deg, #faf8f2 0%, #f6f4ee 10%, #dfdcd6 20%, #b2afaa 30%, #7b7975 40%, #494848 50%, #28282a 60%, #17181c 70%, #121317 80%, #111216 100%)",
+          "linear-gradient(180deg, #F5F5F5 0%, #e6e6e6 12%, #c4c4c4 24%, #949494 36%, #616161 50%, #363636 64%, #1d1d1d 76%, #111111 88%, #0A0A0A 100%)",
       }}
     >
       <div className="absolute inset-0">
         <Lightfall
           colors={["#eab308"]}
-          backgroundColor="#faf8f2"
+          backgroundColor="#F5F5F5"
           speed={0.3}
           streakCount={3}
           streakWidth={0.8}
