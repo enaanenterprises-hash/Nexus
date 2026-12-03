@@ -8,9 +8,6 @@ import {
   DISSOLVE_CLUSTERS,
 } from './nexus-particle-network';
 import {
-  AMBIENT_COUNT,
-  AMBIENT_PARTICLES_PER_STREAM,
-  AMBIENT_STREAMS,
   blurFragment,
   compositeFragment,
   dispMapFragment,
@@ -32,7 +29,6 @@ import './NexusParticleLogo.css';
 
 export interface NexusParticleLogoProps {
   heroAnchorRef: RefObject<HTMLElement | null>;
-  transitionRef?: RefObject<HTMLElement | null>;
   networkStageRef?: RefObject<HTMLElement | null>;
   networkWrapperRef?: RefObject<HTMLElement | null>;
   color?: string;
@@ -53,8 +49,8 @@ export interface NexusParticleLogoProps {
 const DISP_MAP_SIZE = 96;
 const INTRO_SECONDS = 2.15;
 const SETTLE_SECONDS = 4.5;
-const STORY_FORWARD_SECONDS = 3.4;
-const STORY_REVERSE_SECONDS = 1.55;
+const STORY_FORWARD_SECONDS = 3.1;
+const STORY_REVERSE_SECONDS = 1.65;
 const SPIN_RAD_PER_SEC = 0.042;
 
 const PIVOT_X = 0.066;
@@ -167,13 +163,30 @@ const rotateAroundPivot = (x: number, y: number, angleRad: number): [number, num
   return [PIVOT_X + dx * c - dy * s, PIVOT_Y + dx * s + dy * c];
 };
 
+interface LogoSample {
+  lx: number;
+  ly: number;
+  x: number;
+  y: number;
+  z: number;
+  tone: number;
+  s0: number;
+  s1: number;
+  s2: number;
+  s3: number;
+}
+
 const buildLogoDust = (requested: number) => {
   const random = seeded(1337);
-  const logoBudget = clamp(requested, 0, Math.min(30000, MAX_PARTICLES - EXTRA_PARTICLES));
-  const totalBudget = logoBudget + EXTRA_PARTICLES;
-  const rows = Math.max(1, Math.ceil(totalBudget / STATE_WIDTH));
-  const home = new Float32Array(STATE_WIDTH * rows * 4);
-  const seed = new Float32Array(STATE_WIDTH * rows * 4);
+  const maxLogo = Math.floor((MAX_PARTICLES - EXTRA_PARTICLES) / DISSOLVE_CLUSTERS) * DISSOLVE_CLUSTERS;
+  const logoBudget = clamp(
+    Math.round(requested / DISSOLVE_CLUSTERS) * DISSOLVE_CLUSTERS,
+    DISSOLVE_CLUSTERS,
+    Math.min(30048, maxLogo)
+  );
+  const perPatch = Math.floor(logoBudget / DISSOLVE_CLUSTERS);
+  const patchesPerBlade = DISSOLVE_CLUSTERS / 3; // 32 spatial patches per blade
+  const perBlade = perPatch * patchesPerBlade;
 
   const bladeAngles = [0, (-2 * Math.PI) / 3, (2 * Math.PI) / 3];
   const minX = 0.185;
@@ -181,23 +194,16 @@ const buildLogoDust = (requested: number) => {
   const minY = -0.1198;
   const maxY = 0.86;
 
-  // Assign particles strictly with k % 3 blades; keep cluster assignment (id % 84) naturally balanced
-  // across all 3 shards since gcd(84, 3) = 3 would pin cluster%3 to one blade if stride were 1 —
-  // break that correlation using bit-mixed blade selection so every Lightfall cluster pulls from all 3 blades!
-  let k = 0;
-  let guard = 0;
-  while (k < totalBudget && guard < totalBudget * 80) {
-    guard++;
+  const sampleBladePoint = (bladeIdx: number): LogoSample | null => {
     const lx = minX + random() * (maxX - minX);
     const ly = minY + random() * (maxY - minY);
     const d = sdBlade0Cpu(lx, ly);
-    if (d > -0.004) continue;
+    if (d > -0.004) return null;
 
     const edgeDepth = -d;
     const sheen = 0.55 + 0.45 * Math.sin(lx * 8.8 + ly * 4.8);
-    if (random() > 0.58 + 0.42 * sheen) continue;
+    if (random() > 0.58 + 0.42 * sheen) return null;
 
-    const bladeIdx = (Math.floor(k / 3) + k + (DISSOLVE_CLUSTERS % 2)) % 3;
     const [x, y] = rotateAroundPivot(lx, ly, bladeAngles[bladeIdx]!);
 
     const q = random();
@@ -218,26 +224,93 @@ const buildLogoDust = (requested: number) => {
 
     const thickness = Math.sqrt(clamp(edgeDepth / 0.16, 0.08, 1.0));
     const safeScale = clamp(edgeDepth / 0.09, 0.12, 1.0);
-    home[k * 4] = x;
-    home[k * 4 + 1] = y;
-    home[k * 4 + 2] = (random() * 2 - 1) * thickness * 0.45;
-    home[k * 4 + 3] = tone;
+    return {
+      lx,
+      ly,
+      x,
+      y,
+      z: (random() * 2 - 1) * thickness * 0.45,
+      tone,
+      s0: tone === 4 ? 1.8 : random() < 0.22 ? 2.0 : 1.35,
+      s1: random(),
+      s2: 2.6 + random() * 3.4,
+      s3: (0.07 + random() * 0.12) * safeScale,
+    };
+  };
 
-    seed[k * 4] = tone === 4 ? 1.8 : random() < 0.22 ? 2.0 : 1.35;
-    seed[k * 4 + 1] = random();
-    seed[k * 4 + 2] = 2.6 + random() * 3.4;
-    seed[k * 4 + 3] = (0.07 + random() * 0.12) * safeScale;
-    k++;
+  // Sample exact equal budgets per blade and partition each blade into 8x4 = 32 spatial patches
+  const patches: Array<{ cx: number; items: LogoSample[] }> = [];
+  for (let b = 0; b < 3; b++) {
+    const bladeSamples: LogoSample[] = [];
+    let guard = 0;
+    while (bladeSamples.length < perBlade && guard < perBlade * 80) {
+      guard++;
+      const sample = sampleBladePoint(b);
+      if (sample) bladeSamples.push(sample);
+    }
+
+    bladeSamples.sort((u, v) => u.ly - v.ly);
+    const rowsPerBlade = 8;
+    const colsPerSlice = 4;
+    const sliceSize = perPatch * colsPerSlice;
+    for (let r = 0; r < rowsPerBlade; r++) {
+      const slice = bladeSamples.slice(r * sliceSize, (r + 1) * sliceSize);
+      slice.sort((u, v) => u.lx - v.lx);
+      for (let c = 0; c < colsPerSlice; c++) {
+        const items = slice.slice(c * perPatch, (c + 1) * perPatch);
+        if (items.length === 0) continue;
+        // Sort bottom-to-top inside patch so rank 0 forms the natural leading meteor tip
+        items.sort((u, v) => u.y - v.y);
+        let cx = 0;
+        for (const item of items) cx += item.x;
+        cx /= items.length;
+        patches.push({ cx, items });
+      }
+    }
   }
 
-  // Fallback check ensures exact count arithmetic even under extreme guards
-  void AMBIENT_COUNT;
-  void AMBIENT_PARTICLES_PER_STREAM;
-  void AMBIENT_STREAMS;
+  // Align horizontal patch order left-to-right with the 96 horizontal Network sectors
+  patches.sort((a, b) => a.cx - b.cx);
 
-  const logoCount = Math.max(0, k - EXTRA_PARTICLES);
-  const logoRows = Math.max(1, Math.ceil(logoCount / STATE_WIDTH));
-  return { home, seed, count: k, logoCount, rows, logoRows };
+  const actualLogoCount = patches.length * perPatch;
+  const flakes: LogoSample[] = [];
+  let flakeGuard = 0;
+  while (flakes.length < EXTRA_PARTICLES && flakeGuard < EXTRA_PARTICLES * 80) {
+    flakeGuard++;
+    const sample = sampleBladePoint(flakes.length % 3);
+    if (sample) flakes.push(sample);
+  }
+
+  const totalCount = actualLogoCount + flakes.length;
+  const rows = Math.max(1, Math.ceil(totalCount / STATE_WIDTH));
+  const logoRows = Math.max(1, Math.ceil(actualLogoCount / STATE_WIDTH));
+  const home = new Float32Array(STATE_WIDTH * rows * 4);
+  const seed = new Float32Array(STATE_WIDTH * rows * 4);
+
+  const writeSlot = (idx: number, sample: LogoSample) => {
+    home[idx * 4] = sample.x;
+    home[idx * 4 + 1] = sample.y;
+    home[idx * 4 + 2] = sample.z;
+    home[idx * 4 + 3] = sample.tone;
+    seed[idx * 4] = sample.s0;
+    seed[idx * 4 + 1] = sample.s1;
+    seed[idx * 4 + 2] = sample.s2;
+    seed[idx * 4 + 3] = sample.s3;
+  };
+
+  for (let cId = 0; cId < patches.length; cId++) {
+    const items = patches[cId]!.items;
+    for (let rank = 0; rank < perPatch; rank++) {
+      const sample = items[rank]!;
+      writeSlot(rank * patches.length + cId, sample);
+    }
+  }
+
+  for (let f = 0; f < flakes.length; f++) {
+    writeSlot(actualLogoCount + f, flakes[f]!);
+  }
+
+  return { home, seed, count: totalCount, logoCount: actualLogoCount, rows, logoRows };
 };
 
 function probeFloatColorTarget(gl: WebGL2RenderingContext): boolean {
@@ -279,9 +352,7 @@ interface StageTargets {
   heroCyDom: number;
   heroR: number;
   heroSectionH: number;
-  transTopDom: number;
-  transBottomDom: number;
-  transHeight: number;
+  heroBottomDom: number;
   netOffsetX: number;
   netOffsetY: number;
   netWidth: number;
@@ -290,7 +361,6 @@ interface StageTargets {
 
 export function NexusParticleLogo({
   heroAnchorRef,
-  transitionRef,
   networkStageRef,
   networkWrapperRef,
   color = '#c4c6ce',
@@ -311,7 +381,6 @@ export function NexusParticleLogo({
   const settingsRef = useRef<RuntimeSettings | null>(null);
   const refsRef = useRef({
     heroAnchorRef,
-    transitionRef,
     networkStageRef,
     networkWrapperRef,
     onIntroStart,
@@ -326,7 +395,6 @@ export function NexusParticleLogo({
   useEffect(() => {
     refsRef.current = {
       heroAnchorRef,
-      transitionRef,
       networkStageRef,
       networkWrapperRef,
       onIntroStart,
@@ -438,13 +506,13 @@ export function NexusParticleLogo({
     const sharedRadius = { value: 300 };
     const sharedDpr = { value: 1 };
     const sharedStory = { value: 0 };
-    const sharedLogoCount = { value: 30000 };
-    const sharedTransBounds = { value: [0, -300, 300] };
+    const sharedLogoCount = { value: 30048 };
+    const sharedFlightBounds = { value: [400, -300, 700] };
+    const sharedHeroBottomY = { value: 0 };
     const sharedNetCore = { value: [0, 0] };
     const sharedReleaseSpin = { value: 0 };
     const sharedIsMobile = { value: 0 };
     const sharedCascadeTime = { value: 14.0 };
-    const sharedAmbientLightfall = { value: 0 };
 
     const dustUniforms = {
       ...dustShared,
@@ -455,7 +523,8 @@ export function NexusParticleLogo({
       uCenter: sharedCenter,
       uViewport: sharedViewport,
       uRadius: sharedRadius,
-      uTransBounds: sharedTransBounds,
+      uFlightBounds: sharedFlightBounds,
+      uHeroBottomY: sharedHeroBottomY,
       uNetCore: sharedNetCore,
       uReleaseSpin: sharedReleaseSpin,
       uIsMobile: sharedIsMobile,
@@ -473,7 +542,6 @@ export function NexusParticleLogo({
       uCascadeTime: sharedCascadeTime,
       uSpinRate: { value: SPIN_RAD_PER_SEC },
       uCascadePresence: { value: 0 },
-      uAmbientLightfall: sharedAmbientLightfall,
     };
 
     const trailDecayUniforms = {
@@ -485,12 +553,12 @@ export function NexusParticleLogo({
 
     const trailStampUniforms = {
       tHome: dustShared.tHome,
-      tSeed: dustShared.tSeed,
       tNetworkTarget: dustUniforms.tNetworkTarget,
       uCenter: sharedCenter,
       uViewport: sharedViewport,
       uRadius: sharedRadius,
-      uTransBounds: sharedTransBounds,
+      uFlightBounds: sharedFlightBounds,
+      uHeroBottomY: sharedHeroBottomY,
       uNetCore: sharedNetCore,
       uReleaseSpin: sharedReleaseSpin,
       uIsMobile: sharedIsMobile,
@@ -498,9 +566,6 @@ export function NexusParticleLogo({
       uGoldCore: { value: goldTones[2]! },
       uPrevStory: { value: 0 },
       uStory: sharedStory,
-      uPrevCascadeTime: { value: 14.0 },
-      uCascadeTime: sharedCascadeTime,
-      uAmbientLightfall: sharedAmbientLightfall,
       uDpr: sharedDpr,
       uEncode: { value: encode },
       uSpin: dustShared.uSpin,
@@ -723,11 +788,9 @@ export function NexusParticleLogo({
       heroCyDom: 400,
       heroR: 220,
       heroSectionH: 900,
-      transTopDom: 900,
-      transBottomDom: 1200,
-      transHeight: 300,
+      heroBottomDom: 900,
       netOffsetX: 0,
-      netOffsetY: 1200,
+      netOffsetY: 900,
       netWidth: 1200,
       netHeight: 720,
     };
@@ -826,13 +889,13 @@ export function NexusParticleLogo({
     let swayClock = 0;
     let spinClock = 0;
     let cascadeClock = 14.0;
-    let prevCascadeClock = 14.0;
     let introClock = 0;
     let introNotified = false;
     let storyState: 'HERO' | 'NETWORK' = 'HERO';
     let storyClock = 0;
     let prevStoryClock = 0;
     let releaseSpin = 0;
+    let trailCooldown = 0;
     let trailsWereActive = false;
     let alive = true;
     let surge = 0;
@@ -846,12 +909,13 @@ export function NexusParticleLogo({
 
     const measureTargets = () => {
       const stageRect = container.getBoundingClientRect();
-      const { heroAnchorRef: heroRef, transitionRef: transRef, networkStageRef: netRef } = refsRef.current;
+      const { heroAnchorRef: heroRef, networkStageRef: netRef } = refsRef.current;
 
       let heroCx = width * 0.72;
       let heroCyDom = (window.innerHeight || 900) * 0.48;
       let heroR = Math.min(width, 900) * 0.28;
       let heroSectionH = window.innerHeight || 900;
+      let heroBottomDom = heroSectionH;
 
       const heroEl = heroRef.current;
       if (heroEl) {
@@ -864,29 +928,17 @@ export function NexusParticleLogo({
         const sectionEl = heroEl.closest('section');
         if (sectionEl) {
           const sr = sectionEl.getBoundingClientRect();
-          if (sr.height > 100) heroSectionH = sr.height;
-        }
-      }
-
-      const fallbackTransH = Math.max(240, Math.round(heroSectionH * 0.32));
-      let transTopDom = heroSectionH;
-      let transBottomDom = heroSectionH + fallbackTransH;
-      let transHeight = fallbackTransH;
-
-      const transEl = transRef?.current;
-      if (transEl) {
-        const rect = transEl.getBoundingClientRect();
-        if (rect.height > 4) {
-          transTopDom = rect.top - stageRect.top;
-          transBottomDom = rect.bottom - stageRect.top;
-          transHeight = rect.height;
+          if (sr.height > 100) {
+            heroSectionH = sr.height;
+            heroBottomDom = sr.bottom - stageRect.top;
+          }
         }
       }
 
       let netOffsetX = 0;
-      let netOffsetY = transBottomDom;
+      let netOffsetY = heroBottomDom;
       let netWidth = width;
-      let netHeight = Math.max(480, height - transBottomDom);
+      let netHeight = Math.max(480, height - heroBottomDom);
 
       const netEl = netRef?.current;
       if (netEl) {
@@ -904,9 +956,7 @@ export function NexusParticleLogo({
         heroCyDom,
         heroR,
         heroSectionH,
-        transTopDom,
-        transBottomDom,
-        transHeight,
+        heroBottomDom,
         netOffsetX,
         netOffsetY,
         netWidth,
@@ -953,8 +1003,8 @@ export function NexusParticleLogo({
 
     const syncScrollTrigger = (initial = false) => {
       const heroH = Math.max(360, cachedTargets.heroSectionH || window.innerHeight || 900);
-      const triggerDown = clamp(heroH * 0.16, 110, 175);
-      const triggerUp = clamp(heroH * 0.055, 36, 68);
+      const triggerDown = clamp(heroH * 0.14, 95, 155);
+      const triggerUp = clamp(heroH * 0.05, 32, 60);
       const y = window.scrollY;
 
       if (initial) {
@@ -1007,7 +1057,12 @@ export function NexusParticleLogo({
         storyClock = Math.max(0, storyClock - dt / STORY_REVERSE_SECONDS);
       }
 
-      const ambientLightfall = smooth(0.14, 0.54, storyClock);
+      const storyMoving = Math.abs(storyClock - prevStoryClock) > 1e-5;
+      if (storyMoving && !reducedMotion) {
+        trailCooldown = 0.95;
+      } else {
+        trailCooldown = Math.max(0, trailCooldown - dt);
+      }
 
       const netWrap = refsRef.current.networkWrapperRef?.current;
       if (netWrap) {
@@ -1018,7 +1073,9 @@ export function NexusParticleLogo({
       }
 
       const presence = smooth(0, 0.4, introClock);
-      const { heroCx, heroCyDom, heroR, transTopDom, transBottomDom, transHeight } = cachedTargets;
+      const { heroCx, heroCyDom, heroR, heroBottomDom, netOffsetY, netHeight } = cachedTargets;
+      const flightTopDom = Math.min(heroCyDom + heroR * 0.28, heroBottomDom - 120);
+      const flightBotDom = netOffsetY + netHeight * 0.34;
       const hitR = Math.max(heroR, 30);
 
       const strength = s.interactive && !reducedMotion && storyClock < 0.12 ? clamp(s.hoverStrength, 0, 1) : 0;
@@ -1049,7 +1106,6 @@ export function NexusParticleLogo({
       const brushPower = pointer.inside && nearActive ? strength * inLogo * presence : 0;
       stirEnergy = stirEnergy * Math.exp(-dt / 0.75) + brushPower * Math.min(brushSpeed, 4) * dt;
 
-      prevCascadeClock = cascadeClock;
       if (moving) {
         dustTime += dt * Math.max(0, s.dustSpeed) * (1 + surge * 0.4);
         outlineTime += dt;
@@ -1086,12 +1142,16 @@ export function NexusParticleLogo({
       sharedRadius.value = heroR;
       sharedDpr.value = renderer.dpr;
       sharedStory.value = storyClock;
-      sharedTransBounds.value = [height - transTopDom, height - transBottomDom, Math.max(transHeight, 1)];
+      sharedFlightBounds.value = [
+        height - flightTopDom,
+        height - flightBotDom,
+        Math.max(flightBotDom - flightTopDom, 280),
+      ];
+      sharedHeroBottomY.value = height - heroBottomDom;
       sharedNetCore.value = netCoreWebgl;
       sharedReleaseSpin.value = releaseSpin;
       sharedIsMobile.value = width < 1024 ? 1 : 0;
       sharedCascadeTime.value = cascadeClock;
-      sharedAmbientLightfall.value = ambientLightfall;
 
       dustUniforms.uDepth.value = clamp(s.depth, 0, 1);
       dustUniforms.uTwinkle.value = clamp(s.twinkle, 0, 1);
@@ -1103,7 +1163,6 @@ export function NexusParticleLogo({
       dustUniforms.uCascadePresence.value = smooth(0.42, 0.96, introClock);
 
       trailStampUniforms.uPrevStory.value = prevStoryClock;
-      trailStampUniforms.uPrevCascadeTime.value = prevCascadeClock;
       trailStampUniforms.uSpin.value = spinClock;
 
       outlineUniforms.uTime.value = outlineTime;
@@ -1138,18 +1197,15 @@ export function NexusParticleLogo({
       dustUniforms.tOffset.value = currentOffsetTex;
       dispMapUniforms.tOffset.value = currentOffsetTex;
 
-      // 1. Update ping-pong golden shooting-star motion trails
-      const hasTrailActivity =
-        (storyClock > 0.003 && storyClock < 0.995) || ambientLightfall > 0.002;
-      if (hasTrailActivity && !reducedMotion) {
+      // 1. Update ping-pong golden shooting-star motion trails strictly during active Hero <-> Network flight
+      if (trailCooldown > 0 && !reducedMotion) {
         trailsWereActive = true;
         trailDecayUniforms.tTrailPrev.value = trailRead.texture;
         trailDecayUniforms.uTexel.value = [1 / Math.max(trailWrite.width, 1), 1 / Math.max(trailWrite.height, 1)];
-        const isDissolving = storyClock > 0.004 && storyClock < 0.96;
-        trailDecayUniforms.uDecay.value = Math.exp(-dt * (isDissolving ? 2.0 : 1.42));
+        trailDecayUniforms.uDecay.value = Math.exp(-dt * 2.35);
         renderer.render({ scene: trailDecayMesh, target: trailWrite, clear: false });
 
-        if (dust && moving) {
+        if (dust && moving && storyMoving) {
           renderer.render({ scene: stampMesh, target: trailWrite, clear: false });
         }
 
@@ -1199,6 +1255,7 @@ export function NexusParticleLogo({
       }
 
       const settling =
+        trailCooldown > 0 ||
         (storyState === 'NETWORK' && storyClock < 1) ||
         (storyState === 'HERO' && storyClock > 0) ||
         surge > 0.002 ||
@@ -1280,8 +1337,6 @@ export function NexusParticleLogo({
     const resizeObserver = new ResizeObserver(resize);
     resizeObserver.observe(container);
     if (heroAnchorRef.current) resizeObserver.observe(heroAnchorRef.current);
-    const transEl = refsRef.current.transitionRef?.current;
-    if (transEl) resizeObserver.observe(transEl);
     const netEl = refsRef.current.networkStageRef?.current;
     if (netEl) resizeObserver.observe(netEl);
 

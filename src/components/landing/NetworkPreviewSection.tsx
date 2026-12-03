@@ -198,7 +198,7 @@ export function NetworkPreviewSection({
       id="workspace"
       data-obsidian-band="true"
       aria-label="Nexus Network interactive preview"
-      className="relative w-full overflow-hidden bg-[#0A0A0A] pb-10 sm:pb-14"
+      className="relative w-full overflow-hidden bg-[#0A0A0A] pt-4 pb-10 sm:pt-8 sm:pb-14"
     >
       <div
         ref={networkWrapperRef}

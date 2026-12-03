@@ -3,7 +3,7 @@ import { computeBranchNetworkLayout } from "@/components/dashboard/network-topol
 import { TOTAL_EXTENSION_SLOTS, type ExtensionLink } from "@/lib/extensions";
 import { add, bezier, clamp, mulberry32, polar, type Vec } from "@/lib/network/geometry";
 
-export const DISSOLVE_CLUSTERS = 84;
+export const DISSOLVE_CLUSTERS = 96;
 
 export const NETWORK_PREVIEW_NODES: BranchNodeMeta[] = Array.from(
   { length: TOTAL_EXTENSION_SLOTS },
@@ -252,7 +252,7 @@ export function buildNetworkFilamentTargets(params: NetworkFilamentTargetParams)
     };
   }
 
-  // Sort all sampled targets left-to-right across the Network canvas so each of the 84
+  // Sort all sampled targets left-to-right across the Network canvas so each of the 96
   // Lightfall meteor clusters flows into a coherent horizontal sector of the canopy
   raw.sort((a, b) => a.wx - b.wx || b.wy - a.wy);
 
@@ -265,21 +265,33 @@ export function buildNetworkFilamentTargets(params: NetworkFilamentTargetParams)
     const size = baseCount + (b < extra ? 1 : 0);
     bucketOffsets[b] = cursor;
     bucketSizes[b] = size;
+
+    // Place horizontal median at offset + 0 so rank === 0 defines the cluster's exact dome meridian
+    if (size > 1) {
+      const medianIdx = cursor + Math.floor(size * 0.5);
+      const medianItem = raw[medianIdx]!;
+      raw[medianIdx] = raw[cursor]!;
+      raw[cursor] = medianItem;
+
+      // Fisher-Yates shuffle remaining members inside the horizontal bucket
+      for (let i = size - 1; i > 1; i--) {
+        const j = 1 + Math.floor(rnd() * i);
+        const tmp = raw[cursor + i]!;
+        raw[cursor + i] = raw[cursor + j]!;
+        raw[cursor + j] = tmp;
+      }
+    }
     cursor += size;
   }
 
-  // Deterministic permutation inside each horizontal bucket so arrival timing within a cluster feels organic
   const bucketWriteIdx = new Int32Array(DISSOLVE_CLUSTERS);
   for (let id = 0; id < logoCount; id++) {
     const cId = id % DISSOLVE_CLUSTERS;
-    const size = bucketSizes[cId]!;
     const offset = bucketOffsets[cId]!;
     const localIdx = bucketWriteIdx[cId]!;
     bucketWriteIdx[cId] = localIdx + 1;
 
-    // Scramble lookup index inside the same horizontal bucket to avoid scanline artifacts inside a cluster
-    const stride = (localIdx * 37 + cId * 13) % Math.max(1, size);
-    const chosen = raw[offset + stride]!;
+    const chosen = raw[offset + localIdx]!;
 
     data[id * 4] = chosen.wx;
     data[id * 4 + 1] = chosen.wy;

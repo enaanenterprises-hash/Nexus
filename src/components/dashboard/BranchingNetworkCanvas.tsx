@@ -911,9 +911,11 @@ export function BranchingNetworkCanvas({
     };
     const ro = new ResizeObserver(updateSize);
     ro.observe(container);
+    window.addEventListener("resize", updateSize, { passive: true });
     const frame = requestAnimationFrame(updateSize);
     return () => {
       cancelAnimationFrame(frame);
+      window.removeEventListener("resize", updateSize);
       ro.disconnect();
     };
   }, []);
@@ -2101,6 +2103,7 @@ export function BranchingNetworkCanvas({
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
       elapsedRef.current += dt;
+      fitCanvas(canvas, ctx);
       drawFrameRef.current(ctx, elapsedRef.current, dt);
       frame = requestAnimationFrame(tick);
     };

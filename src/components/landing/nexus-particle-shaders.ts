@@ -3,16 +3,11 @@ import { DISSOLVE_CLUSTERS } from "./nexus-particle-network";
 export const MAX_PARTICLES = 64000;
 export const STATE_WIDTH = 256;
 export const HERO_FLAKES = 480;
-export const AMBIENT_STREAMS = 72;
-export const AMBIENT_PARTICLES_PER_STREAM = 240;
-export const AMBIENT_COUNT = AMBIENT_STREAMS * AMBIENT_PARTICLES_PER_STREAM;
-export const EXTRA_PARTICLES = HERO_FLAKES + AMBIENT_COUNT;
+export const EXTRA_PARTICLES = HERO_FLAKES;
 
-export const VANGUARD_PER_CLUSTER = 6;
+export const VANGUARD_PER_CLUSTER = 3;
 export const VANGUARD_SUBSTEPS = 10;
-export const DISSOLVE_STAMP_COUNT = DISSOLVE_CLUSTERS * VANGUARD_PER_CLUSTER * VANGUARD_SUBSTEPS;
-export const AMBIENT_SUBSTEPS = 8;
-export const TOTAL_STAMP_COUNT = DISSOLVE_STAMP_COUNT + AMBIENT_STREAMS * AMBIENT_SUBSTEPS;
+export const TOTAL_STAMP_COUNT = DISSOLVE_CLUSTERS * VANGUARD_PER_CLUSTER * VANGUARD_SUBSTEPS;
 
 export const passVertex = `#version 300 es
 in vec2 position;
@@ -179,11 +174,13 @@ vec3 drift(vec4 home, vec4 seed, uint id, out float life, out float trailAtten) 
 }
 `;
 
+// Shared unified 96-cluster shooting-star trajectory (requires tHome & tNetworkTarget declared above)
 export const trajectoryChunk = `
 uniform vec2 uCenter;
 uniform vec2 uViewport;
 uniform float uRadius;
-uniform vec3 uTransBounds;
+uniform vec3 uFlightBounds;
+uniform float uHeroBottomY;
 uniform vec2 uNetCore;
 uniform float uReleaseSpin;
 uniform float uIsMobile;
@@ -198,26 +195,24 @@ vec2 cubicHermite(vec2 p0, vec2 v0, vec2 p1, vec2 v1, float t) {
   return h00 * p0 + h10 * v0 + h01 * p1 + h11 * v1;
 }
 
-// 3D perspective vault projection with organic gravitational acceleration + curl wind sway
+// 3D perspective vault meridian directly spanning lower Hero shards into upper Network canopy
 vec2 evalDomePoint(float laneU, float zDepth, float v, uint seedId) {
   float vc = clamp(v, 0.0, 1.35);
-  float vg = mix(vc, pow(max(vc, 0.0), 1.30), 0.44);
-  float spreadX = mix(uViewport.x * 0.36, uViewport.x * 0.44, uIsMobile);
+  float vg = mix(vc, pow(max(vc, 0.0), 1.28), 0.42);
+  float spreadX = mix(uViewport.x * 0.38, uViewport.x * 0.45, uIsMobile);
   float x3 = laneU * 0.94;
   float z3 = 1.56 - 0.54 * sin(min(vg, 1.0) * 1.46) + zDepth * 0.72;
   float persp = 1.48 / max(z3, 0.42);
   float swayPhase = random(seedId * 13u + 5u) * 6.2831853;
-  float swayAmp = (2.8 + 4.0 * (1.0 - zDepth)) * sin(clamp(vg, 0.0, 1.0) * 3.14159265);
+  float swayAmp = (2.6 + 3.8 * (1.0 - zDepth)) * sin(clamp(vg, 0.0, 1.0) * 3.14159265);
   float sway = sin(vg * 4.4 + swayPhase) * swayAmp;
   float sx = uViewport.x * 0.5 + x3 * persp * spreadX + sway;
-  float sy = uTransBounds.x - 4.0 - vg * (uTransBounds.z * 1.14);
+  float sy = uFlightBounds.x - vg * uFlightBounds.z;
   return vec2(sx, sy);
 }
 
-// Shared evaluation of the 84-cluster Hero -> Lightfall -> Network trajectory at arbitrary storyClock
 vec2 evalDissolveTrajectory(
   uint id,
-  vec4 home,
   vec4 netTarget,
   vec2 heroPos,
   float storyClock,
@@ -229,53 +224,58 @@ vec2 evalDissolveTrajectory(
   uint cId = id % ${DISSOLVE_CLUSTERS}u;
   uint rankInCluster = id / ${DISSOLVE_CLUSTERS}u;
 
-  vec2 spunHome = rotPivot(home.xy, -uReleaseSpin);
-  float bottomFirst = smoothstep(-0.92, 0.92, spunHome.y);
+  // Cluster leader determines shared patch launch time & dome meridian so all ~312 particles
+  // of each blade patch condense cleanly into one single Lightfall shooting star
+  vec2 headHome = texelFetch(tHome, ivec2(int(cId), 0), 0).xy;
+  float headTargetX = texelFetch(tNetworkTarget, ivec2(int(cId), 0), 0).x;
+
+  vec2 spunHead = rotPivot(headHome, -uReleaseSpin);
+  float bottomFirst = smoothstep(-0.92, 0.92, spunHead.y);
 
   float cRandA = random(cId * 37u + 11u);
   float cRandB = random(cId * 41u + 3u);
-  float pRand = random(id * 19u + 7u);
-
-  float cStart = bottomFirst * 0.16 + cRandA * 0.11 + pRand * 0.05;
   float zDepth = random(cId * 47u + 13u);
 
-  // Stagger trailing wake particles behind their cluster's vanguard so comets elongate organically
-  // from the spinning blades instead of piling onto a single horizontal entry altitude
-  float rawWakeFrac = rankInCluster >= 18u ? clamp(float(rankInCluster - 18u) / 330.0, 0.0, 1.0) : 0.0;
-  float rankTailDelay = rankInCluster < 18u
-    ? float(rankInCluster) * 0.0012
-    : pow(rawWakeFrac, 1.15) * (0.13 + 0.07 * (1.0 - zDepth));
-  float cDur = 0.56 + cRandB * 0.10;
+  float cStart = bottomFirst * 0.22 + cRandA * 0.08;
+  float cDur = 0.54 + cRandB * 0.12;
   float cEnd = min(cStart + cDur, 0.985);
+
+  float rankTailDelay;
+  if (rankInCluster < 14u) {
+    rankTailDelay = float(rankInCluster) * 0.0008;
+  } else if (rankInCluster < 210u) {
+    float f = clamp(float(rankInCluster - 14u) / 195.0, 0.0, 1.0);
+    rankTailDelay = pow(f, 1.25) * mix(0.14, 0.24, 1.0 - zDepth);
+  } else {
+    float f = clamp(float(rankInCluster - 210u) / 102.0, 0.0, 1.0);
+    rankTailDelay = pow(f, 1.1) * mix(0.18, 0.30, 1.0 - zDepth);
+  }
 
   float baseU = clamp((storyClock - cStart) / max(cEnd - cStart, 0.01), 0.0, 1.0);
   localU = clamp((baseU - rankTailDelay) / max(1.0 - rankTailDelay, 0.01), 0.0, 1.0);
-  goldMix = smoothstep(0.02, 0.24, localU);
+  goldMix = smoothstep(0.015, 0.20, localU);
 
-  float laneFromTarget = clamp((netTarget.x / max(uViewport.x, 1.0) - 0.5) * 2.08, -0.94, 0.94);
-  float laneJitter = (cRandA - 0.5) * 0.10;
-  float laneU = clamp(laneFromTarget + laneJitter, -0.96, 0.96);
+  float laneU = clamp((headTargetX / max(uViewport.x, 1.0) - 0.5) * 2.02, -0.94, 0.94);
 
-  // Varied per-cluster dome entry/exit heights + exact C1 velocity matching (zero braking at boundaries!)
-  float w1V = 0.015 + 0.13 * random(cId * 53u + 17u);
-  float w2V = 0.90 + 0.08 * random(cId * 59u + 29u);
+  // Staggered dome entry/exit heights + exact C1 velocity matching across all 3 legs
+  float w1V = 0.02 + 0.11 * random(cId * 53u + 17u);
+  float w2V = 0.88 + 0.10 * random(cId * 59u + 29u);
   vec2 w1 = evalDomePoint(laneU, zDepth, w1V, cId);
   vec2 domeVel1 = (evalDomePoint(laneU, zDepth, w1V + 0.05, cId) - w1) / 0.05;
   vec2 w2 = evalDomePoint(laneU, zDepth, w2V, cId);
   vec2 domeVel2 = (evalDomePoint(laneU, zDepth, w2V + 0.05, cId) - w2) / 0.05;
 
   float leg2Span = max(w2V - w1V, 0.2);
-  // Derivative dt2/dlocalU = leg2Span / 0.36; leg1 dt1/dlocalU = 1 / 0.32 -> velocity scale ratio:
-  vec2 v1 = domeVel1 * (leg2Span * (0.32 / 0.36));
-  vec2 v2 = domeVel2 * (leg2Span * (0.32 / 0.36));
+  vec2 v1 = domeVel1 * (leg2Span * (0.24 / 0.44));
+  vec2 v2 = domeVel2 * (leg2Span * (0.32 / 0.44));
 
-  // Clockwise + gravitational departure velocity from spinning blade
+  // Clockwise tangential + downward gravitational peel from rotating shards
   vec2 fromPivot = heroPos - uCenter;
   vec2 cwTangent = vec2(fromPivot.y, -fromPivot.x);
   float rDist = max(length(fromPivot), 1.0);
-  vec2 v0 = (cwTangent / rDist) * (uRadius * 0.42) + vec2(0.0, -uRadius * 0.58);
+  vec2 v0 = (cwTangent / rDist) * (uRadius * 0.40) + vec2(0.0, -uRadius * 0.62);
 
-  // Arrival velocity aligned directly with Network filament tangent or Core swirl
+  // Smooth arrival velocity aligned with Network Bezier filament tangent or Core swirl
   vec2 v3;
   if (netTarget.w > 4.0) {
     vec2 toCore = netTarget.xy - uNetCore;
@@ -287,51 +287,46 @@ vec2 evalDissolveTrajectory(
     v3 = vec2(cos(netTarget.w), sin(netTarget.w)) * 68.0;
   }
 
-  float leg2T = clamp((localU - 0.32) / 0.36, 0.0, 1.0);
+  float leg2T = clamp((localU - 0.24) / 0.44, 0.0, 1.0);
   vDome = mix(w1V, w2V, leg2T);
   tailFade = 1.0;
 
-  if (localU < 0.32) {
-    float t1 = localU / 0.32;
+  if (localU < 0.24) {
+    float t1 = localU / 0.24;
     vec2 pBase = cubicHermite(heroPos, v0, w1, v1, t1);
-    if (rankInCluster >= 18u) {
-      float wakeBlur = smoothstep(0.15, 0.95, t1) * (rankInCluster < 140u ? 2.4 : 6.5);
-      float g = random(id * 23u + 5u) - 0.5;
-      pBase.x += g * wakeBlur;
+    if (rankInCluster >= 14u) {
+      float blur = smoothstep(0.18, 0.96, t1) * (rankInCluster < 210u ? 1.4 : 4.2);
+      pBase.x += (random(id * 23u + 5u) - 0.5) * blur;
     }
     return pBase;
   }
 
   if (localU < 0.68) {
     vec2 pBase = evalDomePoint(laneU, zDepth, vDome, cId);
-    if (rankInCluster >= 18u) {
+    if (rankInCluster >= 14u) {
       vec2 pAhead = evalDomePoint(laneU, zDepth, vDome + 0.015, cId);
       vec2 dVec = pAhead - pBase;
       float dLen = length(dVec);
       vec2 perp = dLen > 1e-4 ? vec2(-dVec.y, dVec.x) / dLen : vec2(1.0, 0.0);
       float g = (random(id * 23u + 5u) + random(id * 29u + 9u) - 1.0);
-      float spreadPx = rankInCluster < 140u ? mix(1.0, 3.8, rawWakeFrac) : mix(3.2, 10.5, rawWakeFrac);
-      pBase += perp * (g * spreadPx);
-      tailFade = pow(max(1.0 - rawWakeFrac, 0.0), 1.3);
+      if (rankInCluster < 210u) {
+        float wakeF = clamp(float(rankInCluster - 14u) / 195.0, 0.0, 1.0);
+        pBase += perp * (g * mix(0.45, 2.2, wakeF));
+        tailFade = pow(max(1.0 - wakeF, 0.0), 1.35);
+      } else {
+        float mistF = clamp(float(rankInCluster - 210u) / 102.0, 0.0, 1.0);
+        pBase += perp * (g * mix(2.2, 6.8, mistF));
+        tailFade = pow(max(1.0 - mistF, 0.0), 1.25);
+      }
+    } else {
+      float headF = float(rankInCluster) / 13.0;
+      pBase.x += (random(id * 23u + 5u) - 0.5) * (0.25 + 0.55 * headF);
     }
     return pBase;
   }
 
   float t3 = clamp((localU - 0.68) / 0.32, 0.0, 1.0);
   return cubicHermite(w2, v2, netTarget.xy, v3, t3);
-}
-
-// Shared evaluation of the 72 continuous 3D-dome ambient Lightfall shooting stars
-vec2 evalAmbientStarHead(uint streamIdx, float cascadeTime, out float phase, out float v, out float zDepth) {
-  uint lPerm = (streamIdx * 29u + 11u) % ${AMBIENT_STREAMS}u;
-  float laneU = -0.94 + (float(lPerm) + 0.5) / ${AMBIENT_STREAMS}.0 * 1.88 + (random(streamIdx * 31u + 7u) - 0.5) * 0.03;
-  uint pPerm = (streamIdx * 37u + 5u) % ${AMBIENT_STREAMS}u;
-  float phaseOffset = (float(pPerm) + random(streamIdx * 41u + 3u)) / ${AMBIENT_STREAMS}.0;
-  float cycleSpeed = 0.115 + 0.065 * random(streamIdx * 43u + 9u);
-  zDepth = random(streamIdx * 47u + 13u);
-  phase = fract(cascadeTime * cycleSpeed + phaseOffset);
-  v = phase;
-  return evalDomePoint(laneU, zDepth, v, streamIdx + 500u);
 }
 `;
 
@@ -453,7 +448,6 @@ uniform vec3 uRimTone;
 uniform float uCascadeTime;
 uniform float uSpinRate;
 uniform float uCascadePresence;
-uniform float uAmbientLightfall;
 
 out vec3 vColor;
 out float vSize;
@@ -468,7 +462,6 @@ void main() {
   vec4 home = texelFetch(tHome, cell, 0);
   vec4 seed = texelFetch(tSeed, cell, 0);
 
-  // Shared CrystalizedBall attributes for all particle pools
   float life;
   float trailAtten;
   vec3 p = drift(home, seed, id, life, trailAtten);
@@ -485,11 +478,10 @@ void main() {
   vec3 goldCol = uGoldTones[tone];
 
   uint logoEnd = uint(uLogoCount);
-  uint flakesEnd = logoEnd + ${HERO_FLAKES}u;
 
   // ── POOL 2: Hero gentle snow/leaf flakes peeling off bottom spinning shards ─
-  if (id >= logoEnd && id < flakesEnd) {
-    float heroFlakeFade = 1.0 - smoothstep(0.04, 0.30, uStory);
+  if (id >= logoEnd) {
+    float heroFlakeFade = 1.0 - smoothstep(0.02, 0.24, uStory);
     if (heroFlakeFade <= 0.002 || uCascadePresence <= 0.002) {
       vColor = vec3(0.0);
       vSize = 0.0;
@@ -512,8 +504,7 @@ void main() {
     if (b2.y < lowest.y) lowest = b2;
     vec2 spawnPos = uCenter + lowest * uRadius;
 
-    // Drift organically downward from the logo bottom into the lower hero space, fading cleanly above uTransBounds.x
-    float dropSpan = max(spawnPos.y - (uTransBounds.x + 12.0), uRadius * 0.45);
+    float dropSpan = max(spawnPos.y - (uHeroBottomY + 14.0), uRadius * 0.42);
     float y = spawnPos.y - dropSpan * mix(s, s * s * (3.0 - 2.0 * s), 0.30);
     float flutterAmp = mix(10.0, 22.0, 1.0 - zDepth) * mix(0.65, 1.0, 1.0 - uIsMobile);
     float swayX = (
@@ -524,7 +515,7 @@ void main() {
     vec2 pos = vec2(spawnPos.x + xDrift + swayX, y + sin(s * 8.0 + float(fid)) * 3.0);
 
     float birthFade = smoothstep(0.0, 0.14, s);
-    float deathFade = (1.0 - smoothstep(0.72, 0.98, s)) * smoothstep(uTransBounds.x + 2.0, uTransBounds.x + 38.0, pos.y);
+    float deathFade = (1.0 - smoothstep(0.72, 0.98, s)) * smoothstep(uHeroBottomY + 4.0, uHeroBottomY + 38.0, pos.y);
     float leftGuard = mix(smoothstep(uViewport.x * 0.44, uViewport.x * 0.58, pos.x), 1.0, uIsMobile);
     float env = birthFade * deathFade * leftGuard * heroFlakeFade * uCascadePresence;
 
@@ -546,101 +537,9 @@ void main() {
     return;
   }
 
-  // ── POOL 3: Sustained 3D-Dome Shooting-Star Lightfall (visible ONLY once triggered) ─
-  if (id >= flakesEnd) {
-    if (uAmbientLightfall <= 0.002) {
-      vColor = vec3(0.0);
-      vSize = 0.0;
-      gl_Position = vec4(-2.0, -2.0, 0.0, 1.0);
-      gl_PointSize = 0.0;
-      return;
-    }
-
-    uint aid = id - flakesEnd;
-    uint streamIdx = aid / ${AMBIENT_PARTICLES_PER_STREAM}u;
-    uint memberIdx = aid % ${AMBIENT_PARTICLES_PER_STREAM}u;
-
-    uint lPerm = (streamIdx * 29u + 11u) % ${AMBIENT_STREAMS}u;
-    float laneU = -0.94 + (float(lPerm) + 0.5) / ${AMBIENT_STREAMS}.0 * 1.88 + (random(streamIdx * 31u + 7u) - 0.5) * 0.03;
-    float phase, vHead, zDepth;
-    evalAmbientStarHead(streamIdx, uCascadeTime, phase, vHead, zDepth);
-
-    float tierScale = zDepth < 0.28 ? 1.26 : (zDepth < 0.68 ? 0.94 : 0.64);
-    float gauss = (random(id * 13u + 5u) + random(id * 17u + 9u) + random(id * 19u + 11u) - 1.5) * 0.85;
-    float tailLenV = mix(0.28, 0.52, 1.0 - zDepth) * smoothstep(0.0, 0.22, vHead);
-    float streamTwinkle = mix(
-      1.0,
-      0.78 + 0.36 * sin(uCascadeTime * (2.4 + 2.2 * random(streamIdx * 17u + 3u)) + float(streamIdx) * 4.3),
-      0.40
-    );
-
-    float sampleV = vHead;
-    float envLocal = 1.0;
-    vec3 starCol = goldCol;
-    float starSizeScale = 1.0;
-
-    if (memberIdx < 28u) {
-      // Crisp white-gold coma tip
-      float uHead = float(memberIdx) / 27.0;
-      sampleV = vHead - pow(uHead, 1.7) * 0.032 * tierScale;
-      starCol = memberIdx < 12u ? mix(uGoldTones[3], uGoldTones[4], 0.82) : mix(goldCol, uGoldTones[3], 0.62);
-      starSizeScale = mix(1.06, 0.72, uHead) * mix(1.05, 0.75, zDepth);
-    } else if (memberIdx < 156u) {
-      // Silky dust grain wake complementing the continuous GPU trail buffer
-      float uWake = float(memberIdx - 28u) / 127.0;
-      float wakeFrac = pow(uWake, 1.38);
-      sampleV = vHead - wakeFrac * tailLenV;
-      starCol = mix(uGoldTones[3], uGoldTones[0], smoothstep(0.10, 0.92, wakeFrac));
-      envLocal = pow(max(1.0 - wakeFrac, 0.0), 1.55) * 0.58;
-      starSizeScale = mix(0.84, 0.42, wakeFrac);
-    } else {
-      // Ethereal trailing dust mist around star wake
-      float uMist = float(memberIdx - 156u) / 83.0;
-      float mistFrac = pow(uMist, 1.15);
-      sampleV = vHead - mistFrac * tailLenV * 1.12 + (random(id * 29u + 3u) - 0.5) * 0.03;
-      starCol = mix(goldCol, uGoldTones[0], mistFrac * 0.6);
-      envLocal = pow(max(1.0 - mistFrac, 0.0), 1.45) * 0.28;
-      starSizeScale = mix(0.70, 0.42, mistFrac);
-    }
-
-    vec2 pos = evalDomePoint(laneU, zDepth, sampleV, streamIdx + 500u);
-    vec2 posAhead = evalDomePoint(laneU, zDepth, sampleV + 0.012, streamIdx + 500u);
-    vec2 dirVec = posAhead - pos;
-    float dLen = length(dirVec);
-    vec2 perp = dLen > 1e-4 ? vec2(-dirVec.y, dirVec.x) / dLen : vec2(1.0, 0.0);
-
-    float latSpread = memberIdx < 28u
-      ? (memberIdx < 5u ? 0.14 : mix(0.45, 1.7, float(memberIdx) / 27.0))
-      : (memberIdx < 156u ? mix(1.6, 0.35, float(memberIdx - 28u) / 127.0) : mix(2.4, 7.2, float(memberIdx - 156u) / 83.0));
-    pos += perp * (gauss * latSpread * tierScale);
-
-    // Strictly clip above uTransBounds.x (zero hero bleed!) and fade smoothly into Network top canopy
-    float topEnv = smoothstep(uTransBounds.x - 4.0, uTransBounds.x - 36.0, pos.y);
-    float bandV = (uTransBounds.x - pos.y) / max(uTransBounds.z, 1.0);
-    float botEnv = 1.0 - smoothstep(0.84, 1.16, bandV);
-    float entryGrowth = smoothstep(0.0, 0.08, vHead);
-    float env = envLocal * streamTwinkle * tierScale * topEnv * botEnv * entryGrowth * uAmbientLightfall;
-
-    if (env <= 0.002) {
-      vColor = vec3(0.0);
-      vSize = 0.0;
-      gl_Position = vec4(-2.0, -2.0, 0.0, 1.0);
-      gl_PointSize = 0.0;
-      return;
-    }
-
-    float size = seed.x * uPointScale * starSizeScale * depthSize;
-    gl_Position = vec4(pos / uViewport * 2.0 - 1.0, 0.0, 1.0);
-    float px = size * uDpr;
-    gl_PointSize = px + 1.8;
-    vSize = px;
-    vColor = starCol * alpha * mix(0.68, 1.0, fade) * twinkle * depthLight * env * uEncode;
-    return;
-  }
-
-  // ── POOL 1: Exact Hero Logo Particles -> Choreographed Lightfall -> Network Filaments ─
-  if (uStirred > 0.5 && uStory < 0.30) {
-    p += texelFetch(tOffset, cell, 0).xyz * (1.0 - smoothstep(0.0, 0.28, uStory));
+  // ── POOL 1: Exact Hero Logo Particles -> Unified Lightfall -> Network Filaments ─
+  if (uStirred > 0.5 && uStory < 0.25) {
+    p += texelFetch(tOffset, cell, 0).xyz * (1.0 - smoothstep(0.0, 0.24, uStory));
   }
 
   float reveal = 1.0;
@@ -696,24 +595,21 @@ void main() {
   if (uStory > 0.001) {
     vec4 netTarget = texelFetch(tNetworkTarget, cell, 0);
     float localU, vDome, tailFade, goldMix;
-    vec2 trajPos = evalDissolveTrajectory(id, home, netTarget, heroScreen, uStory, localU, vDome, tailFade, goldMix);
+    vec2 trajPos = evalDissolveTrajectory(id, netTarget, heroScreen, uStory, localU, vDome, tailFade, goldMix);
 
     uint rankInCluster = id / ${DISSOLVE_CLUSTERS}u;
-    float settleWeight = smoothstep(0.78, 1.0, localU);
+    float settleWeight = smoothstep(0.80, 1.0, localU);
 
-    // Living motion once settled on Network filaments / Singularity Core jewels
+    // Subtle living motion once particles arrive on Network filaments / Singularity Core
     if (settleWeight > 0.01) {
       float tLive = uCascadeTime * (0.36 + 0.24 * seed.y);
       if (netTarget.w > 4.0) {
-        // Core & node orbital shimmer
         float ang = netTarget.w - 10.0 + uCascadeTime * (0.45 + 0.35 * random(id * 31u + 3u));
         vec2 orbDrift = vec2(cos(ang), sin(ang)) * (1.2 + 1.8 * sin(tLive * 2.0 + seed.y * 6.28));
         trajPos += orbDrift * settleWeight;
       } else if (netTarget.w < -4.0) {
-        // Gentle canopy stardust breath
         trajPos += vec2(sin(tLive * 1.4 + seed.y * 19.0), cos(tLive * 1.1 + seed.y * 13.0)) * (4.0 * settleWeight);
       } else {
-        // Flow cleanly back-and-forth / along tangent filament direction
         float phaseFlow = fract(uCascadeTime * 0.12 + seed.y) - 0.5;
         vec2 tanDir = vec2(cos(netTarget.w), sin(netTarget.w));
         trajPos += tanDir * (phaseFlow * 16.0 * settleWeight);
@@ -722,28 +618,25 @@ void main() {
 
     screen = trajPos;
 
-    // Color evolution: brushed metallic silver -> warm champagne gold (#ffc100 tones)
-    vec3 activeGold = rankInCluster < 18u && vDome > 0.05 && vDome < 0.96
-      ? mix(uGoldTones[3], uGoldTones[4], 0.72)
+    vec3 activeGold = rankInCluster < 14u && vDome > 0.04 && vDome < 0.96
+      ? mix(uGoldTones[3], uGoldTones[4], 0.80)
       : goldCol;
     color = mix(silverCol, activeGold, goldMix);
 
-    // Calibrated energy balance: glowing vanguard star tips in Lightfall, whisper-fine mist,
-    // then subtle living golden stardust overlay over BranchingNetworkCanvas once settled
-    float inPlunge = smoothstep(0.18, 0.36, localU) * (1.0 - smoothstep(0.64, 0.86, localU));
-    float plungeWeight = rankInCluster < 18u
-      ? 1.12
-      : (rankInCluster < 140u ? 0.36 * tailFade : 0.12 * tailFade);
+    float inPlunge = smoothstep(0.14, 0.28, localU) * (1.0 - smoothstep(0.64, 0.86, localU));
+    float plungeWeight = rankInCluster < 14u
+      ? 1.28
+      : (rankInCluster < 210u ? 0.56 * tailFade : 0.22 * tailFade);
     float settleBrightness = netTarget.w > 4.0 ? 0.42 : 0.26;
     float dynamicGain = mix(1.0, plungeWeight, inPlunge);
     dynamicGain = mix(dynamicGain, settleBrightness, smoothstep(0.76, 1.0, uStory));
 
     storyGain = dynamicGain;
-    storyMask = mix(trailAtten, 1.0, smoothstep(0.04, 0.22, localU));
-    sizeScale = mix(1.0, rankInCluster < 18u ? 0.95 : 0.78, smoothstep(0.2, 0.5, localU));
+    storyMask = mix(trailAtten, 1.0, smoothstep(0.03, 0.18, localU));
+    sizeScale = mix(1.0, rankInCluster < 14u ? 0.96 : (rankInCluster < 210u ? 0.76 : 0.62), smoothstep(0.16, 0.42, localU));
     sizeScale = mix(sizeScale, netTarget.w > 4.0 ? 0.74 : 0.56, settleWeight);
-    fade = mix(fade, 0.92, smoothstep(0.1, 0.6, localU));
-    reveal = mix(reveal, 1.0, smoothstep(0.05, 0.2, localU));
+    fade = mix(fade, 0.92, smoothstep(0.08, 0.55, localU));
+    reveal = mix(reveal, 1.0, smoothstep(0.04, 0.16, localU));
   }
 
   float size = seed.x * uPointScale * sizeScale * (0.38 + 0.92 * life) * depthSize * introSizeScale;
@@ -821,15 +714,11 @@ precision highp int;
 in float aStampId;
 
 uniform sampler2D tHome;
-uniform sampler2D tSeed;
 uniform sampler2D tNetworkTarget;
 uniform vec3 uGoldHot;
 uniform vec3 uGoldCore;
 uniform float uPrevStory;
 uniform float uStory;
-uniform float uPrevCascadeTime;
-uniform float uCascadeTime;
-uniform float uAmbientLightfall;
 uniform float uDpr;
 uniform float uEncode;
 uniform float uSpin;
@@ -842,76 +731,36 @@ ${trajectoryChunk}
 
 void main() {
   uint sid = uint(aStampId);
-
-  // Sub-pool 1: Dissolving Hero Vanguard Meteors (84 clusters * 8 tips * 6 substeps)
-  if (sid < ${DISSOLVE_STAMP_COUNT}u) {
-    if (uStory <= 0.004 || uStory >= 0.96 || uStory < uPrevStory - 0.001) {
-      vColor = vec3(0.0);
-      gl_Position = vec4(-2.0, -2.0, 0.0, 1.0);
-      gl_PointSize = 0.0;
-      return;
-    }
-    uint particleRank = sid / ${VANGUARD_SUBSTEPS}u;
-    uint substep = sid % ${VANGUARD_SUBSTEPS}u;
-    uint id = particleRank;
-    if (float(id) >= uLogoCount) {
-      vColor = vec3(0.0);
-      gl_Position = vec4(-2.0, -2.0, 0.0, 1.0);
-      gl_PointSize = 0.0;
-      return;
-    }
-
-    ivec2 cell = ivec2(int(mod(float(id), ${STATE_WIDTH}.0)), int(floor(float(id) / ${STATE_WIDTH}.0)));
-    vec4 home = texelFetch(tHome, cell, 0);
-    vec4 netTarget = texelFetch(tNetworkTarget, cell, 0);
-
-    vec2 heroPos = uCenter + rotPivot(home.xy, -uSpin) * uRadius;
-    float frac = float(substep) / float(${VANGUARD_SUBSTEPS - 1}u);
-    float subStory = mix(uPrevStory, uStory, frac);
-
-    float localU, vDome, tailFade, goldMix;
-    vec2 pos = evalDissolveTrajectory(id, home, netTarget, heroPos, subStory, localU, vDome, tailFade, goldMix);
-
-    float inMotion = smoothstep(0.06, 0.24, localU) * (1.0 - smoothstep(0.76, 0.96, localU));
-    float env = inMotion * mix(0.30, 0.52, goldMix) * mix(0.55, 1.0, frac);
-    if (env <= 0.002) {
-      vColor = vec3(0.0);
-      gl_Position = vec4(-2.0, -2.0, 0.0, 1.0);
-      gl_PointSize = 0.0;
-      return;
-    }
-
-    gl_Position = vec4(pos / uViewport * 2.0 - 1.0, 0.0, 1.0);
-    gl_PointSize = (2.1 + 0.9 * (1.0 - vDome * 0.4)) * uDpr;
-    vec3 col = mix(uGoldCore, uGoldHot, 0.45 * frac);
-    vColor = col * env * uEncode;
-    return;
-  }
-
-  // Sub-pool 2: 72 Continuous 3D-Dome Shooting-Star Heads (8 substeps/frame)
-  if (uAmbientLightfall <= 0.002) {
+  if (abs(uStory - uPrevStory) <= 0.00001 || uStory <= 0.004 || uStory >= 0.988) {
     vColor = vec3(0.0);
     gl_Position = vec4(-2.0, -2.0, 0.0, 1.0);
     gl_PointSize = 0.0;
     return;
   }
 
-  uint aid = sid - ${DISSOLVE_STAMP_COUNT}u;
-  uint streamIdx = aid / ${AMBIENT_SUBSTEPS}u;
-  uint substep = aid % ${AMBIENT_SUBSTEPS}u;
-  float frac = float(substep) / float(${AMBIENT_SUBSTEPS - 1}u);
-  float subTime = mix(uPrevCascadeTime, uCascadeTime, frac);
+  uint id = sid / ${VANGUARD_SUBSTEPS}u;
+  uint substep = sid % ${VANGUARD_SUBSTEPS}u;
+  if (float(id) >= uLogoCount) {
+    vColor = vec3(0.0);
+    gl_Position = vec4(-2.0, -2.0, 0.0, 1.0);
+    gl_PointSize = 0.0;
+    return;
+  }
 
-  float phase, vHead, zDepth;
-  vec2 pos = evalAmbientStarHead(streamIdx, subTime, phase, vHead, zDepth);
+  ivec2 cell = ivec2(int(mod(float(id), ${STATE_WIDTH}.0)), int(floor(float(id) / ${STATE_WIDTH}.0)));
+  vec4 home = texelFetch(tHome, cell, 0);
+  vec4 netTarget = texelFetch(tNetworkTarget, cell, 0);
 
-  float topEnv = smoothstep(uTransBounds.x - 4.0, uTransBounds.x - 36.0, pos.y);
-  float bandV = (uTransBounds.x - pos.y) / max(uTransBounds.z, 1.0);
-  float botEnv = 1.0 - smoothstep(0.84, 1.14, bandV);
-  float entryGrowth = smoothstep(0.0, 0.08, vHead);
-  float tierScale = zDepth < 0.28 ? 1.25 : (zDepth < 0.68 ? 0.92 : 0.62);
-  float env = 0.78 * tierScale * topEnv * botEnv * entryGrowth * uAmbientLightfall;
+  vec2 heroPos = uCenter + rotPivot(home.xy, -uSpin) * uRadius;
+  float frac = float(substep) / float(${VANGUARD_SUBSTEPS - 1}u);
+  float subStory = mix(uPrevStory, uStory, frac);
 
+  float localU, vDome, tailFade, goldMix;
+  vec2 pos = evalDissolveTrajectory(id, netTarget, heroPos, subStory, localU, vDome, tailFade, goldMix);
+
+  float reverseScale = uStory < uPrevStory ? 0.22 : 1.0;
+  float inMotion = smoothstep(0.06, 0.22, localU) * (1.0 - smoothstep(0.76, 0.96, localU));
+  float env = inMotion * mix(0.42, 0.74, goldMix) * mix(0.50, 1.0, frac) * reverseScale;
   if (env <= 0.002) {
     vColor = vec3(0.0);
     gl_Position = vec4(-2.0, -2.0, 0.0, 1.0);
@@ -920,8 +769,9 @@ void main() {
   }
 
   gl_Position = vec4(pos / uViewport * 2.0 - 1.0, 0.0, 1.0);
-  gl_PointSize = (2.4 * tierScale + 0.9) * uDpr;
-  vColor = mix(uGoldCore, uGoldHot, 0.55) * env * uEncode;
+  gl_PointSize = (2.4 + 0.9 * (1.0 - vDome * 0.4)) * uDpr;
+  vec3 col = mix(uGoldCore, uGoldHot, 0.52 * frac);
+  vColor = col * env * uEncode;
 }
 `;
 
@@ -1068,8 +918,8 @@ vec3 soften(vec3 x) {
 
 void main() {
   vec3 dustLight = texture(tScene, vUv).rgb * uDecode;
-  vec3 trailLight = texture(tTrail, vUv).rgb * uDecode * 0.92;
-  vec3 bloomLight = texture(tBloom, vUv).rgb * uDecode * 0.34;
+  vec3 trailLight = texture(tTrail, vUv).rgb * uDecode * 0.94;
+  vec3 bloomLight = texture(tBloom, vUv).rgb * uDecode * 0.36;
   vec3 light = max(dustLight + trailLight + bloomLight, 0.0);
 
   float peak = max(light.r, max(light.g, light.b));

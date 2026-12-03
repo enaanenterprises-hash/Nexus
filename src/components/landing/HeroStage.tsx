@@ -10,7 +10,6 @@ export function HeroStage() {
   const [heroRevealed, setHeroRevealed] = useState(false);
 
   const heroAnchorRef = useRef<HTMLDivElement | null>(null);
-  const transitionRef = useRef<HTMLDivElement | null>(null);
   const networkStageRef = useRef<HTMLDivElement | null>(null);
   const networkWrapperRef = useRef<HTMLDivElement | null>(null);
 
@@ -85,25 +84,15 @@ export function HeroStage() {
           </div>
         </section>
 
-        {/* ~1/3rd-screen Pure Black (#0A0A0A) 3D Shooting-Star Lightfall Transition into Network */}
-        <div
-          ref={transitionRef}
-          id="hero-lightfall-transition"
-          data-obsidian-band="true"
-          aria-hidden="true"
-          className="relative h-[32svh] min-h-[240px] max-h-[340px] w-full overflow-hidden bg-[#0A0A0A] select-none"
-        />
-
-        {/* Rebuilt Dark #0A0A0A Dashboard Network Preview */}
+        {/* Rebuilt Dark #0A0A0A Dashboard Network Preview directly beneath Hero */}
         <NetworkPreviewSection
           networkStageRef={networkStageRef}
           networkWrapperRef={networkWrapperRef}
         />
 
-        {/* Document-Anchored WebGL2 Particle Stage: Spinning Logo -> Lightfall -> Network Filaments */}
+        {/* Document-Anchored WebGL2 Particle Stage: Spinning Logo -> Unified Lightfall -> Network Filaments */}
         <NexusParticleLogo
           heroAnchorRef={heroAnchorRef}
-          transitionRef={transitionRef}
           networkStageRef={networkStageRef}
           networkWrapperRef={networkWrapperRef}
           color="#c4c6ce"
