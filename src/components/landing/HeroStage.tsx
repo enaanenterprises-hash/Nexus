@@ -12,6 +12,7 @@ export function HeroStage() {
   const topLeftDockRef = useRef<HTMLAnchorElement | null>(null);
   const heroAnchorRef = useRef<HTMLDivElement | null>(null);
   const navSlotRef = useRef<HTMLSpanElement | null>(null);
+  const transitionRef = useRef<HTMLDivElement | null>(null);
 
   const handleIntroStart = useCallback(() => {
     setHeroRevealed(true);
@@ -46,7 +47,7 @@ export function HeroStage() {
       {/* Permanent Top-Right Join Waitlist Action */}
       <a
         href="#waitlist"
-        className="gal-btn-tactile group fixed top-4 right-4 z-40 inline-flex min-h-[42px] cursor-pointer items-center justify-center gap-1.5 rounded-full bg-gradient-to-b from-[#F5F5F5] via-[#e4e5ea] to-[#c4c6cc] px-4.5 text-[14px] font-medium text-[#0A0A0A] ring-1 ring-[#0A0A0A]/15 shadow-[0_8px_22px_-6px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(245,245,245,1)] transition-all duration-200 hover:brightness-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F5F5F5]/75 sm:top-6 sm:right-7 sm:min-h-[44px] sm:px-6 sm:text-[14.5px]"
+        className="gal-btn-tactile group fixed top-4 right-4 z-50 inline-flex min-h-[42px] cursor-pointer items-center justify-center gap-1.5 rounded-full bg-gradient-to-b from-[#F5F5F5] via-[#e4e5ea] to-[#c4c6cc] px-4.5 text-[14px] font-medium text-[#0A0A0A] ring-1 ring-[#0A0A0A]/15 shadow-[0_8px_22px_-6px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(245,245,245,1)] transition-all duration-200 hover:brightness-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F5F5F5]/75 sm:top-6 sm:right-7 sm:min-h-[44px] sm:px-6 sm:text-[14.5px]"
       >
         <span>Join waitlist</span>
         <ArrowRight className="gal-arrow-shift h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
@@ -101,11 +102,38 @@ export function HeroStage() {
         </div>
       </section>
 
+      {/* ~1/3rd-screen full-width Hero -> Manifesto Golden Lightfall Cascade Transition */}
+      <div
+        ref={transitionRef}
+        id="hero-lightfall-transition"
+        data-obsidian-band="true"
+        aria-hidden="true"
+        className="relative h-[34svh] min-h-[260px] max-h-[360px] w-full overflow-hidden bg-[#0A0A0A] select-none"
+      >
+        {/* Subtle golden ambient backgroundGlow (~0.1) centered smoothly inside band (zero top seam) */}
+        <div
+          className="pointer-events-none absolute inset-x-0 top-[6%] h-[68%]"
+          style={{
+            background:
+              "radial-gradient(ellipse 66% 52% at 50% 42%, rgba(255, 193, 0, 0.085) 0%, rgba(255, 193, 0, 0.025) 48%, rgba(10, 10, 10, 0) 100%)",
+          }}
+        />
+        {/* Smooth bottom feather from #0A0A0A into EditorialManifesto (#F5F5F5) */}
+        <div
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-[34%]"
+          style={{
+            background:
+              "linear-gradient(180deg, rgba(10, 10, 10, 0) 0%, rgba(36, 36, 36, 0.35) 32%, rgba(128, 128, 128, 0.68) 64%, rgba(220, 220, 220, 0.92) 86%, #F5F5F5 100%)",
+          }}
+        />
+      </div>
+
       {/* Fixed WebGL2 Particle Stage: swirls from scatter and flows into top-left corner dock on scroll */}
       <NexusParticleLogo
         heroAnchorRef={heroAnchorRef}
         navSlotRef={navSlotRef}
         headerRef={topLeftDockRef}
+        transitionRef={transitionRef}
         color="#c4c6ce"
         particleCount={30000}
         particleShape="round"

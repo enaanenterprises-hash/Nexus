@@ -3,12 +3,14 @@
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { Geometry, Mesh, Program, RenderTarget, Renderer, Texture, Triangle } from 'ogl';
 import { NexusMark } from './NexusLogo';
+import { buildCascadeGeometries, buildCascadeShaders, SPIN_RAD_PER_SEC } from './nexusCascadeShaders';
 import './NexusParticleLogo.css';
 
 export interface NexusParticleLogoProps {
   heroAnchorRef: RefObject<HTMLElement | null>;
   navSlotRef: RefObject<HTMLElement | null>;
   headerRef?: RefObject<HTMLElement | null>;
+  transitionRef?: RefObject<HTMLElement | null>;
   color?: string;
   particleCount?: number;
   particleShape?: 'square' | 'round';
@@ -292,6 +294,7 @@ float sdNexusLogo(vec2 p) {
 const dustChunk = `
 uniform float uDustTime;
 uniform vec2 uTurn;
+uniform float uSpin;
 
 vec3 drift(vec4 home, vec4 seed, uint id, out float life) {
   vec3 p = home.xyz;
@@ -318,6 +321,9 @@ vec3 drift(vec4 home, vec4 seed, uint id, out float life) {
     cos(t * w2 + seed.z * 30.0),
     sin(t * (w1 + w2) * 0.5 + seed.w * 20.0)
   );
+
+  // Slow steady clockwise spin around logo pivot
+  p.xy = rotPivot(p.xy, -uSpin);
 
   // Gentle 3D tilt & pointer gaze around logo pivot
   vec3 centered = vec3(p.xy - NEXUS_PIVOT, p.z);
@@ -377,6 +383,7 @@ uniform float uDpr;
 uniform float uTime;
 uniform float uMorph;
 uniform float uEncode;
+uniform float uSpin;
 uniform vec3 uRim;
 uniform vec3 uRimHot;
 uniform vec3 uRimDeep;
@@ -390,13 +397,14 @@ void main() {
   if (heroMask <= 0.002) discard;
 
   vec2 q = (gl_FragCoord.xy / uDpr - uCenter) / uRadius;
+  vec2 qRot = rotPivot(q, uSpin);
   float perimFrac;
-  float dNorm = sdNexusLogoPerim(q, perimFrac);
+  float dNorm = sdNexusLogoPerim(qRot, perimFrac);
   float dPx = dNorm * uRadius;
   float maxBand = max(20.0, uRadius * 0.065);
   if (abs(dPx) > maxBand) discard;
 
-  vec2 dispTex = texture(tDispMap, q * 0.5 + 0.5).rg;
+  vec2 dispTex = texture(tDispMap, qRot * 0.5 + 0.5).rg;
   float coverage = smoothstep(0.05, 0.4, dispTex.g);
   float localDisp = smoothstep(0.04, 0.52, dispTex.r / max(dispTex.g, 0.25)) * coverage;
   if (localDisp <= 0.002) discard;
@@ -529,7 +537,8 @@ void main() {
     float easedT = localT * localT * (3.0 - 2.0 * localT);
     float inFlight = sin(localT * 3.14159265);
 
-    vec2 navLocal = mix(p.xy, home.xy + (p.xy - home.xy) * 0.45, 0.65);
+    vec2 spunHome = rotPivot(home.xy, -uSpin);
+    vec2 navLocal = mix(p.xy, spunHome + (p.xy - spunHome) * 0.45, 0.65);
     vec2 navScreen = uNavCenter + navLocal * uNavRadius;
 
     // Graceful Bezier silver silk ribbon curving smoothly into top-left navbar slot without clipping top edge
@@ -742,6 +751,7 @@ export function NexusParticleLogo({
   heroAnchorRef,
   navSlotRef,
   headerRef,
+  transitionRef,
   color = '#c4c6ce',
   particleCount = 28000,
   particleShape = 'round',
@@ -758,14 +768,14 @@ export function NexusParticleLogo({
 }: NexusParticleLogoProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const settingsRef = useRef<RuntimeSettings | null>(null);
-  const refsRef = useRef({ heroAnchorRef, navSlotRef, headerRef, onIntroStart });
+  const refsRef = useRef({ heroAnchorRef, navSlotRef, headerRef, transitionRef, onIntroStart });
   const wakeRef = useRef<(() => void) | null>(null);
   const [webglUnsupported, setWebglUnsupported] = useState(false);
 
   const palette = useMemo(() => buildSilverPalette(color), [color]);
 
   useEffect(() => {
-    refsRef.current = { heroAnchorRef, navSlotRef, headerRef, onIntroStart };
+    refsRef.current = { heroAnchorRef, navSlotRef, headerRef, transitionRef, onIntroStart };
     settingsRef.current = {
       palette,
       particleCount,
@@ -840,6 +850,7 @@ export function NexusParticleLogo({
     const dustShared = {
       uDustTime: { value: 0 },
       uTurn: { value: [0, 0] },
+      uSpin: { value: 0 },
       tHome: { value: blank },
       tSeed: { value: blank },
     };
@@ -883,9 +894,25 @@ export function NexusParticleLogo({
       uTime: { value: 0 },
       uMorph: sharedMorph,
       uEncode: { value: encode },
+      uSpin: dustShared.uSpin,
       uRim: { value: [1, 1, 1] },
       uRimHot: { value: [1, 1, 1] },
       uRimDeep: { value: [0.3, 0.3, 0.35] },
+    };
+
+    const cascadeUniforms = {
+      uViewport: dustUniforms.uViewport,
+      uDpr: sharedDpr,
+      uEncode: { value: encode },
+      uHeroSpawnCenter: { value: [0, 0] },
+      uHeroSpawnRadius: { value: 300 },
+      uTransBounds: { value: [-100, -400, 300] },
+      uCascadeTime: { value: 12.0 },
+      uSpin: dustShared.uSpin,
+      uSpinRate: { value: SPIN_RAD_PER_SEC },
+      uCascadePresence: { value: 0 },
+      uMorph: sharedMorph,
+      uIsMobile: { value: 0 },
     };
 
     const stirUniforms = {
@@ -971,6 +998,39 @@ export function NexusParticleLogo({
         depthTest: false,
         depthWrite: false,
       }),
+    });
+
+    const cascadeGeoms = buildCascadeGeometries(gl);
+    const cascadeShaders = buildCascadeShaders(hashChunk, logoGeometryChunk);
+    const cascadeRibbonMesh = new Mesh(gl, {
+      mode: gl.TRIANGLE_STRIP,
+      geometry: cascadeGeoms.ribbonGeometry,
+      program: additive(
+        new Program(gl, {
+          vertex: cascadeShaders.cascadeRibbonVertex,
+          fragment: cascadeShaders.cascadeRibbonFragment,
+          uniforms: cascadeUniforms,
+          transparent: true,
+          cullFace: false,
+          depthTest: false,
+          depthWrite: false,
+        })
+      ),
+    });
+    const cascadeHeadMesh = new Mesh(gl, {
+      mode: gl.TRIANGLE_STRIP,
+      geometry: cascadeGeoms.headGeometry,
+      program: additive(
+        new Program(gl, {
+          vertex: cascadeShaders.cascadeHeadVertex,
+          fragment: cascadeShaders.cascadeHeadFragment,
+          uniforms: cascadeUniforms,
+          transparent: true,
+          cullFace: false,
+          depthTest: false,
+          depthWrite: false,
+        })
+      ),
     });
 
     const disposeTarget = (target: RenderTarget | null) => {
@@ -1078,6 +1138,8 @@ export function NexusParticleLogo({
     let dustTime = 0;
     let outlineTime = 0;
     let swayClock = 0;
+    let spinClock = 0;
+    let cascadeClock = 12.0;
     let introClock = 0;
     let introNotified = false;
     let morphClock = 0;
@@ -1107,10 +1169,12 @@ export function NexusParticleLogo({
     };
 
     const measureTargets = () => {
-      const { heroAnchorRef: heroRef, navSlotRef: navRef } = refsRef.current;
+      const { heroAnchorRef: heroRef, navSlotRef: navRef, transitionRef: transRef } = refsRef.current;
 
       let heroCx = width * 0.5;
       let heroCyDom = height * 0.5;
+      let rawHeroCx = heroCx;
+      let rawHeroCyDom = heroCyDom;
       let heroR = Math.min(width, height) * 0.38;
 
       const heroEl = heroRef.current;
@@ -1119,6 +1183,8 @@ export function NexusParticleLogo({
         if (rect.width > 4 && rect.height > 4) {
           heroCx = rect.left + rect.width * 0.5;
           heroCyDom = rect.top + rect.height * 0.5;
+          rawHeroCx = heroCx;
+          rawHeroCyDom = heroCyDom;
           heroR = Math.min(rect.width, rect.height) * 0.5;
         }
       }
@@ -1137,7 +1203,34 @@ export function NexusParticleLogo({
         }
       }
 
-      return { heroCx, heroCyDom, heroR, navCx, navCyDom, navR };
+      const fallbackTransH = Math.max(260, Math.round(height * 0.34));
+      let transTopDom = height;
+      let transBottomDom = height + fallbackTransH;
+      let transHeight = fallbackTransH;
+
+      const transEl = transRef?.current;
+      if (transEl) {
+        const rect = transEl.getBoundingClientRect();
+        if (rect.height > 4) {
+          transTopDom = rect.top;
+          transBottomDom = rect.bottom;
+          transHeight = rect.height;
+        }
+      }
+
+      return {
+        heroCx,
+        heroCyDom,
+        rawHeroCx,
+        rawHeroCyDom,
+        heroR,
+        navCx,
+        navCyDom,
+        navR,
+        transTopDom,
+        transBottomDom,
+        transHeight,
+      };
     };
 
     const computeScrollTarget = () => {
@@ -1177,8 +1270,20 @@ export function NexusParticleLogo({
 
       const presence = smooth(0, 0.4, introClock);
 
-      const { heroCx, heroCyDom: rawHeroCyDom, heroR, navCx, navCyDom, navR } = measureTargets();
-      const heroCyDom = Math.max(rawHeroCyDom, navCyDom + heroR * 0.42);
+      const {
+        heroCx,
+        heroCyDom: measuredHeroCyDom,
+        rawHeroCx,
+        rawHeroCyDom,
+        heroR,
+        navCx,
+        navCyDom,
+        navR,
+        transTopDom,
+        transBottomDom,
+        transHeight,
+      } = measureTargets();
+      const heroCyDom = Math.max(measuredHeroCyDom, navCyDom + heroR * 0.42);
       const activeCx = heroCx + (navCx - heroCx) * smoothMorph;
       const activeCyDom = heroCyDom + (navCyDom - heroCyDom) * smoothMorph;
       const activeR = heroR + (navR - heroR) * smoothMorph;
@@ -1218,6 +1323,8 @@ export function NexusParticleLogo({
         dustTime += dt * Math.max(0, s.dustSpeed) * (1 + surge * 0.4);
         outlineTime += dt;
         swayClock += dt * Math.max(0, s.dustSpeed);
+        spinClock += dt * SPIN_RAD_PER_SEC;
+        cascadeClock += dt;
       }
 
       rebuildDust(s.particleCount);
@@ -1227,6 +1334,7 @@ export function NexusParticleLogo({
       const navCyWebgl = height - navCyDom;
 
       dustShared.uDustTime.value = dustTime;
+      dustShared.uSpin.value = spinClock;
       const gaze = pointer.inside && nearActive ? strength * presence : 0;
       const lookX = clamp(bx, -1.4, 1.4) * gaze;
       const lookY = clamp(by, -1.4, 1.4) * gaze;
@@ -1255,6 +1363,17 @@ export function NexusParticleLogo({
       dustUniforms.uTones.value = pColors.tones.flat();
       dustUniforms.uRimTone.value = pColors.rim;
       dustUniforms.uShape.value = s.particleShape === 'square' ? 0 : 1;
+
+      cascadeUniforms.uHeroSpawnCenter.value = [rawHeroCx, height - rawHeroCyDom];
+      cascadeUniforms.uHeroSpawnRadius.value = heroR;
+      cascadeUniforms.uTransBounds.value = [
+        height - transTopDom,
+        height - transBottomDom,
+        Math.max(transHeight, 1),
+      ];
+      cascadeUniforms.uCascadeTime.value = cascadeClock;
+      cascadeUniforms.uCascadePresence.value = smooth(0.42, 0.96, introClock);
+      cascadeUniforms.uIsMobile.value = width < 1024 ? 1 : 0;
 
       outlineUniforms.uTime.value = outlineTime;
       outlineUniforms.uRim.value = pColors.rim;
@@ -1299,6 +1418,14 @@ export function NexusParticleLogo({
         renderer.bindFramebuffer({ target: gl.FRAMEBUFFER, buffer: sceneTarget.buffer });
         gl.clear(gl.COLOR_BUFFER_BIT);
       }
+
+      const cascadeVisible =
+        transBottomDom > -40 && (rawHeroCyDom - heroR < height + 120 || transTopDom < height + 60);
+      if (cascadeVisible) {
+        renderer.render({ scene: cascadeRibbonMesh, target: sceneTarget, clear: false });
+        renderer.render({ scene: cascadeHeadMesh, target: sceneTarget, clear: false });
+      }
+
       renderer.render({ scene: compositeMesh, clear: true });
       if (!introNotified) {
         introNotified = true;
@@ -1385,6 +1512,8 @@ export function NexusParticleLogo({
     resizeObserver.observe(container);
     if (heroAnchorRef.current) resizeObserver.observe(heroAnchorRef.current);
     if (navSlotRef.current) resizeObserver.observe(navSlotRef.current);
+    const transEl = refsRef.current.transitionRef?.current;
+    if (transEl) resizeObserver.observe(transEl);
 
     wakeRef.current = start;
     resize();
@@ -1402,6 +1531,8 @@ export function NexusParticleLogo({
       window.removeEventListener('resize', resize);
       document.removeEventListener('visibilitychange', onVisibility);
       wakeRef.current = null;
+      cascadeGeoms.ribbonGeometry.remove();
+      cascadeGeoms.headGeometry.remove();
       disposeDust();
       disposeTarget(dispTarget);
       disposeTarget(sceneTarget);
