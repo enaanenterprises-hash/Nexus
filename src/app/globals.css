@@ -502,6 +502,40 @@ textarea {
   margin-bottom: -0.06em;
 }
 
+/* Hero 51 perspective gallery alternating infinite vertical marquees (3-copy tracks for gapless 3D perspective coverage) */
+@keyframes gallery-marquee-up {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, calc(-100% / 3), 0);
+  }
+}
+
+@keyframes gallery-marquee-down {
+  0% {
+    transform: translate3d(0, calc(-100% / 3), 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.gallery-track-up {
+  will-change: transform;
+  animation: gallery-marquee-up 34s linear infinite;
+}
+
+.gallery-track-down {
+  will-change: transform;
+  animation: gallery-marquee-down 38s linear infinite;
+}
+
+.gallery-track-up-alt {
+  will-change: transform;
+  animation: gallery-marquee-up 36s linear infinite;
+}
+
 /* Precision flat logo aperture micro-rotation */
 .nexus-flat-mark .nexus-mark-rotor {
   transform-origin: 53.3px 53.37px;
@@ -686,6 +720,14 @@ button:hover .nexus-flat-mark .nexus-mark-rotor {
     animation: none;
     opacity: 1;
     transform: none;
+  }
+
+  .gallery-track-up,
+  .gallery-track-down,
+  .gallery-track-up-alt {
+    animation: none;
+    transform: none;
+    will-change: auto;
   }
 }
 

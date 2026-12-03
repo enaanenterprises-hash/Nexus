@@ -57,10 +57,10 @@ export function HeroStage() {
         id="hero-top"
         data-obsidian-band="true"
         aria-label="Nexus"
-        className="relative flex min-h-[100svh] w-full flex-col-reverse overflow-hidden bg-[#0A0A0A] lg:grid lg:grid-cols-[minmax(0,1.22fr)_minmax(0,0.92fr)]"
+        className="relative flex min-h-[100svh] w-full flex-col-reverse overflow-hidden bg-[#0A0A0A] lg:block"
       >
         {/* Left Column (Desktop) / Lower Section (Mobile): Receding Gallery Wall + Lower-Third Headline */}
-        <div className="relative h-[430px] w-full overflow-hidden sm:h-[490px] lg:h-[100svh] lg:min-h-[680px]">
+        <div className="relative h-[440px] w-full overflow-hidden sm:h-[500px] lg:absolute lg:inset-y-0 lg:left-0 lg:z-0 lg:h-[100svh] lg:min-h-[680px] lg:w-[64%] xl:w-[67%]">
           <PerspectiveExtensionGallery />
 
           <div
@@ -92,11 +92,11 @@ export function HeroStage() {
         </div>
 
         {/* Right Column (Desktop) / Upper Section (Mobile): Interactive WebGL2 Silver Particle Nexus Logo Anchor */}
-        <div className="relative z-10 flex flex-1 items-center justify-center px-6 pt-16 pb-2 lg:h-[100svh] lg:flex-none lg:px-8 lg:py-10 xl:pr-14">
+        <div className="pointer-events-none relative z-10 flex flex-1 items-center justify-center px-6 pt-16 pb-2 lg:ml-auto lg:h-[100svh] lg:w-[42%] lg:flex-none lg:py-10 lg:pr-6 lg:pl-2 xl:w-[41%] xl:pr-10">
           <div
             ref={heroAnchorRef}
             aria-hidden="true"
-            className="aspect-square w-[min(68vw,275px)] cursor-pointer sm:w-[min(56vw,340px)] lg:max-h-[84svh] lg:w-[min(43vw,640px)] xl:w-[min(44vw,700px)]"
+            className="pointer-events-auto aspect-square w-[min(68vw,275px)] cursor-pointer sm:w-[min(56vw,340px)] lg:max-h-[82svh] lg:w-[min(39vw,540px)] xl:w-[min(38vw,560px)]"
           />
         </div>
       </section>
