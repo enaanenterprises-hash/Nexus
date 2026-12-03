@@ -33,6 +33,7 @@ export type BranchNodeMeta = {
 
 export interface BranchingNetworkCanvasProps {
   theme: "dark" | "light";
+  backgroundColor?: string;
   nodes: BranchNodeMeta[];
   links: ExtensionLink[];
   energy: number;
@@ -660,6 +661,7 @@ function drawGoldenFluidCore(
  */
 export function BranchingNetworkCanvas({
   theme,
+  backgroundColor,
   nodes,
   links,
   energy,
@@ -757,6 +759,7 @@ export function BranchingNetworkCanvas({
 
   const stateRef = useRef({
     theme,
+    backgroundColor,
     nodes,
     links,
     energy,
@@ -774,6 +777,7 @@ export function BranchingNetworkCanvas({
   useEffect(() => {
     stateRef.current = {
       theme,
+      backgroundColor,
       nodes,
       links,
       energy,
@@ -1253,7 +1257,7 @@ export function BranchingNetworkCanvas({
       ctx.globalCompositeOperation = "source-over";
       ctx.globalAlpha = 1;
       ctx.clearRect(0, 0, W, H);
-      ctx.fillStyle = isLight ? "#faf8f2" : "#070709";
+      ctx.fillStyle = cur.backgroundColor ?? (isLight ? "#faf8f2" : "#070709");
       ctx.fillRect(0, 0, W, H);
 
       // Atmosphere glow matching GoldenNetwork

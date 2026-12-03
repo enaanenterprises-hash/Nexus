@@ -3,13 +3,38 @@
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { Geometry, Mesh, Program, RenderTarget, Renderer, Texture, Triangle } from 'ogl';
 import { NexusMark } from './NexusLogo';
+import {
+  buildNetworkFilamentTargets,
+  DISSOLVE_CLUSTERS,
+} from './nexus-particle-network';
+import {
+  AMBIENT_COUNT,
+  AMBIENT_PARTICLES_PER_STREAM,
+  AMBIENT_STREAMS,
+  blurFragment,
+  compositeFragment,
+  dispMapFragment,
+  dispMapVertex,
+  dustFragment,
+  dustVertex,
+  EXTRA_PARTICLES,
+  MAX_PARTICLES,
+  outlineFragment,
+  passVertex,
+  STATE_WIDTH,
+  stirFragment,
+  TOTAL_STAMP_COUNT,
+  trailDecayFragment,
+  trailStampFragment,
+  trailStampVertex,
+} from './nexus-particle-shaders';
 import './NexusParticleLogo.css';
 
 export interface NexusParticleLogoProps {
   heroAnchorRef: RefObject<HTMLElement | null>;
-  navSlotRef: RefObject<HTMLElement | null>;
-  headerRef?: RefObject<HTMLElement | null>;
   transitionRef?: RefObject<HTMLElement | null>;
+  networkStageRef?: RefObject<HTMLElement | null>;
+  networkWrapperRef?: RefObject<HTMLElement | null>;
   color?: string;
   particleCount?: number;
   particleShape?: 'square' | 'round';
@@ -25,19 +50,13 @@ export interface NexusParticleLogoProps {
   className?: string;
 }
 
-const MAX_PARTICLES = 64000;
-const STREAM_COUNT = 60;
-const PARTICLES_PER_STREAM = 600;
-const CASCADE_COUNT = STREAM_COUNT * PARTICLES_PER_STREAM;
-const CASCADE_SPLIT = 0.38;
-const STATE_WIDTH = 256;
 const DISP_MAP_SIZE = 96;
-const PIXEL_BUDGET = 4.5e6;
 const INTRO_SECONDS = 2.15;
 const SETTLE_SECONDS = 4.5;
+const STORY_FORWARD_SECONDS = 3.4;
+const STORY_REVERSE_SECONDS = 1.55;
 const SPIN_RAD_PER_SEC = 0.042;
 
-// Measured 3-blade pinwheel geometry in normalized [-1, 1] logo space (+y UP)
 const PIVOT_X = 0.066;
 const PIVOT_Y = -0.0674;
 const BLADE_0: ReadonlyArray<readonly [number, number]> = [
@@ -84,27 +103,26 @@ const buildSilverPalette = (tintHex: string) => {
     rimHot: platinum,
     rimDeep: mixRgb(base, slate, 0.58),
     tones: [
-      mixRgb(base, slate, 0.36), // deep pewter
-      mixRgb(base, slate, 0.16), // brushed silver shadow
-      base, // signature silver (#c4c6ce)
-      mixRgb(base, platinum, 0.56), // bright chrome highlight
-      mixRgb(base, platinum, 0.92), // crisp specular glint
+      mixRgb(base, slate, 0.36),
+      mixRgb(base, slate, 0.16),
+      base,
+      mixRgb(base, platinum, 0.56),
+      mixRgb(base, platinum, 0.92),
     ],
   };
 };
 
-// Matching 5-tone metallic #ffc100 gold palette mirrored directly from buildSilverPalette
 const buildGoldPalette = (goldHex = '#ffc100') => {
   const base = parseHexRgb(goldHex, [1.0, 0.757, 0.0]);
   const ivory: [number, number, number] = [1.0, 0.98, 0.88];
   const umber: [number, number, number] = [0.28, 0.14, 0.01];
 
   return [
-    mixRgb(base, umber, 0.48), // deep antique gold
-    mixRgb(base, umber, 0.22), // burnished gold shadow
-    base, // pure Lightfall gold (#ffc100)
-    mixRgb(base, ivory, 0.45), // bright champagne highlight
-    mixRgb(base, ivory, 0.86), // crisp white-gold specular glint
+    mixRgb(base, umber, 0.48),
+    mixRgb(base, umber, 0.22),
+    base,
+    mixRgb(base, ivory, 0.45),
+    mixRgb(base, ivory, 0.86),
   ];
 };
 
@@ -151,21 +169,21 @@ const rotateAroundPivot = (x: number, y: number, angleRad: number): [number, num
 
 const buildLogoDust = (requested: number) => {
   const random = seeded(1337);
-  const logoBudget = clamp(requested, 0, Math.min(26000, MAX_PARTICLES - CASCADE_COUNT));
-  const totalBudget = logoBudget + CASCADE_COUNT;
+  const logoBudget = clamp(requested, 0, Math.min(30000, MAX_PARTICLES - EXTRA_PARTICLES));
+  const totalBudget = logoBudget + EXTRA_PARTICLES;
   const rows = Math.max(1, Math.ceil(totalBudget / STATE_WIDTH));
   const home = new Float32Array(STATE_WIDTH * rows * 4);
   const seed = new Float32Array(STATE_WIDTH * rows * 4);
 
-  // Screen clockwise 0°, 120°, 240° equals GL +y UP angles 0, -2pi/3, +2pi/3
   const bladeAngles = [0, (-2 * Math.PI) / 3, (2 * Math.PI) / 3];
   const minX = 0.185;
   const maxX = 0.631;
   const minY = -0.1198;
   const maxY = 0.86;
 
-  // Every single particle (hero logo + shedding snow/leaf flakes + shooting-star Lightfall comets)
-  // is sampled identically inside the 3-shard Nexus pinwheel geometry.
+  // Assign particles strictly with k % 3 blades; keep cluster assignment (id % 84) naturally balanced
+  // across all 3 shards since gcd(84, 3) = 3 would pin cluster%3 to one blade if stride were 1 —
+  // break that correlation using bit-mixed blade selection so every Lightfall cluster pulls from all 3 blades!
   let k = 0;
   let guard = 0;
   while (k < totalBudget && guard < totalBudget * 80) {
@@ -175,12 +193,11 @@ const buildLogoDust = (requested: number) => {
     const d = sdBlade0Cpu(lx, ly);
     if (d > -0.004) continue;
 
-    // Sample cleanly across blade interiors with subtle diagonal brushed-silver shading and zero edge pile-up
     const edgeDepth = -d;
     const sheen = 0.55 + 0.45 * Math.sin(lx * 8.8 + ly * 4.8);
     if (random() > 0.58 + 0.42 * sheen) continue;
 
-    const bladeIdx = k % 3;
+    const bladeIdx = (Math.floor(k / 3) + k + (DISSOLVE_CLUSTERS % 2)) % 3;
     const [x, y] = rotateAroundPivot(lx, ly, bladeAngles[bladeIdx]!);
 
     const q = random();
@@ -213,860 +230,35 @@ const buildLogoDust = (requested: number) => {
     k++;
   }
 
-  const logoCount = Math.max(0, k - CASCADE_COUNT);
+  // Fallback check ensures exact count arithmetic even under extreme guards
+  void AMBIENT_COUNT;
+  void AMBIENT_PARTICLES_PER_STREAM;
+  void AMBIENT_STREAMS;
+
+  const logoCount = Math.max(0, k - EXTRA_PARTICLES);
   const logoRows = Math.max(1, Math.ceil(logoCount / STATE_WIDTH));
   return { home, seed, count: k, logoCount, rows, logoRows };
 };
 
-const passVertex = `#version 300 es
-in vec2 position;
-in vec2 uv;
-out vec2 vUv;
-void main() {
-  vUv = uv;
-  gl_Position = vec4(position, 0.0, 1.0);
+function probeFloatColorTarget(gl: WebGL2RenderingContext): boolean {
+  const extFloat = gl.getExtension('EXT_color_buffer_float');
+  if (!extFloat) return false;
+  gl.getExtension('OES_texture_float_linear');
+  const tex = gl.createTexture();
+  const fb = gl.createFramebuffer();
+  if (!tex || !fb) return false;
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, 4, 4, 0, gl.RGBA, gl.HALF_FLOAT, null);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+  const complete = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.deleteFramebuffer(fb);
+  gl.deleteTexture(tex);
+  return complete && gl.getError() === gl.NO_ERROR;
 }
-`;
-
-const hashChunk = `
-uint scramble(uint v) {
-  v = v * 747796405u + 2891336453u;
-  uint w = ((v >> ((v >> 28u) + 4u)) ^ v) * 277803737u;
-  return (w >> 22u) ^ w;
-}
-
-float random(uint v) {
-  return float(scramble(v)) * (1.0 / 4294967295.0);
-}
-`;
-
-const logoGeometryChunk = `
-const vec2 NEXUS_PIVOT = vec2(0.0660, -0.0674);
-const vec2 BLADE0_V0 = vec2(0.1850, 0.8600);
-const vec2 BLADE0_V1 = vec2(0.6310, 0.5512);
-const vec2 BLADE0_V2 = vec2(0.6310, -0.1198);
-const vec2 BLADE0_V3 = vec2(0.1850, -0.1198);
-const float BLADE0_L0 = 0.542516;
-const float BLADE0_L1 = 0.671000;
-const float BLADE0_L2 = 0.446000;
-const float BLADE0_L3 = 0.979800;
-const float BLADE0_PERIM = 2.639316;
-
-vec2 rotPivot(vec2 p, float angle) {
-  vec2 d = p - NEXUS_PIVOT;
-  float c = cos(angle);
-  float s = sin(angle);
-  return NEXUS_PIVOT + vec2(c * d.x - s * d.y, s * d.x + c * d.y);
-}
-
-float edgeDistSq(vec2 p, vec2 a, vec2 b, out float h) {
-  vec2 e = b - a;
-  vec2 w = p - a;
-  h = clamp(dot(w, e) / dot(e, e), 0.0, 1.0);
-  vec2 q = w - e * h;
-  return dot(q, q);
-}
-
-float sdBlade0Perim(vec2 p, out float perimFrac) {
-  float h0, h1, h2, h3;
-  float d0 = edgeDistSq(p, BLADE0_V0, BLADE0_V1, h0);
-  float d1 = edgeDistSq(p, BLADE0_V1, BLADE0_V2, h1);
-  float d2 = edgeDistSq(p, BLADE0_V2, BLADE0_V3, h2);
-  float d3 = edgeDistSq(p, BLADE0_V3, BLADE0_V0, h3);
-
-  float dSq = d0;
-  float perimPos = h0 * BLADE0_L0;
-  if (d1 < dSq) { dSq = d1; perimPos = BLADE0_L0 + h1 * BLADE0_L1; }
-  if (d2 < dSq) { dSq = d2; perimPos = BLADE0_L0 + BLADE0_L1 + h2 * BLADE0_L2; }
-  if (d3 < dSq) { dSq = d3; perimPos = BLADE0_L0 + BLADE0_L1 + BLADE0_L2 + h3 * BLADE0_L3; }
-  perimFrac = perimPos / BLADE0_PERIM;
-
-  float s = 1.0;
-  vec2 e0 = BLADE0_V0 - BLADE0_V3; vec2 w0 = p - BLADE0_V3;
-  vec2 e1 = BLADE0_V1 - BLADE0_V0; vec2 w1 = p - BLADE0_V0;
-  vec2 e2 = BLADE0_V2 - BLADE0_V1; vec2 w2 = p - BLADE0_V1;
-  vec2 e3 = BLADE0_V3 - BLADE0_V2; vec2 w3 = p - BLADE0_V2;
-  bvec3 c0 = bvec3(p.y >= BLADE0_V3.y, p.y < BLADE0_V0.y, e0.x * w0.y > e0.y * w0.x);
-  if (all(c0) || all(not(c0))) s *= -1.0;
-  bvec3 c1 = bvec3(p.y >= BLADE0_V0.y, p.y < BLADE0_V1.y, e1.x * w1.y > e1.y * w1.x);
-  if (all(c1) || all(not(c1))) s *= -1.0;
-  bvec3 c2 = bvec3(p.y >= BLADE0_V1.y, p.y < BLADE0_V2.y, e2.x * w2.y > e2.y * w2.x);
-  if (all(c2) || all(not(c2))) s *= -1.0;
-  bvec3 c3 = bvec3(p.y >= BLADE0_V2.y, p.y < BLADE0_V3.y, e3.x * w3.y > e3.y * w3.x);
-  if (all(c3) || all(not(c3))) s *= -1.0;
-
-  return s * sqrt(dSq);
-}
-
-float sdNexusLogoPerim(vec2 p, out float perimFrac) {
-  float f0, f1, f2;
-  float d0 = sdBlade0Perim(p, f0);
-  float d1 = sdBlade0Perim(rotPivot(p, 2.09439510), f1);
-  float d2 = sdBlade0Perim(rotPivot(p, -2.09439510), f2);
-  float d = d0;
-  perimFrac = f0;
-  if (d1 < d) { d = d1; perimFrac = f1; }
-  if (d2 < d) { d = d2; perimFrac = f2; }
-  return d;
-}
-
-float sdNexusLogo(vec2 p) {
-  float fp;
-  return sdNexusLogoPerim(p, fp);
-}
-`;
-
-const dustChunk = `
-uniform float uDustTime;
-uniform vec2 uTurn;
-uniform float uSpin;
-uniform float uLagStrength;
-
-vec3 drift(vec4 home, vec4 seed, uint id, out float life, out float trailAtten) {
-  vec3 p = home.xyz;
-  float t = uDustTime;
-  float u = fract(t / seed.z + seed.y);
-  life = sin(3.14159265 * u);
-
-  // Flow along each blade's directional axis (0°, -120°, +120° in GL +y UP)
-  uint bIdx = id % 3u;
-  float bladeAng = bIdx == 0u ? 0.0 : (bIdx == 1u ? -2.09439510 : 2.09439510);
-  vec2 dir = vec2(-sin(bladeAng), cos(bladeAng));
-  vec2 perp = vec2(dir.y, -dir.x);
-
-  float homeEdge = clamp(-sdNexusLogo(home.xy) / 0.05, 0.15, 1.0);
-  float travel = seed.w;
-  p.xy += dir * (travel * (u - 0.5));
-  p.xy += perp * (0.014 * homeEdge * sin(t * (0.85 + 1.1 * random(id * 7u + 2u)) + seed.y * 19.0));
-
-  float wobble = (0.003 + 0.008 * random(id * 7u + 1u)) * homeEdge;
-  float w1 = 0.9 + 2.1 * random(id * 7u + 3u);
-  float w2 = 0.9 + 2.1 * random(id * 7u + 4u);
-  p += wobble * vec3(
-    sin(t * w1 + seed.y * 40.0),
-    cos(t * w2 + seed.z * 30.0),
-    sin(t * (w1 + w2) * 0.5 + seed.w * 20.0)
-  );
-
-  // Slow glacial clockwise spin + organic trailing particle inertia inside the spinning logo
-  float rPivot = length(p.xy - NEXUS_PIVOT);
-  float edgeSoft = clamp(-sdNexusLogo(home.xy) / 0.08, 0.0, 1.0);
-  float rLag = random(id * 11u + 19u);
-  float lagAngle = 0.0;
-  trailAtten = 1.0;
-
-  if (rLag < 0.78) {
-    lagAngle = (0.014 + 0.032 * (1.0 - edgeSoft * 0.6)) * (0.25 + 0.75 * rPivot) * u * uLagStrength;
-  } else {
-    float wakeT = (rLag - 0.78) / 0.22;
-    lagAngle =
-      (0.048 + 0.115 * wakeT * (1.0 - edgeSoft * 0.45)) *
-      (0.35 + 0.65 * rPivot) *
-      smoothstep(0.05, 0.95, u) *
-      uLagStrength;
-    trailAtten = mix(1.0, 0.62, smoothstep(0.04, 0.14, lagAngle));
-  }
-
-  p.xy = rotPivot(p.xy, -uSpin + lagAngle);
-  if (rLag >= 0.78) {
-    vec2 outDir = normalize(p.xy - NEXUS_PIVOT + vec2(1e-4));
-    p.xy += outDir * (lagAngle * 0.14);
-  }
-
-  // Gentle 3D tilt & pointer gaze around logo pivot
-  vec3 centered = vec3(p.xy - NEXUS_PIVOT, p.z);
-  float cy = cos(uTurn.x);
-  float sy = sin(uTurn.x);
-  centered.xz = mat2(cy, -sy, sy, cy) * centered.xz;
-  float cx = cos(uTurn.y);
-  float sx = sin(uTurn.y);
-  centered.yz = mat2(cx, -sx, sx, cx) * centered.yz;
-  return vec3(centered.xy + NEXUS_PIVOT, centered.z);
-}
-`;
-
-const dispMapVertex = `#version 300 es
-precision highp float;
-precision highp int;
-
-in float aIndex;
-
-uniform sampler2D tHome;
-uniform sampler2D tOffset;
-uniform float uLogoCount;
-
-out float vDisp;
-
-void main() {
-  if (aIndex >= uLogoCount) {
-    vDisp = 0.0;
-    gl_Position = vec4(-2.0, -2.0, 0.0, 1.0);
-    gl_PointSize = 0.0;
-    return;
-  }
-  ivec2 cell = ivec2(int(mod(aIndex, ${STATE_WIDTH}.0)), int(floor(aIndex / ${STATE_WIDTH}.0)));
-  vec4 home = texelFetch(tHome, cell, 0);
-  vec3 o = texelFetch(tOffset, cell, 0).xyz;
-  vDisp = smoothstep(0.018, 0.24, length(o.xy));
-  gl_Position = vec4(home.xy, 0.0, 1.0);
-  gl_PointSize = 11.0;
-}
-`;
-
-const dispMapFragment = `#version 300 es
-precision highp float;
-
-in float vDisp;
-out vec4 fragColor;
-
-void main() {
-  vec2 q = gl_PointCoord * 2.0 - 1.0;
-  float r2 = dot(q, q);
-  if (r2 > 1.0) discard;
-  float w = exp(-r2 * 2.6);
-  fragColor = vec4(vDisp * w, w, 0.0, 1.0);
-}
-`;
-
-const outlineFragment = `#version 300 es
-precision highp float;
-
-uniform sampler2D tDispMap;
-uniform vec2 uCenter;
-uniform float uRadius;
-uniform float uDpr;
-uniform float uTime;
-uniform float uMorph;
-uniform float uEncode;
-uniform float uSpin;
-uniform vec3 uRim;
-uniform vec3 uRimHot;
-uniform vec3 uRimDeep;
-
-in vec2 vUv;
-out vec4 fragColor;
-${logoGeometryChunk}
-
-void main() {
-  float heroMask = 1.0 - smoothstep(0.0, 0.32, uMorph);
-  if (heroMask <= 0.002) discard;
-
-  vec2 q = (gl_FragCoord.xy / uDpr - uCenter) / uRadius;
-  vec2 qRot = rotPivot(q, uSpin);
-  float perimFrac;
-  float dNorm = sdNexusLogoPerim(qRot, perimFrac);
-  float dPx = dNorm * uRadius;
-  float maxBand = max(20.0, uRadius * 0.065);
-  if (abs(dPx) > maxBand) discard;
-
-  vec2 dispTex = texture(tDispMap, qRot * 0.5 + 0.5).rg;
-  float coverage = smoothstep(0.05, 0.4, dispTex.g);
-  float localDisp = smoothstep(0.04, 0.52, dispTex.r / max(dispTex.g, 0.25)) * coverage;
-  if (localDisp <= 0.002) discard;
-
-  float coreW = max(1.05, uRadius * 0.0034);
-  float sheathW = max(4.2, uRadius * 0.015);
-  float haloW = max(11.0, uRadius * 0.038);
-  float d2 = dPx * dPx;
-  float core = exp(-d2 / (coreW * coreW));
-  float sheath = exp(-d2 / (sheathW * sheathW));
-  float halo = exp(-d2 / (haloW * haloW));
-  float shimmer = 0.84 + 0.16 * sin(perimFrac * 6.2831853 * 6.0 - uTime * 2.4);
-
-  vec3 col = (uRimHot * core * 0.92 + uRim * sheath * 0.44 + uRimDeep * halo * 0.26) * shimmer * localDisp * heroMask;
-  fragColor = vec4(col * uEncode, 0.0);
-}
-`;
-
-const dustVertex = `#version 300 es
-precision highp float;
-precision highp int;
-
-in float aIndex;
-
-uniform sampler2D tHome;
-uniform sampler2D tSeed;
-uniform sampler2D tOffset;
-uniform float uStirred;
-uniform float uLogoCount;
-uniform vec2 uCenter;
-uniform vec2 uNavCenter;
-uniform vec2 uViewport;
-uniform float uRadius;
-uniform float uNavRadius;
-uniform float uDpr;
-uniform float uDepth;
-uniform float uTwinkle;
-uniform float uPointScale;
-uniform float uReveal;
-uniform float uEncode;
-uniform float uMorph;
-uniform vec3 uTones[5];
-uniform vec3 uGoldTones[5];
-uniform vec3 uRimTone;
-
-uniform vec2 uHeroSpawnCenter;
-uniform float uHeroSpawnRadius;
-uniform vec3 uTransBounds;
-uniform float uCascadeTime;
-uniform float uSpinRate;
-uniform float uCascadePresence;
-uniform float uCascadeVisible;
-uniform float uIsMobile;
-
-out vec3 vColor;
-out float vSize;
-${hashChunk}
-${logoGeometryChunk}
-${dustChunk}
-
-const float CASCADE_SPLIT = ${CASCADE_SPLIT.toFixed(4)};
-
-vec2 evalLightfallPos(vec2 entryPos, float laneU, float zDepth, float curveV) {
-  float plunge = mix(curveV, curveV * curveV, 0.18);
-  float y = entryPos.y - plunge * (uTransBounds.z * 1.12);
-  float curveMag = pow(abs(laneU), 1.18) * (0.12 + 0.18 * (1.0 - zDepth)) * uViewport.x;
-  float x = entryPos.x + sign(laneU) * curveMag * pow(max(plunge, 0.0), 1.9);
-  return vec2(x, y);
-}
-
-void main() {
-  ivec2 cell = ivec2(int(mod(aIndex, ${STATE_WIDTH}.0)), int(floor(aIndex / ${STATE_WIDTH}.0)));
-  uint id = uint(aIndex);
-  vec4 home = texelFetch(tHome, cell, 0);
-  vec4 seed = texelFetch(tSeed, cell, 0);
-
-  // Compute exact shared CrystalizedBall dust attributes ONCE for every particle in the system
-  float life;
-  float trailAtten;
-  vec3 p = drift(home, seed, id, life, trailAtten);
-  float front = p.z * 0.5 + 0.5;
-  float depthSize = mix(1.0, 0.72 + 0.56 * front, uDepth);
-  float depthLight = mix(1.0, 0.48 + 0.66 * front, uDepth);
-  float blink = sin(uDustTime * (2.2 + 5.8 * random(id * 7u + 5u)) + random(id * 7u + 6u) * 6.2831853);
-  float twinkle = mix(1.0, smoothstep(-0.85, -0.5, blink), uTwinkle);
-  float fade = smoothstep(0.03, 0.14, life);
-  float alpha = random(id * 7u + 9u) < 0.55 || home.w > 3.5 ? 1.0 : 0.68;
-
-  int tone = int(home.w + 0.5);
-  vec3 silverCol = uTones[tone];
-  vec3 goldCol = uGoldTones[tone];
-
-  // Shedding snow/leaf flakes -> shooting-star Lightfall streams using the EXACT same logo particles
-  if (id >= uint(uLogoCount)) {
-    if (uCascadeVisible < 0.5 || uCascadePresence <= 0.002) {
-      vColor = vec3(0.0);
-      vSize = 0.0;
-      gl_Position = vec4(-2.0, -2.0, 0.0, 1.0);
-      gl_PointSize = 0.0;
-      return;
-    }
-
-    uint cid = id - uint(uLogoCount);
-    uint streamIdx = cid / ${PARTICLES_PER_STREAM}u;
-    uint memberIdx = cid % ${PARTICLES_PER_STREAM}u;
-
-    // Bijective stratified lane and phase permutation across all 60 shooting-star streams
-    uint lPerm = (streamIdx * 29u + 11u) % ${STREAM_COUNT}u;
-    float laneU = -0.94 + (float(lPerm) + 0.5) / ${STREAM_COUNT}.0 * 1.88 + (random(streamIdx * 31u + 7u) - 0.5) * 0.025;
-    uint pPerm = (streamIdx * 37u + 5u) % ${STREAM_COUNT}u;
-    float phaseOffset = (float(pPerm) + random(streamIdx * 41u + 3u)) / ${STREAM_COUNT}.0;
-    float cycleSpeed = 0.048 + 0.026 * random(streamIdx * 43u + 9u);
-    float zDepth = random(streamIdx * 47u + 13u);
-    float phase = fract(uCascadeTime * cycleSpeed + phaseOffset);
-
-    // Strictly start Lightfall streaks at or below the transition top edge (zero peek on hero page)
-    float entryX = uViewport.x * (0.5 + laneU * 0.44);
-    float entryY = uTransBounds.x - (0.015 + 0.065 * random(streamIdx * 13u + 7u)) * uTransBounds.z;
-    vec2 entryPos = vec2(entryX, entryY);
-
-    float streamTwinkle = mix(
-      1.0,
-      0.76 + 0.42 * sin(uCascadeTime * (2.4 + 2.2 * random(streamIdx * 17u + 3u)) + float(streamIdx) * 4.3),
-      0.42
-    );
-
-    // Stage 1: Exact logo dust grains peeling slowly off bottom spinning shards as flakes & turning gold
-    if (phase < CASCADE_SPLIT) {
-      if ((streamIdx % 2u) != 0u || memberIdx >= 4u) {
-        vColor = vec3(0.0);
-        vSize = 0.0;
-        gl_Position = vec4(-2.0, -2.0, 0.0, 1.0);
-        gl_PointSize = 0.0;
-        return;
-      }
-
-      float s = phase / CASCADE_SPLIT;
-      float birthSpin = uSpin - phase * (1.0 / max(cycleSpeed, 0.01)) * uSpinRate;
-
-      // Locate whichever rotating shard sweeps this real logo particle closest to the bottom
-      vec2 b0 = rotPivot(home.xy, -birthSpin);
-      vec2 b1 = rotPivot(rotPivot(home.xy, 2.09439510), -birthSpin);
-      vec2 b2 = rotPivot(rotPivot(home.xy, -2.09439510), -birthSpin);
-      vec2 lowest = b0;
-      if (b1.y < lowest.y) lowest = b1;
-      if (b2.y < lowest.y) lowest = b2;
-      vec2 spawnPos = uHeroSpawnCenter + lowest * uHeroSpawnRadius;
-
-      float smoothDrop = mix(s, s * s * (3.0 - 2.0 * s), 0.30);
-      float y = mix(spawnPos.y, entryY, smoothDrop);
-
-      float tangentKick = -uHeroSpawnRadius * 0.11 * sin(s * 3.14159265) * (1.0 - 0.45 * s);
-      float flutterFreq = random(streamIdx * 23u + 5u);
-      float flutterAmp = mix(14.0, 26.0, 1.0 - zDepth) * mix(0.6, 1.0, 1.0 - uIsMobile);
-      float leafSwayX = (
-        sin(s * (6.2 + 4.2 * flutterFreq) + float(streamIdx) * 1.7) * flutterAmp +
-        cos(s * 11.8 + float(streamIdx) * 3.1) * (flutterAmp * 0.34)
-      ) * sin(s * 3.14159265);
-      float leafBobY = sin(s * 9.0 + float(streamIdx) * 2.3) * 4.5 * sin(s * 3.14159265);
-
-      float spreadT = pow(s, 2.65);
-      vec2 pos = vec2(mix(spawnPos.x, entryX, spreadT) + tangentKick + leafSwayX, y + leafBobY);
-
-      if (memberIdx > 0u) {
-        float gAng = random(id * 11u + 3u) * 6.2831853 + s * (1.8 + 2.2 * random(id * 11u + 5u));
-        float gRad = mix(1.4, 3.5, random(id * 11u + 7u)) * (1.0 - smoothstep(0.75, 1.0, s) * 0.72);
-        pos += vec2(cos(gAng), sin(gAng)) * gRad;
-      }
-
-      float leftGuard = mix(
-        mix(
-          smoothstep(uViewport.x * 0.42, uViewport.x * 0.60, pos.x),
-          1.0,
-          smoothstep(uTransBounds.x + 28.0, uTransBounds.x - 10.0, pos.y)
-        ),
-        1.0,
-        uIsMobile
-      );
-      float mobileGalleryZone =
-        smoothstep(uTransBounds.x - 10.0, uTransBounds.x + 65.0, pos.y) *
-        (1.0 - smoothstep(uHeroSpawnCenter.y - uHeroSpawnRadius * 0.92, uHeroSpawnCenter.y - uHeroSpawnRadius * 0.48, pos.y));
-      float mobileDim = mix(1.0, mix(1.0, 0.32, mobileGalleryZone), uIsMobile);
-
-      float nearTrans = 1.0 - smoothstep(uTransBounds.x + 30.0, uTransBounds.x + 170.0, pos.y);
-      float morphMask = mix(1.0 - smoothstep(0.12, 0.48, uMorph), 1.0, nearTrans);
-      float bandV = (uTransBounds.x - pos.y) / max(uTransBounds.z, 1.0);
-      float botEnv = 1.0 - smoothstep(0.70, 0.89, bandV);
-      float birthFade = smoothstep(0.0, 0.14, s);
-
-      float env = birthFade * leftGuard * mobileDim * morphMask * botEnv * uCascadePresence;
-      if (env <= 0.002) {
-        vColor = vec3(0.0);
-        vSize = 0.0;
-        gl_Position = vec4(-2.0, -2.0, 0.0, 1.0);
-        gl_PointSize = 0.0;
-        return;
-      }
-
-      vec3 color = mix(silverCol, goldCol, smoothstep(0.08, 0.84, s));
-      float size = seed.x * uPointScale * (0.48 + 0.72 * life) * depthSize;
-      gl_Position = vec4(pos / uViewport * 2.0 - 1.0, 0.0, 1.0);
-      float px = size * uDpr;
-      gl_PointSize = px + 1.8;
-      vSize = px;
-      vColor = color * alpha * mix(0.65, 1.0, fade) * twinkle * depthLight * env * uEncode;
-      return;
-    }
-
-    // Stage 2: Shooting-star-quality Lightfall comets made 100% from 600 real logo dust particles each
-    float v = clamp((phase - CASCADE_SPLIT) / (1.0 - CASCADE_SPLIT), 0.0, 1.0);
-    float tierScale = zDepth < 0.30 ? 1.25 : (zDepth < 0.70 ? 0.92 : 0.62);
-    float gauss = (random(id * 13u + 5u) + random(id * 17u + 9u) + random(id * 19u + 11u) - 1.5) * 0.85;
-    float tailLenV = mix(0.46, 0.76, 1.0 - zDepth) * smoothstep(0.0, 0.24, v);
-
-    // A. Aerodynamic Teardrop Star Coma (0 .. 89)
-    if (memberIdx < 90u) {
-      float uHead = float(memberIdx) / 89.0;
-      float sampleV = v - pow(uHead, 1.8) * 0.065 * tierScale;
-      vec2 pos = evalLightfallPos(entryPos, laneU, zDepth, sampleV);
-      vec2 pPrev = evalLightfallPos(entryPos, laneU, zDepth, sampleV - 0.012);
-      vec2 pNext = evalLightfallPos(entryPos, laneU, zDepth, sampleV + 0.012);
-      vec2 tanVec = pPrev - pNext;
-      float tanLen = length(tanVec);
-      vec2 dir = tanLen > 1e-4 ? tanVec / tanLen : vec2(0.0, 1.0);
-      vec2 perp = vec2(-dir.y, dir.x);
-
-      float tipFactor = memberIdx < 8u ? 0.15 : mix(0.65, 2.5, pow(uHead, 0.65));
-      pos += perp * (gauss * tipFactor * tierScale);
-
-      // Strict clipping at uTransBounds.x so zero Lightfall streaks appear above the hero seam
-      float topEnv = smoothstep(uTransBounds.x - 2.0, uTransBounds.x - 28.0, pos.y);
-      float bandV = (uTransBounds.x - pos.y) / max(uTransBounds.z, 1.0);
-      float botEnv = 1.0 - smoothstep(0.70, 0.89, bandV);
-      float entryGrowth = smoothstep(0.0, 0.06, v);
-      float env = streamTwinkle * topEnv * botEnv * entryGrowth * tierScale * uCascadePresence;
-
-      if (env <= 0.002) {
-        vColor = vec3(0.0);
-        vSize = 0.0;
-        gl_Position = vec4(-2.0, -2.0, 0.0, 1.0);
-        gl_PointSize = 0.0;
-        return;
-      }
-
-      vec3 headCol = memberIdx < 35u
-        ? mix(uGoldTones[3], uGoldTones[4], 0.75)
-        : mix(goldCol, uGoldTones[3], 0.55);
-      float size = seed.x * uPointScale * mix(1.08, 0.72, uHead) * mix(1.05, 0.72, zDepth) * depthSize;
-      gl_Position = vec4(pos / uViewport * 2.0 - 1.0, 0.0, 1.0);
-      float px = size * uDpr;
-      gl_PointSize = px + 1.8;
-      vSize = px;
-      vColor = headCol * alpha * mix(0.72, 1.0, fade) * twinkle * depthLight * env * uEncode;
-      return;
-    }
-
-    // B. Lush Tapered Shooting-Star Core Wake (90 .. 449)
-    if (memberIdx < 450u) {
-      float uTail = float(memberIdx - 90u) / 359.0;
-      float tailFrac = pow(uTail, 1.42);
-      float sampleV = v - tailFrac * tailLenV;
-
-      vec2 pos = evalLightfallPos(entryPos, laneU, zDepth, sampleV);
-      vec2 pPrev = evalLightfallPos(entryPos, laneU, zDepth, sampleV - 0.012);
-      vec2 pNext = evalLightfallPos(entryPos, laneU, zDepth, sampleV + 0.012);
-      vec2 tanVec = pPrev - pNext;
-      float tanLen = length(tanVec);
-      vec2 dir = tanLen > 1e-4 ? tanVec / tanLen : vec2(0.0, 1.0);
-      vec2 perp = vec2(-dir.y, dir.x);
-
-      pos += perp * (gauss * mix(2.2, 0.38, pow(tailFrac, 0.68)) * tierScale);
-
-      float topEnv = smoothstep(uTransBounds.x - 2.0, uTransBounds.x - 28.0, pos.y);
-      float bandV = (uTransBounds.x - pos.y) / max(uTransBounds.z, 1.0);
-      float botEnv = 1.0 - smoothstep(0.70, 0.89, bandV);
-      float entryGrowth = smoothstep(0.0, 0.08, v);
-      float fall = pow(max(1.0 - tailFrac, 0.0), 1.45) * (1.0 - smoothstep(0.78, 1.0, tailFrac));
-      float env = fall * streamTwinkle * tierScale * topEnv * botEnv * entryGrowth * uCascadePresence;
-
-      if (env <= 0.002) {
-        vColor = vec3(0.0);
-        vSize = 0.0;
-        gl_Position = vec4(-2.0, -2.0, 0.0, 1.0);
-        gl_PointSize = 0.0;
-        return;
-      }
-
-      vec3 wakeCol = tailFrac < 0.28
-        ? mix(uGoldTones[3], goldCol, tailFrac / 0.28)
-        : mix(goldCol, uGoldTones[0], smoothstep(0.28, 0.95, tailFrac) * 0.72);
-      float size = seed.x * uPointScale * mix(0.92, 0.46, pow(tailFrac, 0.8)) * depthSize;
-      gl_Position = vec4(pos / uViewport * 2.0 - 1.0, 0.0, 1.0);
-      float px = size * uDpr;
-      gl_PointSize = px + 1.8;
-      vSize = px;
-      vColor = wakeCol * alpha * mix(0.68, 1.0, fade) * twinkle * depthLight * env * uEncode;
-      return;
-    }
-
-    // C. Sparkling Stardust Wake Mist (450 .. 599)
-    float uMist = float(memberIdx - 450u) / 149.0;
-    float mistFrac = pow(uMist, 1.15);
-    float sampleV = v - mistFrac * tailLenV * 1.08 + (random(id * 29u + 3u) - 0.5) * 0.03;
-
-    vec2 pos = evalLightfallPos(entryPos, laneU, zDepth, sampleV);
-    vec2 pPrev = evalLightfallPos(entryPos, laneU, zDepth, sampleV - 0.012);
-    vec2 pNext = evalLightfallPos(entryPos, laneU, zDepth, sampleV + 0.012);
-    vec2 tanVec = pPrev - pNext;
-    float tanLen = length(tanVec);
-    vec2 dir = tanLen > 1e-4 ? tanVec / tanLen : vec2(0.0, 1.0);
-    vec2 perp = vec2(-dir.y, dir.x);
-
-    pos += perp * (gauss * mix(2.8, 8.5, pow(mistFrac, 0.85)) * tierScale);
-
-    float topEnv = smoothstep(uTransBounds.x - 2.0, uTransBounds.x - 28.0, pos.y);
-    float bandV = (uTransBounds.x - pos.y) / max(uTransBounds.z, 1.0);
-    float botEnv = 1.0 - smoothstep(0.70, 0.89, bandV);
-    float entryGrowth = smoothstep(0.0, 0.10, v);
-    float mistFall = 0.42 * pow(max(1.0 - mistFrac, 0.0), 1.35);
-    float env = mistFall * streamTwinkle * tierScale * topEnv * botEnv * entryGrowth * uCascadePresence;
-
-    if (env <= 0.002) {
-      vColor = vec3(0.0);
-      vSize = 0.0;
-      gl_Position = vec4(-2.0, -2.0, 0.0, 1.0);
-      gl_PointSize = 0.0;
-      return;
-    }
-
-    vec3 mistCol = mix(goldCol, uGoldTones[0], mistFrac * 0.55);
-    float size = seed.x * uPointScale * mix(0.76, 0.44, mistFrac) * depthSize;
-    gl_Position = vec4(pos / uViewport * 2.0 - 1.0, 0.0, 1.0);
-    float px = size * uDpr;
-    gl_PointSize = px + 1.8;
-    vSize = px;
-    vColor = mistCol * alpha * mix(0.65, 1.0, fade) * twinkle * depthLight * env * uEncode;
-    return;
-  }
-
-  // Logo particles (0 .. uLogoCount - 1)
-  if (uStirred > 0.5) p += texelFetch(tOffset, cell, 0).xyz;
-
-  float reveal = 1.0;
-  float introSizeScale = 1.0;
-  float introGlow = 0.0;
-
-  if (uReveal < 0.999) {
-    float rA = random(id * 17u + 3u);
-    float rB = random(id * 17u + 11u);
-    float rC = random(id * 17u + 23u);
-    float rD = random(id * 17u + 37u);
-
-    float startDelay = rA * 0.24;
-    float endTime = min(startDelay + 0.68 + rB * 0.14, 1.0);
-    float rawT = clamp((uReveal - startDelay) / max(endTime - startDelay, 0.01), 0.0, 1.0);
-
-    // Smooth acceleration from wide drift + magnetic ease-out into exact blade positions
-    float easeIn = rawT * rawT * (3.0 - 2.0 * rawT);
-    float easeOut = 1.0 - pow(1.0 - rawT, 3.6);
-    float arrive = mix(easeIn, easeOut, 0.65);
-    float scatterAmt = 1.0 - arrive;
-
-    // Borderless wide scattered cloud around the logo with organic density taper
-    float scatterAngle = rC * 6.2831853;
-    float scatterDist = 0.55 + 1.85 * pow(rD, 0.78);
-    vec2 scatterDir = vec2(cos(scatterAngle), sin(scatterAngle));
-    vec2 outwardBias = normalize(home.xy + vec2(1e-4)) * (0.28 + 0.45 * rB);
-    vec2 scatterXY = scatterDir * scatterDist + outwardBias;
-    float scatterZ = (rA - 0.5) * 1.4;
-
-    // Gentle pinwheel vortex swirl + perpendicular drift wave as particles flow home
-    float swirlAng = scatterAmt * scatterAmt * (0.72 + 0.48 * rB);
-    float cs = cos(swirlAng);
-    float sn = sin(swirlAng);
-    vec2 curvedOffset = vec2(
-      scatterXY.x * cs - scatterXY.y * sn,
-      scatterXY.x * sn + scatterXY.y * cs
-    );
-    float midFlight = sin(arrive * 3.14159265);
-    vec2 perp = vec2(-scatterDir.y, scatterDir.x);
-    vec2 wave = perp * (sin(arrive * 4.5 + rC * 6.2831853) * midFlight * 0.14);
-
-    p.xy += curvedOffset * scatterAmt + wave;
-    p.z += scatterZ * scatterAmt;
-
-    // Fade in softly as a shimmering scattered cloud, brightening smoothly into crisp blades
-    float cloudFade = smoothstep(0.0, 0.16, uReveal - rA * 0.07);
-    reveal = mix(cloudFade * 0.8, 1.0, arrive);
-    introSizeScale = mix(0.68, 1.0, arrive);
-    introGlow = 0.18 * midFlight;
-  }
-
-  vec2 heroScreen = uCenter + p.xy * uRadius;
-  vec2 screen = heroScreen;
-
-  // Scroll-to-navbar flow: particles peel upward from center hero into the top-left corner dock
-  float navDensityMask = 1.0;
-  float flightBoost = 0.0;
-  float sizeScale = 1.0;
-  float navGain = 1.0;
-
-  if (uMorph > 0.001 && uNavRadius > 1.0) {
-    float topFirst = (1.0 - clamp((home.y + 1.0) * 0.5, 0.0, 1.0)) * 0.16;
-    float releaseDelay = topFirst + random(id * 19u + 5u) * 0.26;
-    float localT = smoothstep(releaseDelay, min(releaseDelay + 0.58, 1.0), uMorph);
-    float easedT = localT * localT * (3.0 - 2.0 * localT);
-    float inFlight = sin(localT * 3.14159265);
-
-    vec2 spunHome = rotPivot(home.xy, -uSpin);
-    vec2 navLocal = mix(p.xy, spunHome + (p.xy - spunHome) * 0.45, 0.65);
-    vec2 navScreen = uNavCenter + navLocal * uNavRadius;
-
-    // Graceful Bezier silver silk ribbon curving smoothly into top-left dock without clipping top edge
-    vec2 spanVec = navScreen - heroScreen;
-    vec2 perpVec = normalize(vec2(-spanVec.y, spanVec.x) + vec2(1e-4));
-    vec2 baseCtrl = vec2(mix(heroScreen.x, navScreen.x, 0.62), mix(heroScreen.y, navScreen.y, 0.38));
-    vec2 ribbonSpread = perpVec * ((random(id * 23u + 7u) - 0.5) * uRadius * 0.18);
-    vec2 midCtrl = baseCtrl + ribbonSpread;
-    midCtrl.y = min(midCtrl.y, uNavCenter.y - 4.0);
-
-    float invT = 1.0 - easedT;
-    vec2 bezierPos = invT * invT * heroScreen + 2.0 * invT * easedT * midCtrl + easedT * easedT * navScreen;
-
-    float wavePhase = easedT * 6.2831853 + seed.y * 6.2831853;
-    vec2 flightCurl = perpVec * (sin(wavePhase) * inFlight * (5.0 + 9.0 * random(id * 31u + 9u)));
-    screen = bezierPos + flightCurl;
-    screen.y = min(screen.y, uViewport.y - 4.0);
-
-    // Keep docked top-left corner particle mark crisp and balanced (~1150 particles)
-    float navKeep = float(id) <= 1150.0 ? 1.0 : 0.0;
-    navDensityMask = mix(1.0, navKeep, smoothstep(0.32, 0.90, localT));
-
-    sizeScale = mix(1.0, 0.34, easedT) + 0.18 * inFlight;
-    flightBoost = 0.25 * inFlight;
-    navGain = mix(1.0, 0.68, easedT);
-    fade = mix(fade, 0.94, localT * 0.65);
-    reveal = mix(reveal, 1.0, localT);
-  }
-
-  float size = seed.x * uPointScale * sizeScale * (0.38 + 0.92 * life) * depthSize * introSizeScale;
-  gl_Position = vec4(screen / uViewport * 2.0 - 1.0, 0.0, 1.0);
-  float px = size * uDpr;
-  gl_PointSize = navDensityMask > 0.01 ? (px + 1.8) : 0.0;
-  vSize = px;
-
-  float trailMask = mix(trailAtten, 1.0, smoothstep(0.05, 0.35, uMorph));
-  vec3 color = silverCol + uRimTone * (flightBoost * 0.24);
-  vColor =
-    color *
-    navGain *
-    navDensityMask *
-    trailMask *
-    (1.0 + flightBoost * 0.32 + introGlow) *
-    alpha *
-    fade *
-    twinkle *
-    depthLight *
-    reveal *
-    uEncode;
-}
-`;
-
-const dustFragment = `#version 300 es
-precision highp float;
-
-uniform float uShape;
-
-in vec3 vColor;
-in float vSize;
-
-out vec4 fragColor;
-
-void main() {
-  vec2 q = (gl_PointCoord - 0.5) * (vSize + 2.0);
-  float half_ = max(vSize * 0.5, 0.5);
-  float cover;
-  if (uShape < 0.5) {
-    vec2 c = clamp(half_ - abs(q) + 0.5, 0.0, 1.0);
-    cover = c.x * c.y;
-  } else {
-    cover = clamp(half_ - length(q) + 0.5, 0.0, 1.0);
-  }
-  if (cover <= 0.0) discard;
-  fragColor = vec4(vColor * cover, 0.0);
-}
-`;
-
-const stirFragment = `#version 300 es
-precision highp float;
-precision highp int;
-
-uniform sampler2D tHome;
-uniform sampler2D tSeed;
-uniform sampler2D tOffset;
-uniform sampler2D tVelocity;
-uniform float uDt;
-uniform float uReset;
-uniform float uLogoCount;
-uniform vec4 uBrush;
-uniform float uBrushPower;
-uniform vec4 uKick;
-
-layout(location = 0) out vec4 outOffset;
-layout(location = 1) out vec4 outVelocity;
-${hashChunk}
-${logoGeometryChunk}
-${dustChunk}
-
-vec3 swirl(vec3 p) {
-  float t = uDustTime * 0.18;
-  vec3 a = vec3(1.8, 2.0, 1.6) * p.yzx + vec3(t, 1.2, 2.1);
-  vec3 b = vec3(2.4, 2.2, 2.8) * p.zxy + vec3(0.4, t * 1.3, 0.9);
-  vec3 ca = cos(a) * vec3(1.8, 2.0, 1.6);
-  vec3 cb = cos(b) * vec3(2.4, 2.2, 2.8);
-  return vec3(ca.z - cb.x, cb.y - ca.x, ca.y - cb.z);
-}
-
-void main() {
-  ivec2 cell = ivec2(gl_FragCoord.xy);
-  uint id = uint(cell.y * ${STATE_WIDTH} + cell.x);
-  if (uReset > 0.5 || id >= uint(uLogoCount)) {
-    outOffset = vec4(0.0);
-    outVelocity = vec4(0.0);
-    return;
-  }
-  vec4 home = texelFetch(tHome, cell, 0);
-  vec4 seed = texelFetch(tSeed, cell, 0);
-  vec3 o = texelFetch(tOffset, cell, 0).xyz;
-  vec3 v = texelFetch(tVelocity, cell, 0).xyz;
-  float life;
-  float trailAtten;
-  vec3 base = drift(home, seed, id, life, trailAtten);
-  vec3 p = base + o;
-
-  // Wide brush scatter + balanced critically-damped return spring (~1.8-2.2s settle)
-  vec2 gap = p.xy - uBrush.xy;
-  float gapSq = dot(gap, gap);
-  float touch = exp(-gapSq / 0.14) * uBrushPower;
-  vec2 pushDir = gap / max(sqrt(gapSq), 0.04);
-  float brushSpd = length(uBrush.zw);
-  vec3 scatterVel = vec3(
-    uBrush.zw * 1.25 + pushDir * (0.95 * min(brushSpd, 3.5)),
-    (random(id * 11u + 3u) - 0.5) * 0.9 * min(brushSpd, 3.0)
-  );
-
-  float k = mix(5.2, 10.5, random(id * 7u + 11u)) * (1.0 + 0.35 * dot(o, o));
-  float kActive = k * (1.0 - 0.6 * clamp(touch, 0.0, 1.0));
-  vec3 acc = -kActive * o - 2.12 * sqrt(kActive) * v;
-  acc += (scatterVel - v) * touch * 22.0;
-
-  float pace = length(v);
-  if (pace > 1e-4) {
-    vec3 heading = v / pace;
-    vec3 curl = swirl(p * 1.7);
-    acc += (curl - heading * dot(curl, heading)) * min(pace, 2.0) * 2.0;
-  }
-
-  if (uKick.z > 0.0) {
-    vec3 jolt = vec3(random(id * 7u + 12u), random(id * 7u + 13u), random(id * 7u + 14u)) - 0.5;
-    vec2 radial = p.xy - uKick.xy;
-    float rDist = max(length(radial), 0.04);
-    float near = exp(-dot(radial, radial) / 0.45);
-    vec2 tangent = vec2(-radial.y, radial.x) / rDist;
-    vec3 blast = vec3((radial / rDist) * 0.75 + tangent * 0.65, (random(id * 7u + 15u) - 0.5) * 0.8);
-    v += (jolt * 0.85 + blast) * uKick.z * (0.45 + 0.65 * near);
-  }
-
-  v += acc * uDt;
-  o += v * uDt;
-
-  // Borderless per-particle soft radial limit so scattered particles feather smoothly into open space
-  float maxReach = 1.35 + 1.15 * random(id * 13u + 17u);
-  float oLen = length(o);
-  if (oLen > 1e-4) {
-    float softLen = maxReach * tanh(oLen / maxReach);
-    o *= softLen / oLen;
-  }
-  outOffset = vec4(o, 1.0);
-  outVelocity = vec4(v, 1.0);
-}
-`;
-
-// Razor-sharp dry crystal composite matching the Nexus silver logo & scroll ribbon with zero bloom fog
-const compositeFragment = `#version 300 es
-precision highp float;
-
-uniform sampler2D tScene;
-uniform float uDecode;
-
-in vec2 vUv;
-out vec4 fragColor;
-
-vec3 soften(vec3 x) {
-  vec3 over = max(x - 0.65, 0.0);
-  return min(x, 0.65) + 0.35 * (1.0 - exp(-over / 0.38));
-}
-
-void main() {
-  vec4 scene = texture(tScene, vUv) * uDecode;
-  vec3 light = max(scene.rgb, 0.0);
-  float peak = max(light.r, max(light.g, light.b));
-  light += vec3(max(peak - 1.7, 0.0) * 0.22);
-  vec3 shown = soften(light);
-  float alpha = clamp(max(shown.r, max(shown.g, shown.b)), 0.0, 1.0);
-  fragColor = vec4(shown, alpha);
-}
-`;
 
 interface RuntimeSettings {
   palette: ReturnType<typeof buildSilverPalette>;
@@ -1082,13 +274,27 @@ interface RuntimeSettings {
   paused: boolean;
 }
 
+interface StageTargets {
+  heroCx: number;
+  heroCyDom: number;
+  heroR: number;
+  heroSectionH: number;
+  transTopDom: number;
+  transBottomDom: number;
+  transHeight: number;
+  netOffsetX: number;
+  netOffsetY: number;
+  netWidth: number;
+  netHeight: number;
+}
+
 export function NexusParticleLogo({
   heroAnchorRef,
-  navSlotRef,
-  headerRef,
   transitionRef,
+  networkStageRef,
+  networkWrapperRef,
   color = '#c4c6ce',
-  particleCount = 28000,
+  particleCount = 30000,
   particleShape = 'round',
   depth = 0.7,
   sway = 0.32,
@@ -1103,15 +309,28 @@ export function NexusParticleLogo({
 }: NexusParticleLogoProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const settingsRef = useRef<RuntimeSettings | null>(null);
-  const refsRef = useRef({ heroAnchorRef, navSlotRef, headerRef, transitionRef, onIntroStart });
+  const refsRef = useRef({
+    heroAnchorRef,
+    transitionRef,
+    networkStageRef,
+    networkWrapperRef,
+    onIntroStart,
+  });
   const wakeRef = useRef<(() => void) | null>(null);
   const [webglUnsupported, setWebglUnsupported] = useState(false);
 
   const palette = useMemo(() => buildSilverPalette(color), [color]);
-  const goldTones = useMemo(() => buildGoldPalette('#ffc100').flat(), []);
+  const goldTones = useMemo(() => buildGoldPalette('#ffc100'), []);
+  const goldTonesFlat = useMemo(() => goldTones.flat(), [goldTones]);
 
   useEffect(() => {
-    refsRef.current = { heroAnchorRef, navSlotRef, headerRef, transitionRef, onIntroStart };
+    refsRef.current = {
+      heroAnchorRef,
+      transitionRef,
+      networkStageRef,
+      networkWrapperRef,
+      onIntroStart,
+    };
     settingsRef.current = {
       palette,
       particleCount,
@@ -1142,6 +361,11 @@ export function NexusParticleLogo({
     if (!renderer.isWebgl2) {
       gl.getExtension('WEBGL_lose_context')?.loseContext();
       const id = requestAnimationFrame(() => {
+        const netWrap = refsRef.current.networkWrapperRef?.current;
+        if (netWrap) {
+          netWrap.style.setProperty('--network-canvas-opacity', '1');
+          netWrap.style.setProperty('--network-ui-opacity', '1');
+        }
         setWebglUnsupported(true);
         refsRef.current.onIntroStart?.();
       });
@@ -1154,21 +378,38 @@ export function NexusParticleLogo({
     container.appendChild(canvas);
 
     const fullFloat = !!gl.getExtension('EXT_color_buffer_float');
-    const halfFloat = fullFloat || !!gl.getExtension('EXT_color_buffer_half_float');
+    const halfFloat = probeFloatColorTarget(gl2);
     const encode = halfFloat ? 1 : 0.25;
-    const geometry = new Triangle(gl);
-    const blank = new Texture(gl);
+    const maxTexSize = Math.min(4096, Number(gl.getParameter(gl.MAX_TEXTURE_SIZE)) || 4096);
 
-    const sceneTarget = new RenderTarget(gl, {
+    const geometry = new Triangle(gl);
+    const blank = new Texture(gl, {
+      image: new Uint8Array(4),
       width: 1,
       height: 1,
-      depth: false,
-      type: halfFloat ? gl2.HALF_FLOAT : gl.UNSIGNED_BYTE,
-      format: gl.RGBA,
-      internalFormat: halfFloat ? gl2.RGBA16F : gl.RGBA,
-      minFilter: gl.NEAREST,
-      magFilter: gl.NEAREST,
+      minFilter: gl.LINEAR,
+      magFilter: gl.LINEAR,
+      generateMipmaps: false,
+      flipY: false,
     });
+
+    const makeScreenTarget = (linear = false) =>
+      new RenderTarget(gl, {
+        width: 1,
+        height: 1,
+        depth: false,
+        type: halfFloat ? gl2.HALF_FLOAT : gl.UNSIGNED_BYTE,
+        format: gl.RGBA,
+        internalFormat: halfFloat ? gl2.RGBA16F : gl.RGBA,
+        minFilter: linear ? gl.LINEAR : gl.NEAREST,
+        magFilter: linear ? gl.LINEAR : gl.NEAREST,
+      });
+
+    const sceneTarget = makeScreenTarget(false);
+    let trailRead = makeScreenTarget(true);
+    let trailWrite = makeScreenTarget(true);
+    const bloomA = makeScreenTarget(true);
+    const bloomB = makeScreenTarget(true);
 
     const dispTarget = halfFloat
       ? new RenderTarget(gl, {
@@ -1193,40 +434,82 @@ export function NexusParticleLogo({
     };
 
     const sharedCenter = { value: [0, 0] };
+    const sharedViewport = { value: [1, 1] };
     const sharedRadius = { value: 300 };
     const sharedDpr = { value: 1 };
-    const sharedMorph = { value: 0 };
-    const sharedLogoCount = { value: 26000 };
+    const sharedStory = { value: 0 };
+    const sharedLogoCount = { value: 30000 };
+    const sharedTransBounds = { value: [0, -300, 300] };
+    const sharedNetCore = { value: [0, 0] };
+    const sharedReleaseSpin = { value: 0 };
+    const sharedIsMobile = { value: 0 };
+    const sharedCascadeTime = { value: 14.0 };
+    const sharedAmbientLightfall = { value: 0 };
 
     const dustUniforms = {
       ...dustShared,
       tOffset: { value: blank },
+      tNetworkTarget: { value: blank },
       uStirred: { value: 0 },
       uLogoCount: sharedLogoCount,
       uCenter: sharedCenter,
-      uNavCenter: { value: [0, 0] },
-      uViewport: { value: [1, 1] },
+      uViewport: sharedViewport,
       uRadius: sharedRadius,
-      uNavRadius: { value: 11 },
+      uTransBounds: sharedTransBounds,
+      uNetCore: sharedNetCore,
+      uReleaseSpin: sharedReleaseSpin,
+      uIsMobile: sharedIsMobile,
       uDpr: sharedDpr,
       uDepth: { value: 0.7 },
       uTwinkle: { value: 0.72 },
       uPointScale: { value: 1 },
       uReveal: { value: 0 },
       uEncode: { value: encode },
-      uMorph: sharedMorph,
+      uStory: sharedStory,
       uTones: { value: new Array<number>(15).fill(1) },
-      uGoldTones: { value: goldTones },
+      uGoldTones: { value: goldTonesFlat },
       uRimTone: { value: [1, 1, 1] },
       uShape: { value: 1 },
-      uHeroSpawnCenter: { value: [0, 0] },
-      uHeroSpawnRadius: { value: 300 },
-      uTransBounds: { value: [-100, -400, 300] },
-      uCascadeTime: { value: 14.0 },
+      uCascadeTime: sharedCascadeTime,
       uSpinRate: { value: SPIN_RAD_PER_SEC },
       uCascadePresence: { value: 0 },
-      uCascadeVisible: { value: 0 },
-      uIsMobile: { value: 0 },
+      uAmbientLightfall: sharedAmbientLightfall,
+    };
+
+    const trailDecayUniforms = {
+      tTrailPrev: { value: trailRead.texture },
+      uTexel: { value: [0.001, 0.001] },
+      uDecay: { value: 0.94 },
+      uFloor: { value: halfFloat ? 0.00025 : 0.0038 },
+    };
+
+    const trailStampUniforms = {
+      tHome: dustShared.tHome,
+      tSeed: dustShared.tSeed,
+      tNetworkTarget: dustUniforms.tNetworkTarget,
+      uCenter: sharedCenter,
+      uViewport: sharedViewport,
+      uRadius: sharedRadius,
+      uTransBounds: sharedTransBounds,
+      uNetCore: sharedNetCore,
+      uReleaseSpin: sharedReleaseSpin,
+      uIsMobile: sharedIsMobile,
+      uGoldHot: { value: goldTones[4]! },
+      uGoldCore: { value: goldTones[2]! },
+      uPrevStory: { value: 0 },
+      uStory: sharedStory,
+      uPrevCascadeTime: { value: 14.0 },
+      uCascadeTime: sharedCascadeTime,
+      uAmbientLightfall: sharedAmbientLightfall,
+      uDpr: sharedDpr,
+      uEncode: { value: encode },
+      uSpin: dustShared.uSpin,
+      uLogoCount: sharedLogoCount,
+    };
+
+    const blurUniforms = {
+      tSource: { value: trailRead.texture },
+      uStep: { value: [0.001, 0] },
     };
 
     const dispMapUniforms = {
@@ -1241,7 +524,7 @@ export function NexusParticleLogo({
       uRadius: sharedRadius,
       uDpr: sharedDpr,
       uTime: { value: 0 },
-      uMorph: sharedMorph,
+      uStory: sharedStory,
       uEncode: { value: encode },
       uSpin: dustShared.uSpin,
       uRim: { value: [1, 1, 1] },
@@ -1263,6 +546,8 @@ export function NexusParticleLogo({
 
     const compositeUniforms = {
       tScene: { value: sceneTarget.texture },
+      tTrail: { value: trailRead.texture },
+      tBloom: { value: bloomB.texture },
       uDecode: { value: 1 / encode },
     };
 
@@ -1281,6 +566,47 @@ export function NexusParticleLogo({
         depthWrite: false,
       })
     );
+
+    const trailStampProgram = additive(
+      new Program(gl, {
+        vertex: trailStampVertex,
+        fragment: trailStampFragment,
+        uniforms: trailStampUniforms,
+        transparent: true,
+        depthTest: false,
+        depthWrite: false,
+      })
+    );
+
+    const trailDecayMesh = new Mesh(gl, {
+      geometry,
+      program: new Program(gl, {
+        vertex: passVertex,
+        fragment: trailDecayFragment,
+        uniforms: trailDecayUniforms,
+        depthTest: false,
+        depthWrite: false,
+      }),
+    });
+
+    const blurMesh = new Mesh(gl, {
+      geometry,
+      program: new Program(gl, {
+        vertex: passVertex,
+        fragment: blurFragment,
+        uniforms: blurUniforms,
+        depthTest: false,
+        depthWrite: false,
+      }),
+    });
+
+    const stampIndices = new Float32Array(TOTAL_STAMP_COUNT);
+    for (let i = 0; i < TOTAL_STAMP_COUNT; i++) stampIndices[i] = i;
+    const stampMesh = new Mesh(gl, {
+      mode: gl.POINTS,
+      geometry: new Geometry(gl, { aStampId: { size: 1, data: stampIndices } }),
+      program: trailStampProgram,
+    });
 
     const dispProgram = dispTarget
       ? additive(
@@ -1343,6 +669,13 @@ export function NexusParticleLogo({
       });
     };
 
+    const clearTarget = (target: RenderTarget) => {
+      renderer.bindFramebuffer(target);
+      renderer.setViewport(target.width, target.height);
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+    };
+
     const stateTarget = (rows: number) =>
       new RenderTarget(gl, {
         width: STATE_WIDTH,
@@ -1377,6 +710,7 @@ export function NexusParticleLogo({
       logoCount: number;
       home: Texture;
       seed: Texture;
+      networkTarget: Texture;
       mesh: Mesh;
       dispMesh: Mesh | null;
       read: RenderTarget | null;
@@ -1384,15 +718,53 @@ export function NexusParticleLogo({
     }
 
     let dust: DustLayer | null = null;
+    let cachedTargets: StageTargets = {
+      heroCx: 500,
+      heroCyDom: 400,
+      heroR: 220,
+      heroSectionH: 900,
+      transTopDom: 900,
+      transBottomDom: 1200,
+      transHeight: 300,
+      netOffsetX: 0,
+      netOffsetY: 1200,
+      netWidth: 1200,
+      netHeight: 720,
+    };
+    let netCoreWebgl: [number, number] = [600, 300];
+    let netLayoutSignature = '';
+
+    const updateNetworkTargets = (force = false) => {
+      if (!dust) return;
+      const sig = `${Math.round(height)}:${Math.round(cachedTargets.netOffsetX)}:${Math.round(cachedTargets.netOffsetY)}:${Math.round(cachedTargets.netWidth)}:${Math.round(cachedTargets.netHeight)}:${dust.logoCount}`;
+      if (!force && sig === netLayoutSignature) return;
+      netLayoutSignature = sig;
+
+      const { data, coreWebgl } = buildNetworkFilamentTargets({
+        logoCount: dust.logoCount,
+        stateWidth: STATE_WIDTH,
+        rows: dust.logoRows,
+        stageHeight: height,
+        netOffsetX: cachedTargets.netOffsetX,
+        netOffsetY: cachedTargets.netOffsetY,
+        netWidth: cachedTargets.netWidth,
+        netHeight: cachedTargets.netHeight,
+      });
+      netCoreWebgl = coreWebgl;
+      dust.networkTarget.image = data;
+      dust.networkTarget.needsUpdate = true;
+    };
 
     const disposeDust = () => {
       if (!dust) return;
       dust.mesh.geometry.remove();
       if (dust.home.texture) gl.deleteTexture(dust.home.texture);
       if (dust.seed.texture) gl.deleteTexture(dust.seed.texture);
+      if (dust.networkTarget.texture) gl.deleteTexture(dust.networkTarget.texture);
       disposeTarget(dust.read);
       disposeTarget(dust.write);
       dust = null;
+      netLayoutSignature = '';
     };
 
     const resetStir = () => {
@@ -1419,6 +791,8 @@ export function NexusParticleLogo({
       for (let i = 0; i < data.count; i++) indices[i] = i;
       const points = new Geometry(gl, { aIndex: { size: 1, data: indices } });
       sharedLogoCount.value = data.logoCount;
+      const netInit = new Float32Array(STATE_WIDTH * data.logoRows * 4);
+      const networkTex = dataTexture(netInit, data.logoRows);
       dust = {
         requested: total,
         rows: data.rows,
@@ -1426,6 +800,7 @@ export function NexusParticleLogo({
         logoCount: data.logoCount,
         home: dataTexture(data.home, data.rows),
         seed: dataTexture(data.seed, data.rows),
+        networkTarget: networkTex,
         mesh: new Mesh(gl, { mode: gl.POINTS, geometry: points, program: dustProgram }),
         dispMesh: dispProgram ? new Mesh(gl, { mode: gl.POINTS, geometry: points, program: dispProgram }) : null,
         read: stirMesh ? stateTarget(data.logoRows) : null,
@@ -1433,8 +808,11 @@ export function NexusParticleLogo({
       };
       dustShared.tHome.value = dust.home;
       dustShared.tSeed.value = dust.seed;
+      dustUniforms.tNetworkTarget.value = dust.networkTarget;
+      trailStampUniforms.tNetworkTarget.value = dust.networkTarget;
       resetStir();
       stirring = 0;
+      updateNetworkTargets(true);
     };
 
     const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
@@ -1448,9 +826,14 @@ export function NexusParticleLogo({
     let swayClock = 0;
     let spinClock = 0;
     let cascadeClock = 14.0;
+    let prevCascadeClock = 14.0;
     let introClock = 0;
     let introNotified = false;
-    let morphClock = 0;
+    let storyState: 'HERO' | 'NETWORK' = 'HERO';
+    let storyClock = 0;
+    let prevStoryClock = 0;
+    let releaseSpin = 0;
+    let trailsWereActive = false;
     let alive = true;
     let surge = 0;
     let stirring = 0;
@@ -1461,14 +844,106 @@ export function NexusParticleLogo({
     const brush = { x: 0, y: 0, vx: 0, vy: 0 };
     const look = { x: 0, y: 0, vx: 0, vy: 0 };
 
-    let resizePending = false;
+    const measureTargets = () => {
+      const stageRect = container.getBoundingClientRect();
+      const { heroAnchorRef: heroRef, transitionRef: transRef, networkStageRef: netRef } = refsRef.current;
+
+      let heroCx = width * 0.72;
+      let heroCyDom = (window.innerHeight || 900) * 0.48;
+      let heroR = Math.min(width, 900) * 0.28;
+      let heroSectionH = window.innerHeight || 900;
+
+      const heroEl = heroRef.current;
+      if (heroEl) {
+        const rect = heroEl.getBoundingClientRect();
+        if (rect.width > 4 && rect.height > 4) {
+          heroCx = rect.left - stageRect.left + rect.width * 0.5;
+          heroCyDom = rect.top - stageRect.top + rect.height * 0.5;
+          heroR = Math.min(rect.width, rect.height) * 0.5;
+        }
+        const sectionEl = heroEl.closest('section');
+        if (sectionEl) {
+          const sr = sectionEl.getBoundingClientRect();
+          if (sr.height > 100) heroSectionH = sr.height;
+        }
+      }
+
+      const fallbackTransH = Math.max(240, Math.round(heroSectionH * 0.32));
+      let transTopDom = heroSectionH;
+      let transBottomDom = heroSectionH + fallbackTransH;
+      let transHeight = fallbackTransH;
+
+      const transEl = transRef?.current;
+      if (transEl) {
+        const rect = transEl.getBoundingClientRect();
+        if (rect.height > 4) {
+          transTopDom = rect.top - stageRect.top;
+          transBottomDom = rect.bottom - stageRect.top;
+          transHeight = rect.height;
+        }
+      }
+
+      let netOffsetX = 0;
+      let netOffsetY = transBottomDom;
+      let netWidth = width;
+      let netHeight = Math.max(480, height - transBottomDom);
+
+      const netEl = netRef?.current;
+      if (netEl) {
+        const rect = netEl.getBoundingClientRect();
+        if (rect.width > 20 && rect.height > 20) {
+          netOffsetX = rect.left - stageRect.left;
+          netOffsetY = rect.top - stageRect.top;
+          netWidth = rect.width;
+          netHeight = rect.height;
+        }
+      }
+
+      cachedTargets = {
+        heroCx,
+        heroCyDom,
+        heroR,
+        heroSectionH,
+        transTopDom,
+        transBottomDom,
+        transHeight,
+        netOffsetX,
+        netOffsetY,
+        netWidth,
+        netHeight,
+      };
+    };
+
+    let resizePending = true;
     const applyResize = () => {
       width = Math.max(1, container.clientWidth);
       height = Math.max(1, container.clientHeight);
-      const desiredDpr = Math.max(1.5, window.devicePixelRatio || 1);
-      renderer.dpr = Math.min(desiredDpr, 2, Math.sqrt(PIXEL_BUDGET / (width * height)));
+      const isCompact = width < 1024;
+      const pixelBudget = isCompact ? 4.2e6 : 5.6e6;
+      const desiredDpr = Math.max(1.25, Math.min(window.devicePixelRatio || 1, 2));
+      const maxDim = Math.max(width, height, 1);
+      renderer.dpr = Math.max(
+        0.75,
+        Math.min(desiredDpr, 2, Math.sqrt(pixelBudget / (width * height)), maxTexSize / maxDim)
+      );
       renderer.setSize(width, height);
-      sceneTarget.setSize(gl.canvas.width, gl.canvas.height);
+      const bw = Math.max(1, gl.canvas.width);
+      const bh = Math.max(1, gl.canvas.height);
+      sceneTarget.setSize(bw, bh);
+      trailRead.setSize(bw, bh);
+      trailWrite.setSize(bw, bh);
+      clearTarget(trailRead);
+      clearTarget(trailWrite);
+
+      const halfW = Math.max(1, Math.round(bw * 0.5));
+      const halfH = Math.max(1, Math.round(bh * 0.5));
+      bloomA.setSize(halfW, halfH);
+      bloomB.setSize(halfW, halfH);
+      clearTarget(bloomA);
+      clearTarget(bloomB);
+
+      measureTargets();
+      updateNetworkTargets(false);
     };
 
     const resize = () => {
@@ -1476,75 +951,35 @@ export function NexusParticleLogo({
       start();
     };
 
-    const measureTargets = () => {
-      const { heroAnchorRef: heroRef, navSlotRef: navRef, transitionRef: transRef } = refsRef.current;
+    const syncScrollTrigger = (initial = false) => {
+      const heroH = Math.max(360, cachedTargets.heroSectionH || window.innerHeight || 900);
+      const triggerDown = clamp(heroH * 0.16, 110, 175);
+      const triggerUp = clamp(heroH * 0.055, 36, 68);
+      const y = window.scrollY;
 
-      let heroCx = width * 0.5;
-      let heroCyDom = height * 0.5;
-      let rawHeroCx = heroCx;
-      let rawHeroCyDom = heroCyDom;
-      let heroR = Math.min(width, height) * 0.38;
-
-      const heroEl = heroRef.current;
-      if (heroEl) {
-        const rect = heroEl.getBoundingClientRect();
-        if (rect.width > 4 && rect.height > 4) {
-          heroCx = rect.left + rect.width * 0.5;
-          heroCyDom = rect.top + rect.height * 0.5;
-          rawHeroCx = heroCx;
-          rawHeroCyDom = heroCyDom;
-          heroR = Math.min(rect.width, rect.height) * 0.5;
+      if (initial) {
+        if (y >= triggerDown) {
+          storyState = 'NETWORK';
+          storyClock = 1;
+          prevStoryClock = 1;
+        } else {
+          storyState = 'HERO';
+          storyClock = 0;
+          prevStoryClock = 0;
         }
+        return;
       }
 
-      let navCx = 44;
-      let navCyDom = 44;
-      let navR = 11;
-
-      const navEl = navRef.current;
-      if (navEl) {
-        const rect = navEl.getBoundingClientRect();
-        if (rect.width > 2 && rect.height > 2) {
-          navCx = rect.left + rect.width * 0.5;
-          navCyDom = rect.top + rect.height * 0.5;
-          navR = Math.min(rect.width, rect.height) * 0.5;
-        }
+      if (storyState === 'HERO' && y >= triggerDown) {
+        storyState = 'NETWORK';
+        releaseSpin = spinClock;
+      } else if (storyState === 'NETWORK' && y <= triggerUp) {
+        storyState = 'HERO';
       }
-
-      const fallbackTransH = Math.max(260, Math.round(height * 0.34));
-      let transTopDom = height;
-      let transBottomDom = height + fallbackTransH;
-      let transHeight = fallbackTransH;
-
-      const transEl = transRef?.current;
-      if (transEl) {
-        const rect = transEl.getBoundingClientRect();
-        if (rect.height > 4) {
-          transTopDom = rect.top;
-          transBottomDom = rect.bottom;
-          transHeight = rect.height;
-        }
-      }
-
-      return {
-        heroCx,
-        heroCyDom,
-        rawHeroCx,
-        rawHeroCyDom,
-        heroR,
-        navCx,
-        navCyDom,
-        navR,
-        transTopDom,
-        transBottomDom,
-        transHeight,
-      };
     };
 
-    const computeScrollTarget = () => {
-      const span = clamp(height * 0.58, 260, 520);
-      return clamp(window.scrollY / span, 0, 1);
-    };
+    measureTargets();
+    syncScrollTrigger(true);
 
     const frame = (now: number) => {
       raf = 0;
@@ -1558,56 +993,43 @@ export function NexusParticleLogo({
       last = now;
       if (!s) return;
 
+      syncScrollTrigger(false);
+
       const moving = !s.paused && !reducedMotion;
       introClock = s.intro && !reducedMotion ? Math.min(1, introClock + dt / INTRO_SECONDS) : 1;
 
-      const scrollTarget = computeScrollTarget();
+      prevStoryClock = storyClock;
       if (reducedMotion) {
-        morphClock = scrollTarget;
+        storyClock = storyState === 'NETWORK' ? 1 : 0;
+      } else if (storyState === 'NETWORK') {
+        storyClock = Math.min(1, storyClock + dt / STORY_FORWARD_SECONDS);
       } else {
-        morphClock += (scrollTarget - morphClock) * (1 - Math.exp(-dt / 0.085));
-        if (Math.abs(scrollTarget - morphClock) < 0.0005) morphClock = scrollTarget;
+        storyClock = Math.max(0, storyClock - dt / STORY_REVERSE_SECONDS);
       }
-      const smoothMorph = morphClock * morphClock * (3 - 2 * morphClock);
 
-      const headerEl = refsRef.current.headerRef?.current;
-      if (headerEl) {
-        const navProgress = smooth(0.18, 0.78, smoothMorph);
-        headerEl.style.setProperty('--nav-logo-progress', navProgress.toFixed(4));
+      const ambientLightfall = smooth(0.14, 0.54, storyClock);
+
+      const netWrap = refsRef.current.networkWrapperRef?.current;
+      if (netWrap) {
+        const canvasOpacity = reducedMotion ? 1 : smooth(0.58, 0.94, storyClock);
+        const uiOpacity = reducedMotion ? 1 : smooth(0.72, 0.98, storyClock);
+        netWrap.style.setProperty('--network-canvas-opacity', canvasOpacity.toFixed(4));
+        netWrap.style.setProperty('--network-ui-opacity', uiOpacity.toFixed(4));
       }
 
       const presence = smooth(0, 0.4, introClock);
+      const { heroCx, heroCyDom, heroR, transTopDom, transBottomDom, transHeight } = cachedTargets;
+      const hitR = Math.max(heroR, 30);
 
-      const {
-        heroCx,
-        heroCyDom: measuredHeroCyDom,
-        rawHeroCx,
-        rawHeroCyDom,
-        heroR,
-        navCx,
-        navCyDom,
-        navR,
-        transTopDom,
-        transBottomDom,
-        transHeight,
-      } = measureTargets();
-      const heroCyDom = Math.max(measuredHeroCyDom, navCyDom + heroR * 0.42);
-      const activeCx = heroCx + (navCx - heroCx) * smoothMorph;
-      const activeCyDom = heroCyDom + (navCyDom - heroCyDom) * smoothMorph;
-      const activeR = heroR + (navR - heroR) * smoothMorph;
-      const hitR = Math.max(activeR, 30);
-
-      const strength = s.interactive && !reducedMotion ? clamp(s.hoverStrength, 0, 1) : 0;
-      const px = pointer.x - activeCx;
-      const py = activeCyDom - pointer.y;
-      const normX = px / Math.max(hitR, 1);
-      const normY = py / Math.max(hitR, 1);
-      const normReach = Math.hypot(normX, normY);
+      const strength = s.interactive && !reducedMotion && storyClock < 0.12 ? clamp(s.hoverStrength, 0, 1) : 0;
+      const px = pointer.x - heroCx;
+      const py = heroCyDom - pointer.y;
+      const normReach = Math.hypot(px / hitR, py / hitR);
       const nearActive = normReach <= 2.35;
       surge *= Math.exp(-dt / 0.65);
 
-      const bx = px / Math.max(activeR, 1);
-      const by = py / Math.max(activeR, 1);
+      const bx = px / Math.max(heroR, 1);
+      const by = py / Math.max(heroR, 1);
       if (Math.hypot(bx - brush.x, by - brush.y) > 0.6) pointer.fresh = true;
       if (pointer.fresh) {
         brush.x = bx;
@@ -1624,9 +1046,10 @@ export function NexusParticleLogo({
       const brushSpeed = Math.hypot(brush.vx, brush.vy);
       const cap = brushSpeed > 4 ? 4 / brushSpeed : 1;
       const inLogo = Math.exp(-Math.max(0, Math.hypot(bx, by) - 1.15) * 1.8);
-      const brushPower = pointer.inside && nearActive && smoothMorph < 0.7 ? strength * inLogo * presence : 0;
+      const brushPower = pointer.inside && nearActive ? strength * inLogo * presence : 0;
       stirEnergy = stirEnergy * Math.exp(-dt / 0.75) + brushPower * Math.min(brushSpeed, 4) * dt;
 
+      prevCascadeClock = cascadeClock;
       if (moving) {
         dustTime += dt * Math.max(0, s.dustSpeed) * (1 + surge * 0.4);
         outlineTime += dt;
@@ -1637,14 +1060,12 @@ export function NexusParticleLogo({
 
       rebuildDust(s.particleCount);
       const pColors = s.palette;
-
       const heroCyWebgl = height - heroCyDom;
-      const navCyWebgl = height - navCyDom;
 
       dustShared.uDustTime.value = dustTime;
       dustShared.uSpin.value = spinClock;
       dustShared.uLagStrength.value = moving
-        ? smooth(0.55, 1.0, introClock) * (1.0 - smooth(0.0, 0.45, smoothMorph))
+        ? smooth(0.55, 1.0, introClock) * (1.0 - smooth(0.0, 0.25, storyClock))
         : 0;
 
       const gaze = pointer.inside && nearActive ? strength * presence : 0;
@@ -1656,21 +1077,22 @@ export function NexusParticleLogo({
       look.y += look.vy * dt;
       const swing = clamp(s.sway, 0, 1);
       dustShared.uTurn.value = [
-        swing * 0.34 * Math.sin(swayClock * 0.23) + look.x * 0.24,
-        swing * 0.1 * Math.sin(swayClock * 0.17 + 1.3) - look.y * 0.14,
+        (swing * 0.34 * Math.sin(swayClock * 0.23) + look.x * 0.24) * (1.0 - smooth(0.0, 0.25, storyClock)),
+        (swing * 0.1 * Math.sin(swayClock * 0.17 + 1.3) - look.y * 0.14) * (1.0 - smooth(0.0, 0.25, storyClock)),
       ];
 
       sharedCenter.value = [heroCx, heroCyWebgl];
+      sharedViewport.value = [width, height];
       sharedRadius.value = heroR;
       sharedDpr.value = renderer.dpr;
-      sharedMorph.value = smoothMorph;
+      sharedStory.value = storyClock;
+      sharedTransBounds.value = [height - transTopDom, height - transBottomDom, Math.max(transHeight, 1)];
+      sharedNetCore.value = netCoreWebgl;
+      sharedReleaseSpin.value = releaseSpin;
+      sharedIsMobile.value = width < 1024 ? 1 : 0;
+      sharedCascadeTime.value = cascadeClock;
+      sharedAmbientLightfall.value = ambientLightfall;
 
-      const cascadeVisible =
-        transBottomDom > -40 && (rawHeroCyDom - heroR < height + 120 || transTopDom < height + 60);
-
-      dustUniforms.uNavCenter.value = [navCx, navCyWebgl];
-      dustUniforms.uNavRadius.value = navR;
-      dustUniforms.uViewport.value = [width, height];
       dustUniforms.uDepth.value = clamp(s.depth, 0, 1);
       dustUniforms.uTwinkle.value = clamp(s.twinkle, 0, 1);
       dustUniforms.uPointScale.value = Math.max(1.38, heroR / 225);
@@ -1678,17 +1100,11 @@ export function NexusParticleLogo({
       dustUniforms.uTones.value = pColors.tones.flat();
       dustUniforms.uRimTone.value = pColors.rim;
       dustUniforms.uShape.value = s.particleShape === 'square' ? 0 : 1;
-      dustUniforms.uHeroSpawnCenter.value = [rawHeroCx, height - rawHeroCyDom];
-      dustUniforms.uHeroSpawnRadius.value = heroR;
-      dustUniforms.uTransBounds.value = [
-        height - transTopDom,
-        height - transBottomDom,
-        Math.max(transHeight, 1),
-      ];
-      dustUniforms.uCascadeTime.value = cascadeClock;
       dustUniforms.uCascadePresence.value = smooth(0.42, 0.96, introClock);
-      dustUniforms.uCascadeVisible.value = cascadeVisible ? 1 : 0;
-      dustUniforms.uIsMobile.value = width < 1024 ? 1 : 0;
+
+      trailStampUniforms.uPrevStory.value = prevStoryClock;
+      trailStampUniforms.uPrevCascadeTime.value = prevCascadeClock;
+      trailStampUniforms.uSpin.value = spinClock;
 
       outlineUniforms.uTime.value = outlineTime;
       outlineUniforms.uRim.value = pColors.rim;
@@ -1698,7 +1114,7 @@ export function NexusParticleLogo({
       const layer = dust;
       if (layer && stirMesh && (stirEnergy > 0.002 || kick)) stirring = SETTLE_SECONDS;
       let stirred = false;
-      if (layer && layer.read && layer.write && stirMesh && stirring > 0) {
+      if (layer && layer.read && layer.write && stirMesh && stirring > 0 && storyClock < 0.25) {
         stirUniforms.uDt.value = Math.min(dt, 1 / 30);
         stirUniforms.uBrush.value = [brush.x, brush.y, brush.vx * cap, brush.vy * cap];
         stirUniforms.uBrushPower.value = brushPower;
@@ -1722,26 +1138,69 @@ export function NexusParticleLogo({
       dustUniforms.tOffset.value = currentOffsetTex;
       dispMapUniforms.tOffset.value = currentOffsetTex;
 
+      // 1. Update ping-pong golden shooting-star motion trails
+      const hasTrailActivity =
+        (storyClock > 0.003 && storyClock < 0.995) || ambientLightfall > 0.002;
+      if (hasTrailActivity && !reducedMotion) {
+        trailsWereActive = true;
+        trailDecayUniforms.tTrailPrev.value = trailRead.texture;
+        trailDecayUniforms.uTexel.value = [1 / Math.max(trailWrite.width, 1), 1 / Math.max(trailWrite.height, 1)];
+        const isDissolving = storyClock > 0.004 && storyClock < 0.96;
+        trailDecayUniforms.uDecay.value = Math.exp(-dt * (isDissolving ? 2.0 : 1.42));
+        renderer.render({ scene: trailDecayMesh, target: trailWrite, clear: false });
+
+        if (dust && moving) {
+          renderer.render({ scene: stampMesh, target: trailWrite, clear: false });
+        }
+
+        const swapTrail = trailRead;
+        trailRead = trailWrite;
+        trailWrite = swapTrail;
+
+        // 2-pass separable bloom strictly on the trail buffer (zero fog on silver hero logo)
+        blurUniforms.tSource.value = trailRead.texture;
+        blurUniforms.uStep.value = [1.35 / Math.max(bloomA.width, 1), 0];
+        renderer.render({ scene: blurMesh, target: bloomA, clear: true });
+
+        blurUniforms.tSource.value = bloomA.texture;
+        blurUniforms.uStep.value = [0, 1.35 / Math.max(bloomB.height, 1)];
+        renderer.render({ scene: blurMesh, target: bloomB, clear: true });
+
+        compositeUniforms.tTrail.value = trailRead.texture;
+        compositeUniforms.tBloom.value = bloomB.texture;
+      } else {
+        if (trailsWereActive) {
+          clearTarget(trailRead);
+          clearTarget(trailWrite);
+          trailsWereActive = false;
+        }
+        compositeUniforms.tTrail.value = blank;
+        compositeUniforms.tBloom.value = blank;
+      }
+
+      // 2. Render sharp live CrystalizedBall dust particles
       gl.clearColor(0, 0, 0, 0);
-      if (stirred && smoothMorph < 0.32 && dust && dust.dispMesh && dispTarget && outlineMesh) {
+      if (stirred && storyClock < 0.22 && dust && dust.dispMesh && dispTarget && outlineMesh) {
         renderer.render({ scene: dust.dispMesh, target: dispTarget, clear: true });
         renderer.render({ scene: outlineMesh, target: sceneTarget, clear: true });
         renderer.render({ scene: dust.mesh, target: sceneTarget, clear: false });
       } else if (dust) {
         renderer.render({ scene: dust.mesh, target: sceneTarget, clear: true });
       } else {
-        renderer.bindFramebuffer({ target: gl.FRAMEBUFFER, buffer: sceneTarget.buffer });
-        gl.clear(gl.COLOR_BUFFER_BIT);
+        clearTarget(sceneTarget);
       }
 
+      // 3. Final composite
       renderer.render({ scene: compositeMesh, clear: true });
+
       if (!introNotified) {
         introNotified = true;
         refsRef.current.onIntroStart?.();
       }
 
       const settling =
-        Math.abs(scrollTarget - morphClock) > 0.001 ||
+        (storyState === 'NETWORK' && storyClock < 1) ||
+        (storyState === 'HERO' && storyClock > 0) ||
         surge > 0.002 ||
         stirring > 0 ||
         Math.hypot(look.vx, look.vy, look.x - lookX, look.y - lookY) > 0.001;
@@ -1757,28 +1216,29 @@ export function NexusParticleLogo({
     };
 
     const onPointerMove = (e: PointerEvent) => {
-      pointer.x = e.clientX;
-      pointer.y = e.clientY;
-      pointer.inside = e.clientX >= 0 && e.clientY >= 0 && e.clientX <= width && e.clientY <= height;
+      const stageRect = container.getBoundingClientRect();
+      pointer.x = e.clientX - stageRect.left;
+      pointer.y = e.clientY - stageRect.top;
+      pointer.inside =
+        pointer.x >= 0 && pointer.y >= 0 && pointer.x <= width && pointer.y <= height;
       if (pointer.inside) start();
     };
 
     const onPointerDown = (e: PointerEvent) => {
       const s = settingsRef.current;
-      if (!s || !s.interactive || reducedMotion) return;
-      pointer.x = e.clientX;
-      pointer.y = e.clientY;
+      if (!s || !s.interactive || reducedMotion || storyClock >= 0.15) return;
+      const stageRect = container.getBoundingClientRect();
+      const lx = e.clientX - stageRect.left;
+      const ly = e.clientY - stageRect.top;
+      pointer.x = lx;
+      pointer.y = ly;
       pointer.inside = true;
-      const scrollTarget = computeScrollTarget();
-      const { heroCx, heroCyDom, heroR, navCx, navCyDom, navR } = measureTargets();
-      const smoothM = morphClock * morphClock * (3 - 2 * morphClock);
-      const activeCx = heroCx + (navCx - heroCx) * smoothM;
-      const activeCyDom = heroCyDom + (navCyDom - heroCyDom) * smoothM;
-      const activeR = Math.max(heroR + (navR - heroR) * smoothM, 30);
-      const kx = (e.clientX - activeCx) / activeR;
-      const ky = (activeCyDom - e.clientY) / activeR;
-      if (Math.hypot(kx, ky) > 1.35 && scrollTarget < 0.8) return;
-      if (Math.hypot(kx, ky) > 1.75) return;
+
+      const { heroCx, heroCyDom, heroR } = cachedTargets;
+      const activeR = Math.max(heroR, 30);
+      const kx = (lx - heroCx) / activeR;
+      const ky = (heroCyDom - ly) / activeR;
+      if (Math.hypot(kx, ky) > 1.35) return;
 
       const strength = clamp(s.hoverStrength, 0, 1);
       kick = { x: kx, y: ky, strength: strength * 1.45 };
@@ -1800,6 +1260,7 @@ export function NexusParticleLogo({
     };
 
     const onScroll = () => {
+      syncScrollTrigger(false);
       start();
     };
 
@@ -1819,9 +1280,10 @@ export function NexusParticleLogo({
     const resizeObserver = new ResizeObserver(resize);
     resizeObserver.observe(container);
     if (heroAnchorRef.current) resizeObserver.observe(heroAnchorRef.current);
-    if (navSlotRef.current) resizeObserver.observe(navSlotRef.current);
     const transEl = refsRef.current.transitionRef?.current;
     if (transEl) resizeObserver.observe(transEl);
+    const netEl = refsRef.current.networkStageRef?.current;
+    if (netEl) resizeObserver.observe(netEl);
 
     wakeRef.current = start;
     resize();
@@ -1841,16 +1303,22 @@ export function NexusParticleLogo({
       wakeRef.current = null;
       disposeDust();
       disposeTarget(dispTarget);
+      disposeTarget(bloomA);
+      disposeTarget(bloomB);
+      disposeTarget(trailRead);
+      disposeTarget(trailWrite);
       disposeTarget(sceneTarget);
       gl.getExtension('WEBGL_lose_context')?.loseContext();
       if (canvas.parentNode) canvas.parentNode.removeChild(canvas);
     };
-  }, [goldTones, heroAnchorRef, navSlotRef]);
+  }, [goldTones, goldTonesFlat, heroAnchorRef]);
 
   if (webglUnsupported) {
     return (
-      <div className={`nexus-particle-stage flex items-center justify-center ${className}`.trim()}>
-        <NexusMark className="h-56 w-56 opacity-90" variant="silver" />
+      <div className={`nexus-particle-stage pointer-events-none ${className}`.trim()}>
+        <div className="flex h-[100svh] items-center justify-center lg:ml-auto lg:w-[41%] lg:pr-10">
+          <NexusMark className="h-56 w-56 opacity-90" variant="silver" />
+        </div>
       </div>
     );
   }

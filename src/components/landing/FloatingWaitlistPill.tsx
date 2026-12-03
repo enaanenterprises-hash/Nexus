@@ -13,9 +13,12 @@ export function FloatingWaitlistPill() {
 
   useEffect(() => {
     const heroEl = document.getElementById("hero-top");
+    const workspaceEl = document.getElementById("workspace");
     const waitlistEl = document.getElementById("waitlist");
     const footerEl = document.getElementById("gallery-footer");
-    const targets = [heroEl, waitlistEl, footerEl].filter((el): el is HTMLElement => Boolean(el));
+    const targets = [heroEl, workspaceEl, waitlistEl, footerEl].filter(
+      (el): el is HTMLElement => Boolean(el),
+    );
     if (targets.length === 0) return;
 
     const intersecting = new Set<Element>();
