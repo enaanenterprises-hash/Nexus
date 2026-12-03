@@ -435,7 +435,7 @@ export function PerspectiveExtensionGallery() {
         style={{ perspective: "1150px", perspectiveOrigin: "84% 48%" }}
       >
         <div
-          className="-ml-10 flex w-full shrink-0 flex-col gap-3 pt-2 sm:-mt-[28px] sm:-ml-8 sm:gap-4 sm:pt-0 lg:-mt-[52px]"
+          className="-mt-1 -ml-10 flex w-full shrink-0 flex-col gap-3 pt-0 sm:-mt-[28px] sm:-ml-8 sm:gap-4 lg:-mt-[52px]"
           style={{
             transform: "rotateY(18deg) rotateX(1deg)",
             transformOrigin: "left center",
@@ -482,18 +482,18 @@ export function PerspectiveExtensionGallery() {
         aria-hidden="true"
       />
 
-      {/* Mobile soft top seam blending into the upper particle logo */}
+      {/* Mobile top contrast scrim behind the fixed Join Waitlist button */}
       <div
-        className="pointer-events-none absolute inset-x-0 top-0 h-14 bg-gradient-to-b from-[#0A0A0A] via-[#0A0A0A]/55 to-transparent lg:hidden"
+        className="pointer-events-none absolute inset-x-0 top-0 h-14 bg-gradient-to-b from-[#0A0A0A]/80 via-[#0A0A0A]/28 to-transparent lg:hidden"
         aria-hidden="true"
       />
 
-      {/* Lower-third #0A0A0A gradient carving clean negative space for the hero headline */}
+      {/* Lower #0A0A0A fade dissolving mobile gallery into centered logo and carving desktop headline space */}
       <div
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-[50%] lg:h-[46%]"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-[44%] lg:h-[46%]"
         style={{
           background:
-            "linear-gradient(to top, #0A0A0A 0%, #0A0A0A 28%, rgba(10, 10, 10, 0.9) 52%, rgba(10, 10, 10, 0.42) 76%, rgba(10, 10, 10, 0) 100%)",
+            "linear-gradient(to top, #0A0A0A 0%, #0A0A0A 22%, rgba(10, 10, 10, 0.86) 50%, rgba(10, 10, 10, 0.36) 76%, rgba(10, 10, 10, 0) 100%)",
         }}
         aria-hidden="true"
       />

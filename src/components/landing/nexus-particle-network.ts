@@ -74,8 +74,8 @@ function strandControls(
 }
 
 interface RawFilamentTarget {
-  wx: number;
-  wy: number;
+  docX: number;
+  docY: number;
   flowOrder: number;
   roleAngle: number;
 }
@@ -84,7 +84,6 @@ export interface NetworkFilamentTargetParams {
   logoCount: number;
   stateWidth: number;
   rows: number;
-  stageHeight: number;
   netOffsetX: number;
   netOffsetY: number;
   netWidth: number;
@@ -94,17 +93,17 @@ export interface NetworkFilamentTargetParams {
 /**
  * Samples exact Network canopy filaments, feathered tails, inter-node bridges,
  * node jewels, and central Singularity Core into a horizontally bucketed RGBA32F
- * lookup table matching the 84 dissolution shooting-star streams.
+ * lookup table in stage-document space matching the 96 shooting-star clusters.
  */
 export function buildNetworkFilamentTargets(params: NetworkFilamentTargetParams): {
   data: Float32Array;
-  coreWebgl: [number, number];
+  coreDoc: [number, number];
+  clusterTargets: Float32Array;
 } {
   const {
     logoCount,
     stateWidth,
     rows,
-    stageHeight,
     netOffsetX,
     netOffsetY,
     netWidth,
@@ -112,8 +111,13 @@ export function buildNetworkFilamentTargets(params: NetworkFilamentTargetParams)
   } = params;
 
   const data = new Float32Array(stateWidth * rows * 4);
+  const clusterTargets = new Float32Array(DISSOLVE_CLUSTERS * 2);
   if (logoCount <= 0 || netWidth < 20 || netHeight < 20) {
-    return { data, coreWebgl: [netOffsetX + netWidth * 0.5, Math.max(0, stageHeight - (netOffsetY + netHeight * 0.5))] };
+    return {
+      data,
+      coreDoc: [netOffsetX + netWidth * 0.5, netOffsetY + netHeight * 0.5],
+      clusterTargets,
+    };
   }
 
   const layout = computeBranchNetworkLayout(
@@ -245,8 +249,8 @@ export function buildNetworkFilamentTargets(params: NetworkFilamentTargetParams)
     }
 
     raw[k] = {
-      wx: netOffsetX + pt.x,
-      wy: stageHeight - (netOffsetY + pt.y),
+      docX: netOffsetX + pt.x,
+      docY: netOffsetY + pt.y,
       flowOrder,
       roleAngle,
     };
@@ -254,19 +258,17 @@ export function buildNetworkFilamentTargets(params: NetworkFilamentTargetParams)
 
   // Sort all sampled targets left-to-right across the Network canvas so each of the 96
   // Lightfall meteor clusters flows into a coherent horizontal sector of the canopy
-  raw.sort((a, b) => a.wx - b.wx || b.wy - a.wy);
+  raw.sort((a, b) => a.docX - b.docX || a.docY - b.docY);
 
   const baseCount = Math.floor(logoCount / DISSOLVE_CLUSTERS);
   const extra = logoCount % DISSOLVE_CLUSTERS;
   const bucketOffsets = new Int32Array(DISSOLVE_CLUSTERS);
-  const bucketSizes = new Int32Array(DISSOLVE_CLUSTERS);
   let cursor = 0;
   for (let b = 0; b < DISSOLVE_CLUSTERS; b++) {
     const size = baseCount + (b < extra ? 1 : 0);
     bucketOffsets[b] = cursor;
-    bucketSizes[b] = size;
 
-    // Place horizontal median at offset + 0 so rank === 0 defines the cluster's exact dome meridian
+    // Place horizontal median at offset + 0 so rank === 0 defines the cluster's exact anchor target
     if (size > 1) {
       const medianIdx = cursor + Math.floor(size * 0.5);
       const medianItem = raw[medianIdx]!;
@@ -281,6 +283,9 @@ export function buildNetworkFilamentTargets(params: NetworkFilamentTargetParams)
         raw[cursor + j] = tmp;
       }
     }
+    const anchor = raw[cursor]!;
+    clusterTargets[b * 2] = anchor ? anchor.docX : netOffsetX + netWidth * 0.5;
+    clusterTargets[b * 2 + 1] = anchor ? anchor.docY : netOffsetY + netHeight * 0.5;
     cursor += size;
   }
 
@@ -293,14 +298,15 @@ export function buildNetworkFilamentTargets(params: NetworkFilamentTargetParams)
 
     const chosen = raw[offset + localIdx]!;
 
-    data[id * 4] = chosen.wx;
-    data[id * 4 + 1] = chosen.wy;
+    data[id * 4] = chosen.docX;
+    data[id * 4 + 1] = chosen.docY;
     data[id * 4 + 2] = chosen.flowOrder;
     data[id * 4 + 3] = chosen.roleAngle;
   }
 
   return {
     data,
-    coreWebgl: [netOffsetX + coreDom.x, stageHeight - (netOffsetY + coreDom.y)],
+    coreDoc: [netOffsetX + coreDom.x, netOffsetY + coreDom.y],
+    clusterTargets,
   };
 }
