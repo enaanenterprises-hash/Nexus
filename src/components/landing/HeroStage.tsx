@@ -93,16 +93,16 @@ export function HeroStage() {
         </div>
 
         {/* Right Column (Desktop) / Upper Section (Mobile): Interactive WebGL2 Silver Particle Nexus Logo Anchor */}
-        <div className="pointer-events-none relative z-10 flex flex-1 items-center justify-center px-6 pt-16 pb-2 lg:ml-auto lg:h-[100svh] lg:w-[42%] lg:flex-none lg:py-10 lg:pr-6 lg:pl-2 xl:w-[41%] xl:pr-10">
+        <div className="pointer-events-none relative z-10 flex flex-1 items-center justify-center px-6 pt-12 pb-4 lg:ml-auto lg:h-[100svh] lg:w-[42%] lg:flex-none lg:py-10 lg:pr-6 lg:pl-2 xl:w-[41%] xl:pr-10">
           <div
             ref={heroAnchorRef}
             aria-hidden="true"
-            className="pointer-events-auto aspect-square w-[min(68vw,275px)] cursor-pointer sm:w-[min(56vw,340px)] lg:max-h-[82svh] lg:w-[min(39vw,540px)] xl:w-[min(38vw,560px)]"
+            className="pointer-events-auto aspect-square w-[min(68vw,275px)] cursor-pointer sm:w-[min(56vw,340px)] lg:max-h-[82svh] lg:w-[min(39vw,540px)] lg:-translate-y-8 xl:w-[min(38vw,560px)] xl:-translate-y-10"
           />
         </div>
       </section>
 
-      {/* ~1/3rd-screen full-width Hero -> Manifesto Golden Lightfall Cascade Transition */}
+      {/* ~1/3rd-screen full-width Hero -> Manifesto Pure Black (#0A0A0A) Lightfall Cascade Transition */}
       <div
         ref={transitionRef}
         id="hero-lightfall-transition"
@@ -110,20 +110,12 @@ export function HeroStage() {
         aria-hidden="true"
         className="relative h-[34svh] min-h-[260px] max-h-[360px] w-full overflow-hidden bg-[#0A0A0A] select-none"
       >
-        {/* Subtle golden ambient backgroundGlow (~0.1) centered smoothly inside band (zero top seam) */}
+        {/* Tight bottom feather from pure #0A0A0A black into EditorialManifesto (#F5F5F5) */}
         <div
-          className="pointer-events-none absolute inset-x-0 top-[6%] h-[68%]"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-[16%]"
           style={{
             background:
-              "radial-gradient(ellipse 66% 52% at 50% 42%, rgba(255, 193, 0, 0.085) 0%, rgba(255, 193, 0, 0.025) 48%, rgba(10, 10, 10, 0) 100%)",
-          }}
-        />
-        {/* Smooth bottom feather from #0A0A0A into EditorialManifesto (#F5F5F5) */}
-        <div
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-[34%]"
-          style={{
-            background:
-              "linear-gradient(180deg, rgba(10, 10, 10, 0) 0%, rgba(36, 36, 36, 0.35) 32%, rgba(128, 128, 128, 0.68) 64%, rgba(220, 220, 220, 0.92) 86%, #F5F5F5 100%)",
+              "linear-gradient(180deg, rgba(10, 10, 10, 0) 0%, rgba(10, 10, 10, 0.35) 28%, rgba(120, 120, 120, 0.72) 66%, #F5F5F5 100%)",
           }}
         />
       </div>

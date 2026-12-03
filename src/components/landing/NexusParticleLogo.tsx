@@ -25,9 +25,9 @@ export interface NexusParticleLogoProps {
   className?: string;
 }
 
-const MAX_PARTICLES = 40000;
-const STREAM_COUNT = 92;
-const PARTICLES_PER_STREAM = 150;
+const MAX_PARTICLES = 64000;
+const STREAM_COUNT = 60;
+const PARTICLES_PER_STREAM = 600;
 const CASCADE_COUNT = STREAM_COUNT * PARTICLES_PER_STREAM;
 const CASCADE_SPLIT = 0.38;
 const STATE_WIDTH = 256;
@@ -151,7 +151,8 @@ const rotateAroundPivot = (x: number, y: number, angleRad: number): [number, num
 
 const buildLogoDust = (requested: number) => {
   const random = seeded(1337);
-  const totalBudget = clamp(requested + CASCADE_COUNT, 0, MAX_PARTICLES);
+  const logoBudget = clamp(requested, 0, Math.min(26000, MAX_PARTICLES - CASCADE_COUNT));
+  const totalBudget = logoBudget + CASCADE_COUNT;
   const rows = Math.max(1, Math.ceil(totalBudget / STATE_WIDTH));
   const home = new Float32Array(STATE_WIDTH * rows * 4);
   const seed = new Float32Array(STATE_WIDTH * rows * 4);
@@ -163,7 +164,7 @@ const buildLogoDust = (requested: number) => {
   const minY = -0.1198;
   const maxY = 0.86;
 
-  // Every single particle (hero logo + shedding snow/leaf flakes + curved Lightfall stars)
+  // Every single particle (hero logo + shedding snow/leaf flakes + shooting-star Lightfall comets)
   // is sampled identically inside the 3-shard Nexus pinwheel geometry.
   let k = 0;
   let guard = 0;
@@ -213,7 +214,8 @@ const buildLogoDust = (requested: number) => {
   }
 
   const logoCount = Math.max(0, k - CASCADE_COUNT);
-  return { home, seed, count: k, logoCount, rows };
+  const logoRows = Math.max(1, Math.ceil(logoCount / STATE_WIDTH));
+  return { home, seed, count: k, logoCount, rows, logoRows };
 };
 
 const passVertex = `#version 300 es
@@ -318,8 +320,9 @@ const dustChunk = `
 uniform float uDustTime;
 uniform vec2 uTurn;
 uniform float uSpin;
+uniform float uLagStrength;
 
-vec3 drift(vec4 home, vec4 seed, uint id, out float life) {
+vec3 drift(vec4 home, vec4 seed, uint id, out float life, out float trailAtten) {
   vec3 p = home.xyz;
   float t = uDustTime;
   float u = fract(t / seed.z + seed.y);
@@ -345,8 +348,30 @@ vec3 drift(vec4 home, vec4 seed, uint id, out float life) {
     sin(t * (w1 + w2) * 0.5 + seed.w * 20.0)
   );
 
-  // Slow glacial clockwise spin around logo pivot
-  p.xy = rotPivot(p.xy, -uSpin);
+  // Slow glacial clockwise spin + organic trailing particle inertia inside the spinning logo
+  float rPivot = length(p.xy - NEXUS_PIVOT);
+  float edgeSoft = clamp(-sdNexusLogo(home.xy) / 0.08, 0.0, 1.0);
+  float rLag = random(id * 11u + 19u);
+  float lagAngle = 0.0;
+  trailAtten = 1.0;
+
+  if (rLag < 0.78) {
+    lagAngle = (0.014 + 0.032 * (1.0 - edgeSoft * 0.6)) * (0.25 + 0.75 * rPivot) * u * uLagStrength;
+  } else {
+    float wakeT = (rLag - 0.78) / 0.22;
+    lagAngle =
+      (0.048 + 0.115 * wakeT * (1.0 - edgeSoft * 0.45)) *
+      (0.35 + 0.65 * rPivot) *
+      smoothstep(0.05, 0.95, u) *
+      uLagStrength;
+    trailAtten = mix(1.0, 0.62, smoothstep(0.04, 0.14, lagAngle));
+  }
+
+  p.xy = rotPivot(p.xy, -uSpin + lagAngle);
+  if (rLag >= 0.78) {
+    vec2 outDir = normalize(p.xy - NEXUS_PIVOT + vec2(1e-4));
+    p.xy += outDir * (lagAngle * 0.14);
+  }
 
   // Gentle 3D tilt & pointer gaze around logo pivot
   vec3 centered = vec3(p.xy - NEXUS_PIVOT, p.z);
@@ -498,9 +523,10 @@ ${dustChunk}
 const float CASCADE_SPLIT = ${CASCADE_SPLIT.toFixed(4)};
 
 vec2 evalLightfallPos(vec2 entryPos, float laneU, float zDepth, float curveV) {
-  float y = entryPos.y - curveV * (uTransBounds.z * 1.18);
-  float curveMag = pow(abs(laneU), 1.22) * (0.11 + 0.17 * (1.0 - zDepth)) * uViewport.x;
-  float x = entryPos.x + sign(laneU) * curveMag * pow(max(curveV, 0.0), 1.95);
+  float plunge = mix(curveV, curveV * curveV, 0.18);
+  float y = entryPos.y - plunge * (uTransBounds.z * 1.12);
+  float curveMag = pow(abs(laneU), 1.18) * (0.12 + 0.18 * (1.0 - zDepth)) * uViewport.x;
+  float x = entryPos.x + sign(laneU) * curveMag * pow(max(plunge, 0.0), 1.9);
   return vec2(x, y);
 }
 
@@ -512,7 +538,8 @@ void main() {
 
   // Compute exact shared CrystalizedBall dust attributes ONCE for every particle in the system
   float life;
-  vec3 p = drift(home, seed, id, life);
+  float trailAtten;
+  vec3 p = drift(home, seed, id, life, trailAtten);
   float front = p.z * 0.5 + 0.5;
   float depthSize = mix(1.0, 0.72 + 0.56 * front, uDepth);
   float depthLight = mix(1.0, 0.48 + 0.66 * front, uDepth);
@@ -525,7 +552,7 @@ void main() {
   vec3 silverCol = uTones[tone];
   vec3 goldCol = uGoldTones[tone];
 
-  // Shedding snow/leaf flakes -> particle-built Lightfall streams using the EXACT same logo particles
+  // Shedding snow/leaf flakes -> shooting-star Lightfall streams using the EXACT same logo particles
   if (id >= uint(uLogoCount)) {
     if (uCascadeVisible < 0.5 || uCascadePresence <= 0.002) {
       vColor = vec3(0.0);
@@ -539,29 +566,29 @@ void main() {
     uint streamIdx = cid / ${PARTICLES_PER_STREAM}u;
     uint memberIdx = cid % ${PARTICLES_PER_STREAM}u;
 
-    // Bijective stratified lane and phase permutation across all 92 streams
+    // Bijective stratified lane and phase permutation across all 60 shooting-star streams
     uint lPerm = (streamIdx * 29u + 11u) % ${STREAM_COUNT}u;
-    float laneU = -0.95 + (float(lPerm) + 0.5) / ${STREAM_COUNT}.0 * 1.90 + (random(streamIdx * 31u + 7u) - 0.5) * 0.02;
+    float laneU = -0.94 + (float(lPerm) + 0.5) / ${STREAM_COUNT}.0 * 1.88 + (random(streamIdx * 31u + 7u) - 0.5) * 0.025;
     uint pPerm = (streamIdx * 37u + 5u) % ${STREAM_COUNT}u;
     float phaseOffset = (float(pPerm) + random(streamIdx * 41u + 3u)) / ${STREAM_COUNT}.0;
-    float cycleSpeed = 0.050 + 0.028 * random(streamIdx * 43u + 9u);
+    float cycleSpeed = 0.048 + 0.026 * random(streamIdx * 43u + 9u);
     float zDepth = random(streamIdx * 47u + 13u);
     float phase = fract(uCascadeTime * cycleSpeed + phaseOffset);
 
-    float entryX = uViewport.x * (0.5 + laneU * 0.45);
-    float entryY = uTransBounds.x + (0.03 + 0.09 * random(streamIdx * 13u + 7u)) * uTransBounds.z;
+    // Strictly start Lightfall streaks at or below the transition top edge (zero peek on hero page)
+    float entryX = uViewport.x * (0.5 + laneU * 0.44);
+    float entryY = uTransBounds.x - (0.015 + 0.065 * random(streamIdx * 13u + 7u)) * uTransBounds.z;
     vec2 entryPos = vec2(entryX, entryY);
 
     float streamTwinkle = mix(
       1.0,
-      0.74 + 0.44 * sin(uCascadeTime * (2.4 + 2.2 * random(streamIdx * 17u + 3u)) + float(streamIdx) * 4.3),
-      0.45
+      0.76 + 0.42 * sin(uCascadeTime * (2.4 + 2.2 * random(streamIdx * 17u + 3u)) + float(streamIdx) * 4.3),
+      0.42
     );
-    float depthFade = mix(1.18, 0.58, zDepth);
 
     // Stage 1: Exact logo dust grains peeling slowly off bottom spinning shards as flakes & turning gold
     if (phase < CASCADE_SPLIT) {
-      if ((streamIdx % 2u) != 0u || memberIdx >= 3u) {
+      if ((streamIdx % 2u) != 0u || memberIdx >= 4u) {
         vColor = vec3(0.0);
         vSize = 0.0;
         gl_Position = vec4(-2.0, -2.0, 0.0, 1.0);
@@ -598,7 +625,7 @@ void main() {
 
       if (memberIdx > 0u) {
         float gAng = random(id * 11u + 3u) * 6.2831853 + s * (1.8 + 2.2 * random(id * 11u + 5u));
-        float gRad = mix(1.5, 3.6, random(id * 11u + 7u)) * (1.0 - smoothstep(0.75, 1.0, s) * 0.72);
+        float gRad = mix(1.4, 3.5, random(id * 11u + 7u)) * (1.0 - smoothstep(0.75, 1.0, s) * 0.72);
         pos += vec2(cos(gAng), sin(gAng)) * gRad;
       }
 
@@ -606,7 +633,7 @@ void main() {
         mix(
           smoothstep(uViewport.x * 0.42, uViewport.x * 0.60, pos.x),
           1.0,
-          smoothstep(uTransBounds.x + 32.0, uTransBounds.x - 10.0, pos.y)
+          smoothstep(uTransBounds.x + 28.0, uTransBounds.x - 10.0, pos.y)
         ),
         1.0,
         uIsMobile
@@ -619,7 +646,7 @@ void main() {
       float nearTrans = 1.0 - smoothstep(uTransBounds.x + 30.0, uTransBounds.x + 170.0, pos.y);
       float morphMask = mix(1.0 - smoothstep(0.12, 0.48, uMorph), 1.0, nearTrans);
       float bandV = (uTransBounds.x - pos.y) / max(uTransBounds.z, 1.0);
-      float botEnv = 1.0 - smoothstep(0.56, 0.88, bandV);
+      float botEnv = 1.0 - smoothstep(0.70, 0.89, bandV);
       float birthFade = smoothstep(0.0, 0.14, s);
 
       float env = birthFade * leftGuard * mobileDim * morphMask * botEnv * uCascadePresence;
@@ -641,18 +668,34 @@ void main() {
       return;
     }
 
-    // Stage 2: Curved golden Lightfall comets built entirely from the EXACT same logo dust grains
+    // Stage 2: Shooting-star-quality Lightfall comets made 100% from 600 real logo dust particles each
     float v = clamp((phase - CASCADE_SPLIT) / (1.0 - CASCADE_SPLIT), 0.0, 1.0);
+    float tierScale = zDepth < 0.30 ? 1.25 : (zDepth < 0.70 ? 0.92 : 0.62);
+    float gauss = (random(id * 13u + 5u) + random(id * 17u + 9u) + random(id * 19u + 11u) - 1.5) * 0.85;
+    float tailLenV = mix(0.46, 0.76, 1.0 - zDepth) * smoothstep(0.0, 0.24, v);
 
-    if (memberIdx < 16u) {
-      float rAngle = random(id * 11u + 3u) * 6.2831853;
-      float rDist = memberIdx == 0u ? 0.0 : pow(random(id * 11u + 7u), 0.75) * mix(2.8, 1.4, zDepth);
-      vec2 pos = evalLightfallPos(entryPos, laneU, zDepth, v) + vec2(cos(rAngle), sin(rAngle)) * rDist;
+    // A. Aerodynamic Teardrop Star Coma (0 .. 89)
+    if (memberIdx < 90u) {
+      float uHead = float(memberIdx) / 89.0;
+      float sampleV = v - pow(uHead, 1.8) * 0.065 * tierScale;
+      vec2 pos = evalLightfallPos(entryPos, laneU, zDepth, sampleV);
+      vec2 pPrev = evalLightfallPos(entryPos, laneU, zDepth, sampleV - 0.012);
+      vec2 pNext = evalLightfallPos(entryPos, laneU, zDepth, sampleV + 0.012);
+      vec2 tanVec = pPrev - pNext;
+      float tanLen = length(tanVec);
+      vec2 dir = tanLen > 1e-4 ? tanVec / tanLen : vec2(0.0, 1.0);
+      vec2 perp = vec2(-dir.y, dir.x);
 
+      float tipFactor = memberIdx < 8u ? 0.15 : mix(0.65, 2.5, pow(uHead, 0.65));
+      pos += perp * (gauss * tipFactor * tierScale);
+
+      // Strict clipping at uTransBounds.x so zero Lightfall streaks appear above the hero seam
+      float topEnv = smoothstep(uTransBounds.x - 2.0, uTransBounds.x - 28.0, pos.y);
       float bandV = (uTransBounds.x - pos.y) / max(uTransBounds.z, 1.0);
-      float botEnv = 1.0 - smoothstep(0.56, 0.88, bandV);
-      float topEnv = smoothstep(uTransBounds.x + 56.0, uTransBounds.x - 10.0, pos.y);
-      float env = mix(0.75, 1.15, 1.0 - zDepth) * streamTwinkle * topEnv * botEnv * uCascadePresence;
+      float botEnv = 1.0 - smoothstep(0.70, 0.89, bandV);
+      float entryGrowth = smoothstep(0.0, 0.06, v);
+      float env = streamTwinkle * topEnv * botEnv * entryGrowth * tierScale * uCascadePresence;
+
       if (env <= 0.002) {
         vColor = vec3(0.0);
         vSize = 0.0;
@@ -661,20 +704,65 @@ void main() {
         return;
       }
 
-      vec3 headCol = mix(goldCol, uGoldTones[4], 0.58);
-      float size = seed.x * uPointScale * mix(1.08, 0.76, zDepth) * depthSize;
+      vec3 headCol = memberIdx < 35u
+        ? mix(uGoldTones[3], uGoldTones[4], 0.75)
+        : mix(goldCol, uGoldTones[3], 0.55);
+      float size = seed.x * uPointScale * mix(1.08, 0.72, uHead) * mix(1.05, 0.72, zDepth) * depthSize;
       gl_Position = vec4(pos / uViewport * 2.0 - 1.0, 0.0, 1.0);
       float px = size * uDpr;
       gl_PointSize = px + 1.8;
       vSize = px;
-      vColor = headCol * alpha * mix(0.65, 1.0, fade) * twinkle * depthLight * env * uEncode;
+      vColor = headCol * alpha * mix(0.72, 1.0, fade) * twinkle * depthLight * env * uEncode;
       return;
     }
 
-    float uTail = float(memberIdx - 16u) / float(${PARTICLES_PER_STREAM - 17});
-    float tailFrac = pow(uTail, 1.25);
-    float tailLenV = mix(0.42, 0.66, 1.0 - zDepth) * smoothstep(0.0, 0.22, v);
-    float sampleV = v - tailFrac * tailLenV;
+    // B. Lush Tapered Shooting-Star Core Wake (90 .. 449)
+    if (memberIdx < 450u) {
+      float uTail = float(memberIdx - 90u) / 359.0;
+      float tailFrac = pow(uTail, 1.42);
+      float sampleV = v - tailFrac * tailLenV;
+
+      vec2 pos = evalLightfallPos(entryPos, laneU, zDepth, sampleV);
+      vec2 pPrev = evalLightfallPos(entryPos, laneU, zDepth, sampleV - 0.012);
+      vec2 pNext = evalLightfallPos(entryPos, laneU, zDepth, sampleV + 0.012);
+      vec2 tanVec = pPrev - pNext;
+      float tanLen = length(tanVec);
+      vec2 dir = tanLen > 1e-4 ? tanVec / tanLen : vec2(0.0, 1.0);
+      vec2 perp = vec2(-dir.y, dir.x);
+
+      pos += perp * (gauss * mix(2.2, 0.38, pow(tailFrac, 0.68)) * tierScale);
+
+      float topEnv = smoothstep(uTransBounds.x - 2.0, uTransBounds.x - 28.0, pos.y);
+      float bandV = (uTransBounds.x - pos.y) / max(uTransBounds.z, 1.0);
+      float botEnv = 1.0 - smoothstep(0.70, 0.89, bandV);
+      float entryGrowth = smoothstep(0.0, 0.08, v);
+      float fall = pow(max(1.0 - tailFrac, 0.0), 1.45) * (1.0 - smoothstep(0.78, 1.0, tailFrac));
+      float env = fall * streamTwinkle * tierScale * topEnv * botEnv * entryGrowth * uCascadePresence;
+
+      if (env <= 0.002) {
+        vColor = vec3(0.0);
+        vSize = 0.0;
+        gl_Position = vec4(-2.0, -2.0, 0.0, 1.0);
+        gl_PointSize = 0.0;
+        return;
+      }
+
+      vec3 wakeCol = tailFrac < 0.28
+        ? mix(uGoldTones[3], goldCol, tailFrac / 0.28)
+        : mix(goldCol, uGoldTones[0], smoothstep(0.28, 0.95, tailFrac) * 0.72);
+      float size = seed.x * uPointScale * mix(0.92, 0.46, pow(tailFrac, 0.8)) * depthSize;
+      gl_Position = vec4(pos / uViewport * 2.0 - 1.0, 0.0, 1.0);
+      float px = size * uDpr;
+      gl_PointSize = px + 1.8;
+      vSize = px;
+      vColor = wakeCol * alpha * mix(0.68, 1.0, fade) * twinkle * depthLight * env * uEncode;
+      return;
+    }
+
+    // C. Sparkling Stardust Wake Mist (450 .. 599)
+    float uMist = float(memberIdx - 450u) / 149.0;
+    float mistFrac = pow(uMist, 1.15);
+    float sampleV = v - mistFrac * tailLenV * 1.08 + (random(id * 29u + 3u) - 0.5) * 0.03;
 
     vec2 pos = evalLightfallPos(entryPos, laneU, zDepth, sampleV);
     vec2 pPrev = evalLightfallPos(entryPos, laneU, zDepth, sampleV - 0.012);
@@ -684,16 +772,14 @@ void main() {
     vec2 dir = tanLen > 1e-4 ? tanVec / tanLen : vec2(0.0, 1.0);
     vec2 perp = vec2(-dir.y, dir.x);
 
-    float rSigned = (random(id * 13u + 5u) - 0.5) * 2.0;
-    pos += perp * (rSigned * mix(0.6, 3.6, pow(tailFrac, 1.35)));
+    pos += perp * (gauss * mix(2.8, 8.5, pow(mistFrac, 0.85)) * tierScale);
 
-    float topEnv = smoothstep(uTransBounds.x + 42.0, uTransBounds.x - 14.0, pos.y);
+    float topEnv = smoothstep(uTransBounds.x - 2.0, uTransBounds.x - 28.0, pos.y);
     float bandV = (uTransBounds.x - pos.y) / max(uTransBounds.z, 1.0);
-    float botEnv = 1.0 - smoothstep(0.56, 0.88, bandV);
-    float entryGrowth = smoothstep(0.0, 0.08, v);
-
-    float fall = pow(max(1.0 - tailFrac, 0.0), 1.32) * (1.0 - smoothstep(0.76, 1.0, tailFrac));
-    float env = 0.86 * fall * streamTwinkle * depthFade * topEnv * botEnv * entryGrowth * uCascadePresence;
+    float botEnv = 1.0 - smoothstep(0.70, 0.89, bandV);
+    float entryGrowth = smoothstep(0.0, 0.10, v);
+    float mistFall = 0.42 * pow(max(1.0 - mistFrac, 0.0), 1.35);
+    float env = mistFall * streamTwinkle * tierScale * topEnv * botEnv * entryGrowth * uCascadePresence;
 
     if (env <= 0.002) {
       vColor = vec3(0.0);
@@ -703,13 +789,13 @@ void main() {
       return;
     }
 
-    vec3 tailCol = mix(goldCol, uGoldTones[0], tailFrac * 0.42);
-    float size = seed.x * uPointScale * mix(0.95, 0.56, pow(tailFrac, 0.85)) * depthSize;
+    vec3 mistCol = mix(goldCol, uGoldTones[0], mistFrac * 0.55);
+    float size = seed.x * uPointScale * mix(0.76, 0.44, mistFrac) * depthSize;
     gl_Position = vec4(pos / uViewport * 2.0 - 1.0, 0.0, 1.0);
     float px = size * uDpr;
     gl_PointSize = px + 1.8;
     vSize = px;
-    vColor = tailCol * alpha * mix(0.65, 1.0, fade) * twinkle * depthLight * env * uEncode;
+    vColor = mistCol * alpha * mix(0.65, 1.0, fade) * twinkle * depthLight * env * uEncode;
     return;
   }
 
@@ -819,11 +905,13 @@ void main() {
   gl_PointSize = navDensityMask > 0.01 ? (px + 1.8) : 0.0;
   vSize = px;
 
+  float trailMask = mix(trailAtten, 1.0, smoothstep(0.05, 0.35, uMorph));
   vec3 color = silverCol + uRimTone * (flightBoost * 0.24);
   vColor =
     color *
     navGain *
     navDensityMask *
+    trailMask *
     (1.0 + flightBoost * 0.32 + introGlow) *
     alpha *
     fade *
@@ -902,7 +990,8 @@ void main() {
   vec3 o = texelFetch(tOffset, cell, 0).xyz;
   vec3 v = texelFetch(tVelocity, cell, 0).xyz;
   float life;
-  vec3 base = drift(home, seed, id, life);
+  float trailAtten;
+  vec3 base = drift(home, seed, id, life, trailAtten);
   vec3 p = base + o;
 
   // Wide brush scatter + balanced critically-damped return spring (~1.8-2.2s settle)
@@ -1098,6 +1187,7 @@ export function NexusParticleLogo({
       uDustTime: { value: 0 },
       uTurn: { value: [0, 0] },
       uSpin: { value: 0 },
+      uLagStrength: { value: 0 },
       tHome: { value: blank },
       tSeed: { value: blank },
     };
@@ -1106,7 +1196,7 @@ export function NexusParticleLogo({
     const sharedRadius = { value: 300 };
     const sharedDpr = { value: 1 };
     const sharedMorph = { value: 0 };
-    const sharedLogoCount = { value: 26200 };
+    const sharedLogoCount = { value: 26000 };
 
     const dustUniforms = {
       ...dustShared,
@@ -1283,6 +1373,7 @@ export function NexusParticleLogo({
     interface DustLayer {
       requested: number;
       rows: number;
+      logoRows: number;
       logoCount: number;
       home: Texture;
       seed: Texture;
@@ -1331,13 +1422,14 @@ export function NexusParticleLogo({
       dust = {
         requested: total,
         rows: data.rows,
+        logoRows: data.logoRows,
         logoCount: data.logoCount,
         home: dataTexture(data.home, data.rows),
         seed: dataTexture(data.seed, data.rows),
         mesh: new Mesh(gl, { mode: gl.POINTS, geometry: points, program: dustProgram }),
         dispMesh: dispProgram ? new Mesh(gl, { mode: gl.POINTS, geometry: points, program: dispProgram }) : null,
-        read: stirMesh ? stateTarget(data.rows) : null,
-        write: stirMesh ? stateTarget(data.rows) : null,
+        read: stirMesh ? stateTarget(data.logoRows) : null,
+        write: stirMesh ? stateTarget(data.logoRows) : null,
       };
       dustShared.tHome.value = dust.home;
       dustShared.tSeed.value = dust.seed;
@@ -1551,6 +1643,10 @@ export function NexusParticleLogo({
 
       dustShared.uDustTime.value = dustTime;
       dustShared.uSpin.value = spinClock;
+      dustShared.uLagStrength.value = moving
+        ? smooth(0.55, 1.0, introClock) * (1.0 - smooth(0.0, 0.45, smoothMorph))
+        : 0;
+
       const gaze = pointer.inside && nearActive ? strength * presence : 0;
       const lookX = clamp(bx, -1.4, 1.4) * gaze;
       const lookY = clamp(by, -1.4, 1.4) * gaze;
