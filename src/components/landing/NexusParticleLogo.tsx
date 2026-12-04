@@ -8,6 +8,7 @@ import {
   DISSOLVE_CLUSTERS,
 } from './nexus-particle-network';
 import {
+  bloomExtractFragment,
   blurFragment,
   compositeFragment,
   dispMapFragment,
@@ -18,9 +19,6 @@ import {
   MAX_PARTICLES,
   outlineFragment,
   passVertex,
-  RIBBON_VERTICES,
-  ribbonFragment,
-  ribbonVertex,
   STATE_WIDTH,
   stirFragment,
 } from './nexus-particle-shaders';
@@ -49,11 +47,12 @@ export interface NexusParticleLogoProps {
 const DISP_MAP_SIZE = 96;
 const INTRO_SECONDS = 2.15;
 const SETTLE_SECONDS = 4.5;
-const STORY_FORWARD_SECONDS = 2.25;
-const STORY_REVERSE_SECONDS = 1.35;
-const POST_LAND_GUARD_MS = 280;
-const WHEEL_TRIGGER_THRESHOLD = 36;
-const WHEEL_REVERSE_THRESHOLD = 44;
+const STORY_FORWARD_SECONDS = 2.35;
+const STORY_REVERSE_SECONDS = 1.4;
+const POST_LAND_GUARD_MS = 320;
+const POST_HERO_GUARD_MS = 240;
+const WHEEL_TRIGGER_THRESHOLD = 32;
+const WHEEL_REVERSE_THRESHOLD = 24;
 const SPIN_RAD_PER_SEC = 0.042;
 
 const quintic = (t: number) => t * t * t * (t * (t * 6 - 15) + 10);
@@ -197,10 +196,10 @@ const buildLogoDust = (requested: number) => {
   const logoBudget = clamp(
     Math.round(requested / DISSOLVE_CLUSTERS) * DISSOLVE_CLUSTERS,
     DISSOLVE_CLUSTERS,
-    Math.min(30048, maxLogo)
+    Math.min(30072, maxLogo)
   );
   const perPatch = Math.floor(logoBudget / DISSOLVE_CLUSTERS);
-  const patchesPerBlade = DISSOLVE_CLUSTERS / 3; // 32 spatial patches per blade
+  const patchesPerBlade = DISSOLVE_CLUSTERS / 3; // 28 spatial patches per blade
   const perBlade = perPatch * patchesPerBlade;
 
   const bladeAngles = [0, (-2 * Math.PI) / 3, (2 * Math.PI) / 3];
@@ -253,7 +252,7 @@ const buildLogoDust = (requested: number) => {
     };
   };
 
-  // Sample exact equal budgets per blade and partition each blade into 8x4 = 32 spatial patches
+  // Sample exact equal budgets per blade and partition each blade into 7x4 = 28 spatial patches
   const patches: Array<{ cx: number; items: LogoSample[] }> = [];
   for (let b = 0; b < 3; b++) {
     const bladeSamples: LogoSample[] = [];
@@ -265,7 +264,7 @@ const buildLogoDust = (requested: number) => {
     }
 
     bladeSamples.sort((u, v) => u.ly - v.ly);
-    const rowsPerBlade = 8;
+    const rowsPerBlade = 7;
     const colsPerSlice = 4;
     const sliceSize = perPatch * colsPerSlice;
     for (let r = 0; r < rowsPerBlade; r++) {
@@ -505,7 +504,6 @@ export function NexusParticleLogo({
       });
 
     const sceneTarget = makeScreenTarget(false);
-    const ribbonTarget = makeScreenTarget(true);
     const bloomA = makeScreenTarget(true);
     const bloomB = makeScreenTarget(true);
 
@@ -538,7 +536,7 @@ export function NexusParticleLogo({
     const sharedRadius = { value: 300 };
     const sharedDpr = { value: 1 };
     const sharedStory = { value: 0 };
-    const sharedLogoCount = { value: 30048 };
+    const sharedLogoCount = { value: 30072 };
     const sharedHeroBottomDoc = { value: 900 };
     const sharedIsMobile = { value: 0 };
     const sharedCascadeTime = { value: 14.0 };
@@ -574,19 +572,15 @@ export function NexusParticleLogo({
       uCascadePresence: { value: 0 },
     };
 
-    const ribbonUniforms = {
-      tClusterCurve: sharedClusterCurve,
-      uViewport: sharedViewport,
-      uStageTop: sharedStageTop,
-      uStory: sharedStory,
-      uReverseDim: { value: 1 },
-      uEncode: { value: encode },
-      uGoldHot: { value: goldTones[4]! },
-      uGoldCore: { value: goldTones[2]! },
+    const bloomExtractUniforms = {
+      tScene: { value: sceneTarget.texture },
+      uDecode: { value: 1 / encode },
+      uThreshold: { value: 0.65 },
+      uGain: { value: 0.85 },
     };
 
     const blurUniforms = {
-      tSource: { value: ribbonTarget.texture },
+      tSource: { value: bloomB.texture },
       uStep: { value: [0.001, 0] },
     };
 
@@ -624,9 +618,9 @@ export function NexusParticleLogo({
 
     const compositeUniforms = {
       tScene: { value: sceneTarget.texture },
-      tTrail: { value: ribbonTarget.texture },
       tBloom: { value: bloomB.texture },
       uDecode: { value: 1 / encode },
+      uBloomStrength: { value: 0 },
       uStageBottomWebgl: { value: 0 },
       uDpr: sharedDpr,
     };
@@ -647,21 +641,15 @@ export function NexusParticleLogo({
       })
     );
 
-    const ribbonVertIds = new Float32Array(RIBBON_VERTICES);
-    for (let i = 0; i < RIBBON_VERTICES; i++) ribbonVertIds[i] = i;
-    const ribbonMesh = new Mesh(gl, {
-      mode: gl.TRIANGLES,
-      geometry: new Geometry(gl, { aRibbonVertId: { size: 1, data: ribbonVertIds } }),
-      program: additive(
-        new Program(gl, {
-          vertex: ribbonVertex,
-          fragment: ribbonFragment,
-          uniforms: ribbonUniforms,
-          transparent: true,
-          depthTest: false,
-          depthWrite: false,
-        })
-      ),
+    const bloomExtractMesh = new Mesh(gl, {
+      geometry,
+      program: new Program(gl, {
+        vertex: passVertex,
+        fragment: bloomExtractFragment,
+        uniforms: bloomExtractUniforms,
+        depthTest: false,
+        depthWrite: false,
+      }),
     });
 
     const blurMesh = new Mesh(gl, {
@@ -968,6 +956,7 @@ export function NexusParticleLogo({
     let glideTargetY = 0;
     let transitionStartMs = 0;
     let landGuardUntil = 0;
+    let heroGuardUntil = 0;
     let wheelDownAccum = 0;
     let wheelUpAccum = 0;
     let touchStartY = 0;
@@ -1098,11 +1087,9 @@ export function NexusParticleLogo({
       const bw = Math.max(1, gl.canvas.width);
       const bh = Math.max(1, gl.canvas.height);
       sceneTarget.setSize(bw, bh);
-      ribbonTarget.setSize(Math.max(1, Math.round(bw * 0.75)), Math.max(1, Math.round(bh * 0.75)));
-      clearTarget(ribbonTarget);
 
-      const halfW = Math.max(1, Math.round(bw * 0.45));
-      const halfH = Math.max(1, Math.round(bh * 0.45));
+      const halfW = Math.max(1, Math.round(bw * 0.35));
+      const halfH = Math.max(1, Math.round(bh * 0.35));
       bloomA.setSize(halfW, halfH);
       bloomB.setSize(halfW, halfH);
       clearTarget(bloomA);
@@ -1130,12 +1117,14 @@ export function NexusParticleLogo({
       releaseSpin = spinClock;
       updateClusterCurves(releaseSpin);
       phase = 'TO_NETWORK';
-      transitionStartMs = performance.now();
-      glideStartY = clamp(startY ?? window.scrollY, 0, Math.max(0, wsTop * 0.35));
+      const nowMs = performance.now();
+      transitionStartMs = nowMs;
+      last = nowMs;
+      glideStartY = clamp(startY ?? window.scrollY, 0, Math.min(36, wsTop * 0.35));
       glideTargetY = wsTop;
       wheelDownAccum = 0;
       wheelUpAccum = 0;
-      if (window.scrollY > wsTop) {
+      if (window.scrollY > glideStartY + 12) {
         clampScrollInstant(glideStartY);
       }
       start();
@@ -1150,12 +1139,18 @@ export function NexusParticleLogo({
       if (phase === 'TO_HERO' || phase === 'HERO') return;
       measureTargets();
       updateClusterCurves(releaseSpin);
+      const wsTop = getWorkspaceScrollTop();
       phase = 'TO_HERO';
-      transitionStartMs = performance.now();
-      glideStartY = clamp(startY ?? window.scrollY, 0, getWorkspaceScrollTop());
+      const nowMs = performance.now();
+      transitionStartMs = nowMs;
+      last = nowMs;
+      glideStartY = clamp(startY ?? wsTop, Math.round(wsTop * 0.85), wsTop);
       glideTargetY = 0;
       wheelDownAccum = 0;
       wheelUpAccum = 0;
+      if (window.scrollY < glideStartY - 8) {
+        clampScrollInstant(glideStartY);
+      }
       start();
     };
 
@@ -1163,6 +1158,7 @@ export function NexusParticleLogo({
       phase = 'NETWORK';
       storyClock = 1;
       landGuardUntil = 0;
+      heroGuardUntil = 0;
       wheelDownAccum = 0;
       wheelUpAccum = 0;
       const netWrap = refsRef.current.networkWrapperRef?.current;
@@ -1195,7 +1191,7 @@ export function NexusParticleLogo({
       }
       if (!alive) return;
       const s = settingsRef.current;
-      const dt = Math.min(0.05, Math.max(1 / 240, (now - last) / 1000));
+      const dt = Math.min(0.04, Math.max(1 / 240, (now - last) / 1000));
       last = now;
       if (!s) return;
 
@@ -1216,14 +1212,12 @@ export function NexusParticleLogo({
       const moving = !s.paused && !reducedMotion;
       introClock = s.intro && !reducedMotion ? Math.min(1, introClock + dt / INTRO_SECONDS) : 1;
 
+      const elapsedMs = Math.max(0, performance.now() - transitionStartMs);
       if (reducedMotion) {
         storyClock = phase === 'NETWORK' ? 1 : 0;
       } else if (phase === 'TO_NETWORK') {
-        storyClock = Math.min(1, storyClock + dt / STORY_FORWARD_SECONDS);
-        if (now - transitionStartMs > (STORY_FORWARD_SECONDS + 0.6) * 1000) {
-          storyClock = 1;
-        }
-        const camT = quintic(clamp((storyClock - 0.06) / 0.82, 0, 1));
+        storyClock = clamp(elapsedMs / (STORY_FORWARD_SECONDS * 1000), 0, 1);
+        const camT = quintic(clamp((storyClock - 0.04) / 0.84, 0, 1));
         clampScrollInstant(glideStartY + (glideTargetY - glideStartY) * camT);
         if (storyClock >= 1) {
           phase = 'NETWORK';
@@ -1231,15 +1225,13 @@ export function NexusParticleLogo({
           clampScrollInstant(glideTargetY);
         }
       } else if (phase === 'TO_HERO') {
-        storyClock = Math.max(0, storyClock - dt / STORY_REVERSE_SECONDS);
-        if (now - transitionStartMs > (STORY_REVERSE_SECONDS + 0.6) * 1000) {
-          storyClock = 0;
-        }
-        const revT = quintic(1 - storyClock);
+        storyClock = clamp(1 - elapsedMs / (STORY_REVERSE_SECONDS * 1000), 0, 1);
+        const revT = quintic(clamp((1 - storyClock) / 0.92, 0, 1));
         clampScrollInstant(glideStartY * (1 - revT));
         if (storyClock <= 0) {
           phase = 'HERO';
           spinClock = releaseSpin;
+          heroGuardUntil = performance.now() + POST_HERO_GUARD_MS;
           clampScrollInstant(0);
         }
       } else {
@@ -1342,8 +1334,6 @@ export function NexusParticleLogo({
       dustUniforms.uShape.value = s.particleShape === 'square' ? 0 : 1;
       dustUniforms.uCascadePresence.value = smooth(0.42, 0.96, introClock);
 
-      ribbonUniforms.uReverseDim.value = phase === 'TO_HERO' ? 0.32 : 1.0;
-
       outlineUniforms.uTime.value = outlineTime;
       outlineUniforms.uRim.value = pColors.rim;
       outlineUniforms.uRimHot.value = pColors.rimHot;
@@ -1378,27 +1368,7 @@ export function NexusParticleLogo({
       dustUniforms.tOffset.value = currentOffsetTex;
       dispMapUniforms.tOffset.value = currentOffsetTex;
 
-      // 1. Render continuous analytical GPU Lightfall ribbons + separable bloom strictly in active flight
-      if (storyClock > 0.002 && storyClock < 0.996 && !reducedMotion) {
-        gl.clearColor(0, 0, 0, 0);
-        renderer.render({ scene: ribbonMesh, target: ribbonTarget, clear: true });
-
-        blurUniforms.tSource.value = ribbonTarget.texture;
-        blurUniforms.uStep.value = [1.45 / Math.max(bloomA.width, 1), 0];
-        renderer.render({ scene: blurMesh, target: bloomA, clear: true });
-
-        blurUniforms.tSource.value = bloomA.texture;
-        blurUniforms.uStep.value = [0, 1.45 / Math.max(bloomB.height, 1)];
-        renderer.render({ scene: blurMesh, target: bloomB, clear: true });
-
-        compositeUniforms.tTrail.value = ribbonTarget.texture;
-        compositeUniforms.tBloom.value = bloomB.texture;
-      } else {
-        compositeUniforms.tTrail.value = blank;
-        compositeUniforms.tBloom.value = blank;
-      }
-
-      // 2. Render exact live particle layer
+      // 1. Render exact live particle layer
       gl.clearColor(0, 0, 0, 0);
       if (stirred && storyClock < 0.18 && dust && dust.dispMesh && dispTarget && outlineMesh) {
         renderer.render({ scene: dust.dispMesh, target: dispTarget, clear: true });
@@ -1408,6 +1378,28 @@ export function NexusParticleLogo({
         renderer.render({ scene: dust.mesh, target: sceneTarget, clear: true });
       } else {
         clearTarget(sceneTarget);
+      }
+
+      // 2. Thresholded optical starlight sheen strictly on brightest mid-flight tips
+      const flightBloom = !reducedMotion
+        ? smooth(0.02, 0.16, storyClock) * (1 - smooth(0.82, 0.99, storyClock))
+        : 0;
+      if (flightBloom > 0.005) {
+        renderer.render({ scene: bloomExtractMesh, target: bloomB, clear: true });
+
+        blurUniforms.tSource.value = bloomB.texture;
+        blurUniforms.uStep.value = [1.4 / Math.max(bloomA.width, 1), 0];
+        renderer.render({ scene: blurMesh, target: bloomA, clear: true });
+
+        blurUniforms.tSource.value = bloomA.texture;
+        blurUniforms.uStep.value = [0, 1.4 / Math.max(bloomB.height, 1)];
+        renderer.render({ scene: blurMesh, target: bloomB, clear: true });
+
+        compositeUniforms.tBloom.value = bloomB.texture;
+        compositeUniforms.uBloomStrength.value = flightBloom * (phase === 'TO_HERO' ? 0.08 : 0.14);
+      } else {
+        compositeUniforms.tBloom.value = blank;
+        compositeUniforms.uBloomStrength.value = 0;
       }
 
       // 3. Final composite bounded cleanly to Hero + Network stage
@@ -1484,29 +1476,44 @@ export function NexusParticleLogo({
         e.preventDefault();
         return;
       }
-      if (phase === 'NETWORK' && performance.now() < landGuardUntil && e.deltaY > 0) {
+      const nowMs = performance.now();
+      if (phase === 'NETWORK' && nowMs < landGuardUntil) {
+        e.preventDefault();
+        return;
+      }
+      if (phase === 'HERO' && nowMs < heroGuardUntil) {
         e.preventDefault();
         return;
       }
       const wsTop = getWorkspaceScrollTop();
+      const triggerDown = clamp(cachedTargets.heroSectionH * 0.075, 44, 80);
       if (phase === 'HERO') {
         if (e.deltaY > 0) {
           wheelDownAccum += e.deltaY;
-          if (wheelDownAccum >= WHEEL_TRIGGER_THRESHOLD || window.scrollY >= clamp(cachedTargets.heroSectionH * 0.075, 44, 80)) {
+          if (wheelDownAccum >= WHEEL_TRIGGER_THRESHOLD || window.scrollY + e.deltaY >= triggerDown) {
             e.preventDefault();
-            beginForwardTransition(window.scrollY);
+            beginForwardTransition(Math.min(window.scrollY, 36));
           }
         } else {
           wheelDownAccum = 0;
         }
         return;
       }
-      if (phase === 'NETWORK' && performance.now() >= landGuardUntil) {
-        if (window.scrollY <= wsTop + 8 && e.deltaY < 0) {
-          wheelUpAccum += -e.deltaY;
-          if (wheelUpAccum >= WHEEL_REVERSE_THRESHOLD) {
+      if (phase === 'NETWORK') {
+        if (e.deltaY < 0) {
+          const predictedY = window.scrollY + e.deltaY * 1.6;
+          if (predictedY <= wsTop + 6) {
             e.preventDefault();
-            beginReverseTransition(window.scrollY);
+            if (window.scrollY > wsTop + 12) {
+              clampScrollInstant(wsTop);
+              landGuardUntil = nowMs + (window.scrollY > wsTop + 120 ? 180 : 120);
+              wheelUpAccum = 0;
+            } else {
+              wheelUpAccum += -e.deltaY;
+              if (wheelUpAccum >= WHEEL_REVERSE_THRESHOLD || e.deltaY <= -45) {
+                beginReverseTransition(wsTop);
+              }
+            }
           }
         } else if (e.deltaY > 0) {
           wheelUpAccum = 0;
@@ -1520,10 +1527,12 @@ export function NexusParticleLogo({
 
     const onTouchMove = (e: TouchEvent) => {
       if (reducedMotion) return;
+      const nowMs = performance.now();
       if (
         phase === 'TO_NETWORK' ||
         phase === 'TO_HERO' ||
-        (phase === 'NETWORK' && performance.now() < landGuardUntil)
+        (phase === 'NETWORK' && nowMs < landGuardUntil) ||
+        (phase === 'HERO' && nowMs < heroGuardUntil)
       ) {
         e.preventDefault();
         return;
@@ -1531,18 +1540,17 @@ export function NexusParticleLogo({
       const curY = e.touches[0]?.clientY ?? touchStartY;
       const dy = touchStartY - curY;
       const wsTop = getWorkspaceScrollTop();
-      if (phase === 'HERO' && dy > 26) {
+      if (phase === 'HERO' && dy > 24) {
         e.preventDefault();
-        beginForwardTransition(window.scrollY);
-      } else if (phase === 'NETWORK' && window.scrollY <= wsTop + 8 && dy < -32) {
+        beginForwardTransition(Math.min(window.scrollY, 36));
+      } else if (phase === 'NETWORK' && window.scrollY <= wsTop + 120 && dy < -28) {
         e.preventDefault();
-        beginReverseTransition(window.scrollY);
+        beginReverseTransition(wsTop);
       }
     };
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (reducedMotion) return;
-      if (phase !== 'TO_NETWORK' && phase !== 'TO_HERO') return;
       const active = document.activeElement;
       if (
         active &&
@@ -1553,17 +1561,37 @@ export function NexusParticleLogo({
       ) {
         return;
       }
+      const nowMs = performance.now();
+      if (phase === 'TO_NETWORK' || phase === 'TO_HERO') {
+        if (
+          e.key === 'ArrowDown' ||
+          e.key === 'ArrowUp' ||
+          e.key === 'PageDown' ||
+          e.key === 'PageUp' ||
+          e.key === ' ' ||
+          e.key === 'Spacebar' ||
+          e.key === 'Home' ||
+          e.key === 'End'
+        ) {
+          e.preventDefault();
+        }
+        return;
+      }
       if (
-        e.key === 'ArrowDown' ||
-        e.key === 'ArrowUp' ||
-        e.key === 'PageDown' ||
-        e.key === 'PageUp' ||
-        e.key === ' ' ||
-        e.key === 'Spacebar' ||
-        e.key === 'Home' ||
-        e.key === 'End'
+        phase === 'HERO' &&
+        nowMs >= heroGuardUntil &&
+        (e.key === 'ArrowDown' || e.key === 'PageDown' || e.key === ' ' || e.key === 'Spacebar')
       ) {
         e.preventDefault();
+        beginForwardTransition(Math.min(window.scrollY, 36));
+      } else if (
+        phase === 'NETWORK' &&
+        nowMs >= landGuardUntil &&
+        window.scrollY <= getWorkspaceScrollTop() + 24 &&
+        (e.key === 'ArrowUp' || e.key === 'PageUp' || e.key === 'Home')
+      ) {
+        e.preventDefault();
+        beginReverseTransition(getWorkspaceScrollTop());
       }
     };
 
@@ -1572,28 +1600,34 @@ export function NexusParticleLogo({
       const wsTop = getWorkspaceScrollTop();
       const heroH = Math.max(360, cachedTargets.heroSectionH || window.innerHeight || 900);
       const triggerDown = clamp(heroH * 0.075, 44, 80);
-      const triggerUp = wsTop - clamp(heroH * 0.09, 56, 96);
       const y = window.scrollY;
+      const nowMs = performance.now();
 
       if (!reducedMotion) {
-        if (phase === 'HERO' && y >= triggerDown) {
-          beginForwardTransition(Math.min(y, triggerDown));
+        if (phase === 'HERO') {
+          if (nowMs < heroGuardUntil && y > 0) {
+            clampScrollInstant(0);
+          } else if (y >= triggerDown) {
+            beginForwardTransition(Math.min(y, 36));
+          }
         } else if (phase === 'TO_NETWORK') {
-          const camT = quintic(clamp((storyClock - 0.06) / 0.82, 0, 1));
+          const camT = quintic(clamp((storyClock - 0.04) / 0.84, 0, 1));
           const expectedY = glideStartY + (glideTargetY - glideStartY) * camT;
           if (Math.abs(y - expectedY) > 4) {
             clampScrollInstant(expectedY);
           }
         } else if (phase === 'TO_HERO') {
-          const revT = quintic(1 - storyClock);
+          const revT = quintic(clamp((1 - storyClock) / 0.92, 0, 1));
           const expectedY = glideStartY * (1 - revT);
           if (Math.abs(y - expectedY) > 4) {
             clampScrollInstant(expectedY);
           }
-        } else if (phase === 'NETWORK' && performance.now() < landGuardUntil && y > wsTop) {
-          clampScrollInstant(wsTop);
-        } else if (phase === 'NETWORK' && performance.now() >= landGuardUntil && y <= triggerUp) {
-          beginReverseTransition(y);
+        } else if (phase === 'NETWORK') {
+          if (nowMs < landGuardUntil && Math.abs(y - wsTop) > 2) {
+            clampScrollInstant(wsTop);
+          } else if (y <= wsTop - 2) {
+            beginReverseTransition(wsTop);
+          }
         }
       } else {
         phase = y >= triggerDown ? 'NETWORK' : 'HERO';
@@ -1668,7 +1702,6 @@ export function NexusParticleLogo({
       disposeTarget(dispTarget);
       disposeTarget(bloomA);
       disposeTarget(bloomB);
-      disposeTarget(ribbonTarget);
       disposeTarget(sceneTarget);
       gl.getExtension('WEBGL_lose_context')?.loseContext();
       if (canvas.parentNode) canvas.parentNode.removeChild(canvas);

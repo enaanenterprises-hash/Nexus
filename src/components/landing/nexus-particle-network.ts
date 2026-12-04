@@ -3,7 +3,7 @@ import { computeBranchNetworkLayout } from "@/components/dashboard/network-topol
 import { TOTAL_EXTENSION_SLOTS, type ExtensionLink } from "@/lib/extensions";
 import { add, bezier, clamp, mulberry32, polar, type Vec } from "@/lib/network/geometry";
 
-export const DISSOLVE_CLUSTERS = 96;
+export const DISSOLVE_CLUSTERS = 84;
 
 export const NETWORK_PREVIEW_NODES: BranchNodeMeta[] = Array.from(
   { length: TOTAL_EXTENSION_SLOTS },
@@ -93,7 +93,7 @@ export interface NetworkFilamentTargetParams {
 /**
  * Samples exact Network canopy filaments, feathered tails, inter-node bridges,
  * node jewels, and central Singularity Core into a horizontally bucketed RGBA32F
- * lookup table in stage-document space matching the 96 shooting-star clusters.
+ * lookup table in stage-document space matching the 84 shooting-star clusters.
  */
 export function buildNetworkFilamentTargets(params: NetworkFilamentTargetParams): {
   data: Float32Array;

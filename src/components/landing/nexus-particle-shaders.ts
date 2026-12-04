@@ -5,9 +5,6 @@ export const STATE_WIDTH = 256;
 export const HERO_FLAKES = 640;
 export const EXTRA_PARTICLES = HERO_FLAKES;
 
-export const RIBBON_SEGMENTS = 16;
-export const RIBBON_VERTICES = DISSOLVE_CLUSTERS * RIBBON_SEGMENTS * 6;
-
 export const passVertex = `#version 300 es
 in vec2 position;
 in vec2 uv;
@@ -173,7 +170,7 @@ vec3 drift(vec4 home, vec4 seed, uint id, out float life, out float trailAtten) 
 }
 `;
 
-// Pre-baked 96-cluster single-Bezier diagonal trajectory in stage-document space
+// Pre-baked 84-cluster single-Bezier diagonal trajectory in stage-document space
 export const trajectoryChunk = `
 uniform sampler2D tClusterCurve;
 uniform vec2 uViewport;
@@ -222,14 +219,16 @@ vec2 evalDissolveTrajectory(
   float headEased = mix(headU, headU * headU * (3.0 - 2.0 * headU), 0.38);
 
   float rankTailDelay;
-  if (rankInCluster < 14u) {
-    rankTailDelay = float(rankInCluster) * 0.0007;
-  } else if (rankInCluster < 210u) {
-    float f = clamp(float(rankInCluster - 14u) / 195.0, 0.0, 1.0);
-    rankTailDelay = pow(f, 1.2) * mix(0.14, 0.25, 1.0 - zDepth);
+  if (rankInCluster < 24u) {
+    rankTailDelay = float(rankInCluster) * 0.00055;
+  } else if (rankInCluster < 256u) {
+    float wakeF = clamp(float(rankInCluster - 24u) / 231.0, 0.0, 1.0);
+    float delayJitter = (random(id * 37u + 13u) - 0.5) * 0.014;
+    rankTailDelay = clamp(0.004 + pow(wakeF, 1.15) * mix(0.20, 0.34, 1.0 - zDepth) + delayJitter, 0.002, 0.42);
   } else {
-    float f = clamp(float(rankInCluster - 210u) / 102.0, 0.0, 1.0);
-    rankTailDelay = pow(f, 1.08) * mix(0.18, 0.31, 1.0 - zDepth);
+    float mistF = clamp(float(rankInCluster - 256u) / 101.0, 0.0, 1.0);
+    float delayJitter = (random(id * 37u + 13u) - 0.5) * 0.022;
+    rankTailDelay = clamp(0.04 + pow(mistF, 1.05) * mix(0.24, 0.40, 1.0 - zDepth) + delayJitter, 0.02, 0.48);
   }
 
   localU = clamp((headEased - rankTailDelay) / max(1.0 - rankTailDelay, 0.01), 0.0, 1.0);
@@ -242,26 +241,27 @@ vec2 evalDissolveTrajectory(
 
   vec2 startOffset = heroDoc - r0.xy;
   vec2 endOffset = netTarget.xy - r1.zw;
-  float condenseIn = 1.0 - smoothstep(0.0, 0.24, localU);
+  float condenseIn = 1.0 - smoothstep(0.0, 0.22, localU);
   float fanOut = smoothstep(0.70, 1.0, localU);
-  float inFlight = smoothstep(0.08, 0.24, localU) * (1.0 - smoothstep(0.70, 0.92, localU));
+  float inFlight = smoothstep(0.06, 0.22, localU) * (1.0 - smoothstep(0.70, 0.92, localU));
 
   float wakeSpread = 0.0;
   tailFade = 1.0;
-  if (rankInCluster >= 14u) {
+  if (rankInCluster >= 24u) {
     float g = (random(id * 23u + 5u) + random(id * 29u + 9u) - 1.0);
-    if (rankInCluster < 210u) {
-      float wakeF = clamp(float(rankInCluster - 14u) / 195.0, 0.0, 1.0);
-      wakeSpread = g * mix(0.4, 2.2, wakeF);
-      tailFade = pow(max(1.0 - wakeF, 0.0), 1.25);
+    if (rankInCluster < 256u) {
+      float wakeF = clamp(float(rankInCluster - 24u) / 231.0, 0.0, 1.0);
+      wakeSpread = g * mix(1.15, 5.4, pow(wakeF, 0.85));
+      tailFade = pow(max(1.0 - wakeF, 0.0), 1.12);
     } else {
-      float mistF = clamp(float(rankInCluster - 210u) / 102.0, 0.0, 1.0);
-      wakeSpread = g * mix(2.2, 6.2, mistF);
-      tailFade = pow(max(1.0 - mistF, 0.0), 1.2);
+      float mistF = clamp(float(rankInCluster - 256u) / 101.0, 0.0, 1.0);
+      float flutter = sin(localU * 9.0 + random(id * 43u + 7u) * 6.2831853) * 3.2;
+      wakeSpread = g * mix(4.6, 12.8, mistF) + flutter;
+      tailFade = pow(max(1.0 - mistF, 0.0), 1.08);
     }
   } else {
-    float headF = float(rankInCluster) / 13.0;
-    wakeSpread = (random(id * 23u + 5u) - 0.5) * (0.2 + 0.3 * headF);
+    float headF = float(rankInCluster) / 23.0;
+    wakeSpread = (random(id * 23u + 5u) - 0.5) * mix(0.6, 2.0, headF);
   }
 
   return spineDoc + startOffset * condenseIn + endOffset * fanOut + perpDoc * wakeSpread * inFlight;
@@ -573,23 +573,24 @@ void main() {
 
     screen = docToWebgl(trajDoc);
 
-    vec3 activeGold = rankInCluster < 14u && headU > 0.04 && headU < 0.94
-      ? mix(uGoldTones[3], uGoldTones[4], 0.82)
+    vec3 activeGold = rankInCluster < 24u && headU > 0.04 && headU < 0.94
+      ? mix(uGoldTones[3], uGoldTones[4], 0.68)
       : goldCol;
     color = mix(silverCol, activeGold, goldMix);
 
-    float inPlunge = smoothstep(0.08, 0.24, localU) * (1.0 - smoothstep(0.66, 0.90, localU));
-    float plungeWeight = rankInCluster < 14u
-      ? 1.32
-      : (rankInCluster < 210u ? 0.58 * tailFade : 0.24 * tailFade);
+    float inPlunge = smoothstep(0.06, 0.22, localU) * (1.0 - smoothstep(0.66, 0.92, localU));
+    float plungeWeight = rankInCluster < 24u
+      ? 1.24
+      : (rankInCluster < 256u ? mix(0.45, 0.98, tailFade) : 0.72 * tailFade);
     float settleBrightness = netTarget.w > 4.0 ? 0.42 : 0.26;
     float dynamicGain = mix(1.0, plungeWeight, inPlunge);
     dynamicGain = mix(dynamicGain, settleBrightness, smoothstep(0.76, 1.0, uStory));
 
     storyGain = dynamicGain;
     storyMask = mix(trailAtten, 1.0, smoothstep(0.03, 0.18, localU));
-    sizeScale = mix(1.0, rankInCluster < 14u ? 0.98 : (rankInCluster < 210u ? 0.76 : 0.62), smoothstep(0.14, 0.40, localU));
+    sizeScale = mix(1.0, rankInCluster < 24u ? 1.04 : (rankInCluster < 256u ? 0.98 : 0.90), smoothstep(0.10, 0.36, localU));
     sizeScale = mix(sizeScale, netTarget.w > 4.0 ? 0.74 : 0.56, settleWeight);
+    twinkle = mix(twinkle, 0.65 + 0.35 * twinkle, inPlunge);
     fade = mix(fade, 0.92, smoothstep(0.08, 0.55, localU));
     reveal = mix(reveal, 1.0, smoothstep(0.04, 0.16, localU));
   }
@@ -639,123 +640,21 @@ void main() {
 }
 `;
 
-export const ribbonVertex = `#version 300 es
-precision highp float;
-precision highp int;
-
-in float aRibbonVertId;
-
-uniform sampler2D tClusterCurve;
-uniform vec2 uViewport;
-uniform float uStageTop;
-uniform float uStory;
-uniform float uReverseDim;
-uniform float uEncode;
-uniform vec3 uGoldHot;
-uniform vec3 uGoldCore;
-
-out float vAlong;
-out float vAcross;
-out float vEnv;
-out vec3 vTint;
-
-vec2 docToWebglRibbon(vec2 docPos) {
-  return vec2(docPos.x, uViewport.y - (uStageTop + docPos.y));
-}
-
-vec2 bezierEval(vec2 p0, vec2 c1, vec2 c2, vec2 p3, float t) {
-  float m = 1.0 - t;
-  float m2 = m * m;
-  float t2 = t * t;
-  return (m2 * m) * p0 + (3.0 * m2 * t) * c1 + (3.0 * m * t2) * c2 + (t2 * t) * p3;
-}
-
-vec2 bezierTangentEval(vec2 p0, vec2 c1, vec2 c2, vec2 p3, float t) {
-  float m = 1.0 - t;
-  return 3.0 * m * m * (c1 - p0) + 6.0 * m * t * (c2 - c1) + 3.0 * t * t * (p3 - c2);
-}
-
-void main() {
-  if (uStory <= 0.002 || uStory >= 0.996) {
-    vAlong = 0.0;
-    vAcross = 0.0;
-    vEnv = 0.0;
-    vTint = vec3(0.0);
-    gl_Position = vec4(-2.0, -2.0, 0.0, 1.0);
-    return;
-  }
-
-  uint vid = uint(aRibbonVertId);
-  uint quadVert = vid % 6u;
-  uint quadIdx = vid / 6u;
-  uint cId = quadIdx / ${RIBBON_SEGMENTS}u;
-  uint seg = quadIdx % ${RIBBON_SEGMENTS}u;
-
-  vec4 r0 = texelFetch(tClusterCurve, ivec2(int(cId), 0), 0);
-  vec4 r1 = texelFetch(tClusterCurve, ivec2(int(cId), 1), 0);
-  vec4 r2 = texelFetch(tClusterCurve, ivec2(int(cId), 2), 0);
-  float zDepth = r2.z;
-
-  float headU = clamp((uStory - r2.x) / max(r2.y - r2.x, 0.01), 0.0, 1.0);
-  float headEased = mix(headU, headU * headU * (3.0 - 2.0 * headU), 0.38);
-
-  float ribbonEnv = smoothstep(0.02, 0.14, headEased) * (1.0 - smoothstep(0.84, 0.99, headEased));
-  if (ribbonEnv <= 0.002) {
-    vAlong = 0.0;
-    vAcross = 0.0;
-    vEnv = 0.0;
-    vTint = vec3(0.0);
-    gl_Position = vec4(-2.0, -2.0, 0.0, 1.0);
-    return;
-  }
-
-  float endBit = (quadVert == 1u || quadVert == 2u || quadVert == 4u) ? 1.0 : 0.0;
-  float sideSign = (quadVert == 0u || quadVert == 1u || quadVert == 3u) ? -1.0 : 1.0;
-
-  float along = (float(seg) + endBit) / float(${RIBBON_SEGMENTS});
-  float tailSpan =
-    mix(0.24, 0.36, 1.0 - zDepth) *
-    smoothstep(0.01, 0.22, headEased) *
-    (1.0 - 0.55 * smoothstep(0.74, 0.98, headEased));
-  float uSample = clamp(headEased - (1.0 - along) * tailSpan, 0.0, 1.0);
-
-  vec2 docP = bezierEval(r0.xy, r0.zw, r1.xy, r1.zw, uSample);
-  vec2 tanDoc = bezierTangentEval(r0.xy, r0.zw, r1.xy, r1.zw, uSample);
-  vec2 glP = docToWebglRibbon(docP);
-  vec2 glTan = vec2(tanDoc.x, -tanDoc.y);
-  float tanLen = length(glTan);
-  vec2 dir = tanLen > 1e-4 ? glTan / tanLen : vec2(0.0, -1.0);
-  vec2 perp = vec2(-dir.y, dir.x);
-
-  float halfW = mix(0.85, 3.1, pow(along, 1.45)) * mix(0.78, 1.15, 1.0 - zDepth);
-  vec2 finalGl = glP + perp * (sideSign * halfW);
-
-  vAlong = along;
-  vAcross = sideSign;
-  vEnv = ribbonEnv * mix(0.72, 1.0, 1.0 - zDepth) * uReverseDim * uEncode;
-  vTint = mix(uGoldCore, uGoldHot, smoothstep(0.55, 0.98, along));
-  gl_Position = vec4(finalGl / uViewport * 2.0 - 1.0, 0.0, 1.0);
-}
-`;
-
-export const ribbonFragment = `#version 300 es
+export const bloomExtractFragment = `#version 300 es
 precision highp float;
 
-in float vAlong;
-in float vAcross;
-in float vEnv;
-in vec3 vTint;
+uniform sampler2D tScene;
+uniform float uDecode;
+uniform float uThreshold;
+uniform float uGain;
 
+in vec2 vUv;
 out vec4 fragColor;
 
 void main() {
-  float d2 = vAcross * vAcross;
-  float core = exp(-d2 * 7.5);
-  float halo = exp(-d2 * 1.9) * 0.42;
-  float lengthProfile = pow(clamp(vAlong, 0.0, 1.0), 1.45);
-  float headFlare = smoothstep(0.84, 1.0, vAlong) * exp(-d2 * 4.5) * 0.65;
-  float intensity = (core + halo) * lengthProfile + headFlare;
-  fragColor = vec4(vTint * intensity * vEnv, 0.0);
+  vec3 c = texture(tScene, vUv).rgb * uDecode;
+  vec3 hi = max(c - vec3(uThreshold), vec3(0.0));
+  fragColor = vec4(hi * uGain, 1.0);
 }
 `;
 
@@ -873,9 +772,9 @@ export const compositeFragment = `#version 300 es
 precision highp float;
 
 uniform sampler2D tScene;
-uniform sampler2D tTrail;
 uniform sampler2D tBloom;
 uniform float uDecode;
+uniform float uBloomStrength;
 uniform float uStageBottomWebgl;
 uniform float uDpr;
 
@@ -895,9 +794,8 @@ void main() {
   }
 
   vec3 dustLight = texture(tScene, vUv).rgb * uDecode;
-  vec3 trailLight = texture(tTrail, vUv).rgb * uDecode * 0.94;
-  vec3 bloomLight = texture(tBloom, vUv).rgb * uDecode * 0.36;
-  vec3 light = max(dustLight + trailLight + bloomLight, 0.0) * stageClip;
+  vec3 bloomLight = texture(tBloom, vUv).rgb * uDecode;
+  vec3 light = max(dustLight + bloomLight * uBloomStrength, 0.0) * stageClip;
 
   float peak = max(light.r, max(light.g, light.b));
   light += vec3(max(peak - 1.65, 0.0) * 0.20);
