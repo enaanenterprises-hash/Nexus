@@ -514,15 +514,15 @@ textarea {
 .welcome-stage {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: center;
   height: 1.32em;
-  text-align: right;
+  text-align: center;
 }
 
 .welcome-slot {
   display: inline-flex;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: center;
   white-space: nowrap;
   padding: 0.24em 0.34em;
   margin: -0.24em -0.34em;
@@ -551,6 +551,17 @@ textarea {
   mask-repeat: no-repeat;
   -webkit-mask-position: 50% 0%;
   mask-position: 50% 0%;
+}
+
+@media (min-width: 1024px) {
+  .welcome-stage {
+    justify-content: flex-end;
+    text-align: right;
+  }
+
+  .welcome-slot {
+    justify-content: flex-end;
+  }
 }
 
 @keyframes welcome-veil-out-kf {

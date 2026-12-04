@@ -482,15 +482,25 @@ export function PerspectiveExtensionGallery() {
         aria-hidden="true"
       />
 
-      {/* Mobile top contrast scrim behind the fixed multilingual Welcome */}
+      {/* Mobile top edge feather so the gallery emerges smoothly below the dedicated Welcome band */}
       <div
-        className="pointer-events-none absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-[#0A0A0A]/92 via-[#0A0A0A]/52 to-transparent lg:hidden"
+        className="pointer-events-none absolute inset-x-0 top-0 h-10 bg-gradient-to-b from-[#0A0A0A] via-[#0A0A0A]/45 to-transparent lg:hidden"
         aria-hidden="true"
       />
 
-      {/* Lower #0A0A0A fade dissolving mobile gallery into centered logo and carving desktop headline space */}
+      {/* Mobile lower #0A0A0A negative space carving clean room for headline + waitlist inside the gallery */}
       <div
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-[44%] lg:h-[46%]"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-[64%] lg:hidden"
+        style={{
+          background:
+            "linear-gradient(to top, #0A0A0A 0%, #0A0A0A 38%, rgba(10, 10, 10, 0.92) 58%, rgba(10, 10, 10, 0.48) 78%, rgba(10, 10, 10, 0) 100%)",
+        }}
+        aria-hidden="true"
+      />
+
+      {/* Desktop lower #0A0A0A fade carving bottom-left headline & waitlist space */}
+      <div
+        className="pointer-events-none absolute inset-x-0 bottom-0 hidden h-[46%] lg:block"
         style={{
           background:
             "linear-gradient(to top, #0A0A0A 0%, #0A0A0A 22%, rgba(10, 10, 10, 0.86) 50%, rgba(10, 10, 10, 0.36) 76%, rgba(10, 10, 10, 0) 100%)",

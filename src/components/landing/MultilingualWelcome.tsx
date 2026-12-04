@@ -38,7 +38,7 @@ function shuffleIndices(excludeIdx: number): number[] {
 }
 
 const BASE_TYPOGRAPHY =
-  "font-literary text-[clamp(2.65rem,10.5vw,3.75rem)] font-normal leading-[1.16] tracking-[-0.036em] lg:text-[clamp(4.15rem,6.4vw,6.4rem)]";
+  "font-literary text-[clamp(2.5rem,10.5vw,3.5rem)] font-normal leading-[1.16] tracking-[-0.036em] lg:text-[clamp(4.15rem,6.4vw,6.4rem)]";
 
 export function MultilingualWelcome({
   revealed,
