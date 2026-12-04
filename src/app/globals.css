@@ -502,87 +502,113 @@ textarea {
   margin-bottom: -0.06em;
 }
 
-.welcome-aperture {
+.welcome-reveal-mask {
   display: block;
   overflow: clip;
-  padding-block: 0.36em;
-  margin-block: -0.36em;
-  padding-inline: 0.12em;
-  margin-inline: -0.12em;
-  -webkit-mask-image: linear-gradient(
-    to bottom,
-    transparent 0%,
-    #000 18%,
-    #000 82%,
-    transparent 100%
-  );
-  mask-image: linear-gradient(
-    to bottom,
-    transparent 0%,
-    #000 18%,
-    #000 82%,
-    transparent 100%
-  );
+  padding-block: 0.32em;
+  margin-block: -0.32em;
+  padding-inline: 0.36em;
+  margin-inline: -0.36em;
 }
 
 .welcome-stage {
-  display: grid;
+  display: flex;
   align-items: center;
-  justify-items: end;
+  justify-content: flex-end;
+  height: 1.32em;
   text-align: right;
 }
 
 .welcome-slot {
-  grid-area: 1 / 1;
-  justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
   white-space: nowrap;
-  transform-origin: 100% 50%;
+  padding: 0.24em 0.34em;
+  margin: -0.24em -0.34em;
   transform: translateZ(0);
+  -webkit-mask-image: linear-gradient(
+    100deg,
+    transparent 0%,
+    transparent 23%,
+    #000 37%,
+    #000 63%,
+    transparent 77%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    100deg,
+    transparent 0%,
+    transparent 23%,
+    #000 37%,
+    #000 63%,
+    transparent 77%,
+    transparent 100%
+  );
+  -webkit-mask-size: 450% 100%;
+  mask-size: 450% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: 50% 0%;
+  mask-position: 50% 0%;
 }
 
-@keyframes welcome-swap-out-kf {
+@keyframes welcome-veil-out-kf {
   0% {
     opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
     filter: blur(0px);
-  }
-  65% {
-    opacity: 0.28;
-    filter: blur(1.6px);
+    -webkit-mask-position: 50% 0%;
+    mask-position: 50% 0%;
   }
   100% {
     opacity: 0;
-    transform: translate3d(0, -64%, 0) scale(0.972);
-    filter: blur(2.6px);
+    filter: blur(6px);
+    -webkit-mask-position: 0% 0%;
+    mask-position: 0% 0%;
   }
 }
 
-@keyframes welcome-swap-in-kf {
+@keyframes welcome-veil-in-kf {
   0% {
     opacity: 0;
-    transform: translate3d(0, 64%, 0) scale(0.972);
-    filter: blur(2.6px);
+    filter: blur(6px);
+    -webkit-mask-position: 100% 0%;
+    mask-position: 100% 0%;
   }
-  45% {
-    opacity: 0.9;
-    filter: blur(0px);
+  60% {
+    opacity: 0.92;
+    filter: blur(0.8px);
   }
   100% {
     opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
     filter: blur(0px);
+    -webkit-mask-position: 50% 0%;
+    mask-position: 50% 0%;
   }
 }
 
-.welcome-swap-out {
-  pointer-events: none;
-  will-change: transform, opacity, filter;
-  animation: welcome-swap-out-kf 640ms cubic-bezier(0.4, 0, 0.2, 1) both;
+.welcome-phase-idle {
+  opacity: 1;
+  filter: blur(0px);
+  -webkit-mask-position: 50% 0%;
+  mask-position: 50% 0%;
 }
 
-.welcome-swap-in {
-  will-change: transform, opacity, filter;
-  animation: welcome-swap-in-kf 880ms cubic-bezier(0.16, 1, 0.3, 1) 140ms both;
+.welcome-phase-exit {
+  will-change: opacity, filter, mask-position;
+  animation: welcome-veil-out-kf 560ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+.welcome-phase-hidden {
+  opacity: 0;
+  filter: blur(6px);
+  -webkit-mask-position: 100% 0%;
+  mask-position: 100% 0%;
+}
+
+.welcome-phase-enter {
+  will-change: opacity, filter, mask-position;
+  animation: welcome-veil-in-kf 760ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 /* Hero 51 perspective gallery alternating slow horizontal row marquees (3-copy w-max tracks) */
@@ -801,7 +827,7 @@ button:hover .nexus-flat-mark .nexus-mark-rotor {
     opacity: 1;
   }
 
-  .welcome-aperture {
+  .welcome-slot {
     -webkit-mask-image: none;
     mask-image: none;
   }
@@ -810,8 +836,9 @@ button:hover .nexus-flat-mark .nexus-mark-rotor {
   [data-hero-revealed="true"] .hero-line-inner,
   .hero-waitlist-enter,
   [data-hero-revealed="true"] .hero-waitlist-enter,
-  .welcome-swap-in,
-  .welcome-swap-out {
+  .welcome-phase-exit,
+  .welcome-phase-enter,
+  .welcome-phase-hidden {
     animation: none;
     opacity: 1;
     transform: none;

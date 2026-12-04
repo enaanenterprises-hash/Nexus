@@ -66,7 +66,7 @@ export function HeroStage() {
         className="relative flex min-h-[100svh] w-full flex-col justify-between overflow-hidden bg-[#0A0A0A] lg:block"
       >
         {/* Top-Right Ambient Multilingual Welcome Display */}
-        <div className="pointer-events-none absolute top-4 right-5 z-30 sm:top-6 sm:right-8 lg:top-8 lg:right-12 xl:top-10 xl:right-14">
+        <div className="pointer-events-none absolute top-4 right-5 z-30 sm:top-6 sm:right-8 lg:top-7 lg:right-12 xl:top-9 xl:right-14">
           <MultilingualWelcome revealed={heroRevealed} />
         </div>
 
@@ -188,7 +188,7 @@ export function HeroStage() {
         sway={0.32}
         twinkle={0.72}
         dustSpeed={1.35}
-        hoverStrength={0.55}
+        hoverStrength={0.68}
         onIntroStart={handleIntroStart}
       />
     </div>

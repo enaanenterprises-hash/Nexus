@@ -326,7 +326,7 @@ void main() {
   ivec2 cell = ivec2(int(mod(aIndex, ${STATE_WIDTH}.0)), int(floor(aIndex / ${STATE_WIDTH}.0)));
   vec4 home = texelFetch(tHome, cell, 0);
   vec3 o = texelFetch(tOffset, cell, 0).xyz;
-  vDisp = smoothstep(0.028, 0.16, length(o.xy));
+  vDisp = smoothstep(0.022, 0.20, length(o.xy));
   gl_Position = vec4(home.xy, 0.0, 1.0);
   gl_PointSize = 11.0;
 }
@@ -392,7 +392,7 @@ void main() {
   float halo = exp(-d2 / (haloW * haloW));
   float shimmer = 0.84 + 0.16 * sin(perimFrac * 6.2831853 * 6.0 - uTime * 2.4);
 
-  vec3 col = (uRimHot * core * 0.92 + uRim * sheath * 0.44 + uRimDeep * halo * 0.26) * shimmer * localDisp * heroMask * 0.55;
+  vec3 col = (uRimHot * core * 0.92 + uRim * sheath * 0.44 + uRimDeep * halo * 0.26) * shimmer * localDisp * heroMask * 0.78;
   fragColor = vec4(col * uEncode, 0.0);
 }
 `;
@@ -787,40 +787,40 @@ void main() {
 
   vec2 gap = p.xy - uBrush.xy;
   float gapSq = dot(gap, gap);
-  float touch = exp(-gapSq / 0.048) * uBrushPower;
+  float touch = exp(-gapSq / 0.092) * uBrushPower;
   vec2 pushDir = gap / max(sqrt(gapSq), 0.04);
-  float brushSpd = min(length(uBrush.zw), 1.5);
+  float brushSpd = min(length(uBrush.zw), 2.4);
   vec3 scatterVel = vec3(
-    uBrush.zw * 0.28 + pushDir * (0.18 * brushSpd),
-    (random(id * 11u + 3u) - 0.5) * 0.14 * brushSpd
+    uBrush.zw * 0.68 + pushDir * (0.48 * brushSpd),
+    (random(id * 11u + 3u) - 0.5) * 0.42 * brushSpd
   );
 
-  float k = mix(16.0, 26.0, random(id * 7u + 11u)) * (1.0 + 0.5 * dot(o, o));
-  float kActive = k * (1.0 - 0.22 * clamp(touch, 0.0, 1.0));
-  vec3 acc = -kActive * o - 2.08 * sqrt(kActive) * v;
-  acc += (scatterVel - v) * touch * 7.5;
+  float k = mix(8.5, 15.0, random(id * 7u + 11u)) * (1.0 + 0.4 * dot(o, o));
+  float kActive = k * (1.0 - 0.42 * clamp(touch, 0.0, 1.0));
+  vec3 acc = -kActive * o - 2.10 * sqrt(kActive) * v;
+  acc += (scatterVel - v) * touch * 13.5;
 
   float pace = length(v);
   if (pace > 1e-4) {
     vec3 heading = v / pace;
     vec3 curl = swirl(p * 1.7);
-    acc += (curl - heading * dot(curl, heading)) * min(pace, 0.65) * 0.55;
+    acc += (curl - heading * dot(curl, heading)) * min(pace, 1.35) * 1.25;
   }
 
   if (uKick.z > 0.0) {
     vec3 jolt = vec3(random(id * 7u + 12u), random(id * 7u + 13u), random(id * 7u + 14u)) - 0.5;
     vec2 radial = p.xy - uKick.xy;
     float rDist = max(length(radial), 0.04);
-    float near = exp(-dot(radial, radial) / 0.18);
+    float near = exp(-dot(radial, radial) / 0.30);
     vec2 tangent = vec2(-radial.y, radial.x) / rDist;
-    vec3 blast = vec3((radial / rDist) * 0.38 + tangent * 0.28, (random(id * 7u + 15u) - 0.5) * 0.25);
-    v += (jolt * 0.28 + blast) * uKick.z * (0.12 + 0.55 * near);
+    vec3 blast = vec3((radial / rDist) * 0.55 + tangent * 0.46, (random(id * 7u + 15u) - 0.5) * 0.48);
+    v += (jolt * 0.52 + blast) * uKick.z * (0.26 + 0.60 * near);
   }
 
   v += acc * uDt;
   o += v * uDt;
 
-  float maxReach = 0.16 + 0.10 * random(id * 13u + 17u);
+  float maxReach = 0.52 + 0.36 * random(id * 13u + 17u);
   float oLen = length(o);
   if (oLen > 1e-4) {
     float softLen = maxReach * tanh(oLen / maxReach);

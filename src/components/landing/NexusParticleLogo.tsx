@@ -46,7 +46,7 @@ export interface NexusParticleLogoProps {
 
 const DISP_MAP_SIZE = 96;
 const INTRO_SECONDS = 2.15;
-const SETTLE_SECONDS = 2.0;
+const SETTLE_SECONDS = 3.2;
 const STORY_FORWARD_SECONDS = 2.35;
 const STORY_REVERSE_SECONDS = 1.4;
 const POST_LAND_GUARD_MS = 320;
@@ -405,7 +405,7 @@ export function NexusParticleLogo({
   twinkle = 0.72,
   dustSpeed = 1.35,
   interactive = true,
-  hoverStrength = 0.55,
+  hoverStrength = 0.68,
   intro = true,
   paused = false,
   onIntroStart,
@@ -1342,12 +1342,12 @@ export function NexusParticleLogo({
       const px = pointer.x - heroCx;
       const py = heroCyViewDom - pointer.y;
       const normReach = Math.hypot(px / hitR, py / hitR);
-      const nearActive = normReach <= 1.25;
+      const nearActive = normReach <= 1.65;
       surge *= Math.exp(-dt / 0.65);
 
       const bx = px / Math.max(heroR, 1);
       const by = py / Math.max(heroR, 1);
-      if (Math.hypot(bx - brush.x, by - brush.y) > 0.45) pointer.fresh = true;
+      if (Math.hypot(bx - brush.x, by - brush.y) > 0.55) pointer.fresh = true;
       if (pointer.fresh) {
         brush.x = bx;
         brush.y = by;
@@ -1355,16 +1355,16 @@ export function NexusParticleLogo({
         brush.vy = 0;
         pointer.fresh = false;
       }
-      const follow = 1 - Math.exp(-dt / 0.075);
+      const follow = 1 - Math.exp(-dt / 0.06);
       brush.vx += ((bx - brush.x) / dt - brush.vx) * follow;
       brush.vy += ((by - brush.y) / dt - brush.vy) * follow;
       brush.x = bx;
       brush.y = by;
       const brushSpeed = Math.hypot(brush.vx, brush.vy);
-      const cap = brushSpeed > 1.5 ? 1.5 / brushSpeed : 1;
-      const inLogo = Math.exp(-Math.max(0, Math.hypot(bx, by) - 0.88) * 3.2);
+      const cap = brushSpeed > 2.6 ? 2.6 / brushSpeed : 1;
+      const inLogo = Math.exp(-Math.max(0, Math.hypot(bx, by) - 1.02) * 2.2);
       const brushPower = pointer.inside && nearActive ? strength * inLogo * presence : 0;
-      stirEnergy = stirEnergy * Math.exp(-dt / 0.45) + brushPower * Math.min(brushSpeed, 1.5) * dt;
+      stirEnergy = stirEnergy * Math.exp(-dt / 0.62) + brushPower * Math.min(brushSpeed, 2.6) * dt;
 
       if (moving) {
         dustTime += dt * Math.max(0, s.dustSpeed) * (1 + surge * 0.4);
@@ -1387,16 +1387,16 @@ export function NexusParticleLogo({
         : 0;
 
       const gaze = pointer.inside && nearActive ? strength * presence : 0;
-      const lookX = clamp(bx, -1.0, 1.0) * gaze;
-      const lookY = clamp(by, -1.0, 1.0) * gaze;
+      const lookX = clamp(bx, -1.2, 1.2) * gaze;
+      const lookY = clamp(by, -1.2, 1.2) * gaze;
       look.vx += (40 * (lookX - look.x) - 11 * look.vx) * dt;
       look.vy += (40 * (lookY - look.y) - 11 * look.vy) * dt;
       look.x += look.vx * dt;
       look.y += look.vy * dt;
       const swing = clamp(s.sway, 0, 1);
       const turnScale = 1.0 - smooth(0.0, 0.25, storyClock);
-      dustShared.uTurn.value[0] = (swing * 0.34 * Math.sin(swayClock * 0.23) + look.x * 0.065) * turnScale;
-      dustShared.uTurn.value[1] = (swing * 0.1 * Math.sin(swayClock * 0.17 + 1.3) - look.y * 0.045) * turnScale;
+      dustShared.uTurn.value[0] = (swing * 0.34 * Math.sin(swayClock * 0.23) + look.x * 0.135) * turnScale;
+      dustShared.uTurn.value[1] = (swing * 0.1 * Math.sin(swayClock * 0.17 + 1.3) - look.y * 0.085) * turnScale;
 
       sharedCenter.value[0] = heroCx;
       sharedCenter.value[1] = heroCyViewWebgl;
@@ -1536,11 +1536,11 @@ export function NexusParticleLogo({
       const activeR = Math.max(heroR, 30);
       const kx = (lx - heroCx) / activeR;
       const ky = (stageTopNow + heroCyDom - ly) / activeR;
-      if (Math.hypot(kx, ky) > 1.05) return;
+      if (Math.hypot(kx, ky) > 1.2) return;
 
       const strength = clamp(s.hoverStrength, 0, 1);
-      kick = { x: kx, y: ky, strength: strength * 0.32 };
-      surge = Math.max(surge, strength * 0.25);
+      kick = { x: kx, y: ky, strength: strength * 0.78 };
+      surge = Math.max(surge, strength * 0.58);
       start();
     };
 

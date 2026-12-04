@@ -15,8 +15,13 @@ const WELCOME_GREETINGS = [
   { text: "خوش آمدید", lang: "ur", dir: "rtl" as const, compact: false },
 ] as const;
 
-const CYCLE_INTERVAL_MS = 3800;
-const EXIT_CLEANUP_MS = 1100;
+const HOLD_MS = 3200;
+const EXIT_MS = 580;
+const BREATH_MS = 70;
+const ENTER_MS = 780;
+const PAUSE_RETRY_MS = 600;
+
+type SwapPhase = "idle" | "exiting" | "hidden" | "entering";
 
 function shuffleIndices(excludeIdx: number): number[] {
   const pool: number[] = [];
@@ -33,7 +38,7 @@ function shuffleIndices(excludeIdx: number): number[] {
 }
 
 const BASE_TYPOGRAPHY =
-  "font-literary text-[clamp(2.25rem,8.6vw,3rem)] font-normal leading-[1.22] tracking-[-0.036em] lg:text-[clamp(3.35rem,5.05vw,5.15rem)]";
+  "font-literary text-[clamp(2.65rem,10.5vw,3.75rem)] font-normal leading-[1.16] tracking-[-0.036em] lg:text-[clamp(4.15rem,6.4vw,6.4rem)]";
 
 export function MultilingualWelcome({
   revealed,
@@ -46,12 +51,10 @@ export function MultilingualWelcome({
   const bagRef = useRef<number[]>([]);
   const currentIdxRef = useRef<number>(0);
   const visibleRef = useRef<boolean>(true);
-  const exitTimerRef = useRef<number | null>(null);
+  const timerRef = useRef<number | null>(null);
 
   const [currentIdx, setCurrentIdx] = useState<number>(0);
-  const [prevIdx, setPrevIdx] = useState<number | null>(null);
-  const [cycleKey, setCycleKey] = useState<number>(0);
-  const [isSwapping, setIsSwapping] = useState<boolean>(false);
+  const [phase, setPhase] = useState<SwapPhase>("idle");
 
   useEffect(() => {
     const el = rootRef.current;
@@ -59,6 +62,8 @@ export function MultilingualWelcome({
 
     const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
     if (reducedMotion) return;
+
+    let cancelled = false;
 
     const io = new IntersectionObserver(
       (entries) => {
@@ -72,48 +77,72 @@ export function MultilingualWelcome({
 
     bagRef.current = shuffleIndices(0);
 
-    const intervalId = window.setInterval(() => {
-      if (
-        !visibleRef.current ||
-        document.hidden ||
-        document.documentElement.dataset.stageTransitioning === "true"
-      ) {
-        return;
+    const scheduleTimer = (fn: () => void, delay: number) => {
+      if (timerRef.current !== null) {
+        window.clearTimeout(timerRef.current);
       }
+      timerRef.current = window.setTimeout(() => {
+        timerRef.current = null;
+        if (!cancelled) fn();
+      }, delay);
+    };
 
-      const prev = currentIdxRef.current;
-      if (bagRef.current.length === 0) {
-        bagRef.current = shuffleIndices(prev);
-      }
-      const next = bagRef.current.pop() ?? (prev + 1) % WELCOME_GREETINGS.length;
+    const scheduleHold = (delay = HOLD_MS) => {
+      scheduleTimer(() => {
+        if (
+          !visibleRef.current ||
+          document.hidden ||
+          document.documentElement.dataset.stageTransitioning === "true"
+        ) {
+          scheduleHold(PAUSE_RETRY_MS);
+          return;
+        }
 
-      currentIdxRef.current = next;
-      setIsSwapping(true);
-      setPrevIdx(prev);
-      setCurrentIdx(next);
-      setCycleKey((k) => k + 1);
+        setPhase("exiting");
 
-      if (exitTimerRef.current !== null) {
-        window.clearTimeout(exitTimerRef.current);
-      }
-      exitTimerRef.current = window.setTimeout(() => {
-        setPrevIdx(null);
-        setIsSwapping(false);
-        exitTimerRef.current = null;
-      }, EXIT_CLEANUP_MS);
-    }, CYCLE_INTERVAL_MS);
+        scheduleTimer(() => {
+          const prev = currentIdxRef.current;
+          if (bagRef.current.length === 0) {
+            bagRef.current = shuffleIndices(prev);
+          }
+          const next = bagRef.current.pop() ?? (prev + 1) % WELCOME_GREETINGS.length;
+          currentIdxRef.current = next;
+          setCurrentIdx(next);
+          setPhase("hidden");
+
+          scheduleTimer(() => {
+            setPhase("entering");
+
+            scheduleTimer(() => {
+              setPhase("idle");
+              scheduleHold(HOLD_MS);
+            }, ENTER_MS);
+          }, BREATH_MS);
+        }, EXIT_MS);
+      }, delay);
+    };
+
+    scheduleHold(HOLD_MS);
 
     return () => {
+      cancelled = true;
       io.disconnect();
-      window.clearInterval(intervalId);
-      if (exitTimerRef.current !== null) {
-        window.clearTimeout(exitTimerRef.current);
+      if (timerRef.current !== null) {
+        window.clearTimeout(timerRef.current);
+        timerRef.current = null;
       }
     };
   }, []);
 
   const current = WELCOME_GREETINGS[currentIdx]!;
-  const previous = prevIdx !== null ? WELCOME_GREETINGS[prevIdx]! : null;
+  const phaseClass =
+    phase === "exiting"
+      ? "welcome-phase-exit"
+      : phase === "hidden"
+        ? "welcome-phase-hidden"
+        : phase === "entering"
+          ? "welcome-phase-enter"
+          : "welcome-phase-idle";
 
   return (
     <div
@@ -122,34 +151,20 @@ export function MultilingualWelcome({
       aria-label="Welcome"
       className={`select-none ${className}`.trim()}
     >
-      <div className={`welcome-aperture ${BASE_TYPOGRAPHY}`}>
+      <div className={`welcome-reveal-mask ${BASE_TYPOGRAPHY}`}>
         <div className="hero-line-inner hero-line-inner--1">
-          <span className="welcome-stage">
-            {previous ? (
-              <span
-                key={`out-${cycleKey}`}
-                lang={previous.lang}
-                dir={previous.dir}
-                aria-hidden="true"
-                className={`welcome-slot welcome-swap-out ${
-                  previous.compact ? "text-[0.68em] sm:text-[0.76em] lg:text-[0.74em]" : ""
-                }`}
-              >
-                <span className="hero-silver-ink">{previous.text}</span>
-              </span>
-            ) : null}
-
+          <div className="welcome-stage">
             <span
-              key={`in-${cycleKey}`}
               lang={current.lang}
               dir={current.dir}
-              className={`welcome-slot ${isSwapping ? "welcome-swap-in" : ""} ${
-                current.compact ? "text-[0.68em] sm:text-[0.76em] lg:text-[0.74em]" : ""
+              data-welcome-phase={phase}
+              className={`welcome-slot ${phaseClass} ${
+                current.compact ? "text-[0.56em] sm:text-[0.62em] lg:text-[0.62em]" : ""
               }`}
             >
               <span className="hero-silver-ink">{current.text}</span>
             </span>
-          </span>
+          </div>
         </div>
       </div>
     </div>
