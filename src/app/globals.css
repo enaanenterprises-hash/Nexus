@@ -502,6 +502,43 @@ textarea {
   margin-bottom: -0.06em;
 }
 
+@keyframes welcome-swap-in-kf {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 20%, 0);
+    filter: blur(4px);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+    filter: blur(0px);
+  }
+}
+
+@keyframes welcome-swap-out-kf {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+    filter: blur(0px);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, -18%, 0);
+    filter: blur(4px);
+  }
+}
+
+.welcome-swap-in {
+  will-change: transform, opacity, filter;
+  animation: welcome-swap-in-kf 680ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.welcome-swap-out {
+  pointer-events: none;
+  will-change: transform, opacity, filter;
+  animation: welcome-swap-out-kf 640ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 /* Hero 51 perspective gallery alternating slow horizontal row marquees (3-copy w-max tracks) */
 @keyframes gallery-marquee-left {
   0% {
@@ -721,10 +758,13 @@ button:hover .nexus-flat-mark .nexus-mark-rotor {
   .hero-line-inner,
   [data-hero-revealed="true"] .hero-line-inner,
   .hero-waitlist-enter,
-  [data-hero-revealed="true"] .hero-waitlist-enter {
+  [data-hero-revealed="true"] .hero-waitlist-enter,
+  .welcome-swap-in,
+  .welcome-swap-out {
     animation: none;
     opacity: 1;
     transform: none;
+    filter: none;
   }
 
   .gallery-row-left,

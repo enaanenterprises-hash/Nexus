@@ -15,7 +15,7 @@ type FutureTileId =
 
 function TbdBadge() {
   return (
-    <span className="inline-flex items-center rounded-full border border-white/25 bg-[#0A0A0A]/85 px-2 py-0.5 font-mono text-[9.5px] font-medium tracking-[0.09em] text-[#F5F5F5] uppercase backdrop-blur-xs">
+    <span className="inline-flex items-center rounded-full border border-white/25 bg-[#0A0A0A]/90 px-2 py-0.5 font-mono text-[9.5px] font-medium tracking-[0.09em] text-[#F5F5F5] uppercase">
       TBD
     </span>
   );
@@ -23,7 +23,7 @@ function TbdBadge() {
 
 function LiveBadge() {
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-[#0A0A0A]/75 px-2 py-0.5 font-mono text-[9.5px] font-medium tracking-[0.06em] text-[#F5F5F5] backdrop-blur-xs">
+    <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-[#0A0A0A]/85 px-2 py-0.5 font-mono text-[9.5px] font-medium tracking-[0.06em] text-[#F5F5F5]">
       <span className="h-1.5 w-1.5 rounded-full bg-[#22c55e]" aria-hidden="true" />
       <span>Live</span>
     </span>
@@ -80,10 +80,10 @@ function CinemaPreviewCard() {
       />
       {/* Top Cinema HUD */}
       <div className="pointer-events-none absolute inset-x-2.5 top-2.5 flex items-center justify-between gap-1.5 font-mono text-[8px] text-[#F5F5F5] sm:text-[9px]">
-        <span className="whitespace-nowrap rounded-[5px] border border-white/15 bg-[#0A0A0A]/70 px-1.5 py-0.5 tabular-nums backdrop-blur-xs">
+        <span className="whitespace-nowrap rounded-[5px] border border-white/15 bg-[#0A0A0A]/85 px-1.5 py-0.5 tabular-nums">
           1080p · 30fps
         </span>
-        <span className="whitespace-nowrap rounded-[5px] border border-white/15 bg-[#0A0A0A]/70 px-1.5 py-0.5 backdrop-blur-xs">
+        <span className="whitespace-nowrap rounded-[5px] border border-white/15 bg-[#0A0A0A]/85 px-1.5 py-0.5">
           LUT · Alpine
         </span>
       </div>
@@ -117,10 +117,10 @@ function OpticsPreviewCard() {
       />
       {/* Top RAW telemetry + tonal histogram mini widget */}
       <div className="pointer-events-none absolute inset-x-2.5 top-2.5 flex items-start justify-between gap-2">
-        <span className="whitespace-nowrap rounded-[5px] border border-white/15 bg-[#0A0A0A]/70 px-1.5 py-0.5 font-mono text-[8px] text-[#F5F5F5] tabular-nums backdrop-blur-xs sm:text-[9px]">
+        <span className="whitespace-nowrap rounded-[5px] border border-white/15 bg-[#0A0A0A]/85 px-1.5 py-0.5 font-mono text-[8px] text-[#F5F5F5] tabular-nums sm:text-[9px]">
           RAW · +0.4 EV
         </span>
-        <div className="flex h-5 w-12 items-end gap-[2px] rounded-[5px] border border-white/15 bg-[#0A0A0A]/75 px-1.5 py-1 backdrop-blur-xs sm:h-6 sm:w-14">
+        <div className="flex h-5 w-12 items-end gap-[2px] rounded-[5px] border border-white/15 bg-[#0A0A0A]/88 px-1.5 py-1 sm:h-6 sm:w-14">
           {[35, 62, 88, 94, 70, 56, 78, 48, 30].map((h, idx) => (
             <span
               key={idx}
@@ -426,7 +426,7 @@ function renderRowSet(rowIndex: 1 | 2 | 3 | 4 | 5, copyIndex: number): ReactNode
 export function PerspectiveExtensionGallery() {
   return (
     <div
-      className="relative h-full w-full overflow-hidden bg-[#0A0A0A] select-none"
+      className="relative h-full w-full overflow-hidden bg-[#0A0A0A] select-none [contain:layout_style_paint]"
       aria-label="Nexus extension previews gallery"
     >
       {/* 3D perspective stage angled toward the right particle canvas */}
@@ -482,9 +482,9 @@ export function PerspectiveExtensionGallery() {
         aria-hidden="true"
       />
 
-      {/* Mobile top contrast scrim behind the fixed Join Waitlist button */}
+      {/* Mobile top contrast scrim behind the fixed multilingual Welcome */}
       <div
-        className="pointer-events-none absolute inset-x-0 top-0 h-14 bg-gradient-to-b from-[#0A0A0A]/80 via-[#0A0A0A]/28 to-transparent lg:hidden"
+        className="pointer-events-none absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-[#0A0A0A]/92 via-[#0A0A0A]/52 to-transparent lg:hidden"
         aria-hidden="true"
       />
 

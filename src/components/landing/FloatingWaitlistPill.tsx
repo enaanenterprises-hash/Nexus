@@ -45,11 +45,14 @@ export function FloatingWaitlistPill() {
 
   useEffect(() => {
     let raf = 0;
+    const transitionEl = document.getElementById("lightfall-transition");
+    const bands = Array.from(document.querySelectorAll<HTMLElement>('[data-obsidian-band="true"]'));
+
     const updateSurface = () => {
       raf = 0;
+      if (document.documentElement.dataset.stageTransitioning === "true") return;
       const probeY = (window.innerHeight || 900) - 44;
       let dark = false;
-      const transitionEl = document.getElementById("lightfall-transition");
       if (transitionEl) {
         const r = transitionEl.getBoundingClientRect();
         if (r.top + r.height * 0.38 <= probeY && r.bottom >= probeY) {
@@ -57,7 +60,6 @@ export function FloatingWaitlistPill() {
         }
       }
       if (!dark) {
-        const bands = document.querySelectorAll<HTMLElement>('[data-obsidian-band="true"]');
         for (const band of bands) {
           const r = band.getBoundingClientRect();
           if (r.top <= probeY && r.bottom >= probeY) {

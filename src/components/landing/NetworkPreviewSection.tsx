@@ -202,6 +202,7 @@ export function NetworkPreviewSection({
     >
       <div
         ref={networkWrapperRef}
+        data-network-wrapper="true"
         className="relative mx-auto w-full max-w-[1480px]"
       >
         <div
@@ -210,7 +211,7 @@ export function NetworkPreviewSection({
         >
           {/* Procedural 50-slot golden branching canopy fading cleanly under incoming WebGL stardust */}
           <div
-            className={`relative z-10 h-full w-full transition-[filter] duration-500 ${
+            className={`relative z-10 h-full w-full will-change-[opacity] transition-[filter] duration-500 ${
               menuOpen ? "pointer-events-none blur-[8px] brightness-[0.65]" : ""
             }`}
             style={{ opacity: "var(--network-canvas-opacity, 0)" }}
@@ -261,7 +262,7 @@ export function NetworkPreviewSection({
 
           {/* Bottom Conversational Assistant Voice Stage */}
           <div
-            className="pointer-events-none absolute inset-x-0 bottom-6 z-30 flex flex-col items-center px-5 text-center transition-opacity duration-300 sm:bottom-8"
+            className="pointer-events-none absolute inset-x-0 bottom-6 z-30 flex flex-col items-center px-5 text-center will-change-[opacity] transition-opacity duration-300 sm:bottom-8"
             style={{ opacity: "var(--network-ui-opacity, 0)" }}
           >
             <div className="pointer-events-auto flex w-full max-w-[580px] flex-col items-center gap-3">

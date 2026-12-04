@@ -97,18 +97,20 @@ const buildSilverPalette = (tintHex: string) => {
   const base = parseHexRgb(tintHex, [0.768, 0.776, 0.808]);
   const platinum: [number, number, number] = [0.985, 0.99, 1.0];
   const slate: [number, number, number] = [0.08, 0.084, 0.096];
+  const tones: [number, number, number][] = [
+    mixRgb(base, slate, 0.36),
+    mixRgb(base, slate, 0.16),
+    base,
+    mixRgb(base, platinum, 0.56),
+    mixRgb(base, platinum, 0.92),
+  ];
 
   return {
     rim: mixRgb(base, [0.82, 0.83, 0.87], 0.35),
     rimHot: platinum,
     rimDeep: mixRgb(base, slate, 0.58),
-    tones: [
-      mixRgb(base, slate, 0.36),
-      mixRgb(base, slate, 0.16),
-      base,
-      mixRgb(base, platinum, 0.56),
-      mixRgb(base, platinum, 0.92),
-    ],
+    tones,
+    tonesFlat: tones.flat(),
   };
 };
 
@@ -184,6 +186,7 @@ interface LogoSample {
   y: number;
   z: number;
   tone: number;
+  edgeDepth: number;
   s0: number;
   s1: number;
   s2: number;
@@ -245,6 +248,7 @@ const buildLogoDust = (requested: number) => {
       y,
       z: (random() * 2 - 1) * thickness * 0.45,
       tone,
+      edgeDepth,
       s0: tone === 4 ? 1.8 : random() < 0.22 ? 2.0 : 1.35,
       s1: random(),
       s2: 2.6 + random() * 3.4,
@@ -305,7 +309,7 @@ const buildLogoDust = (requested: number) => {
     home[idx * 4] = sample.x;
     home[idx * 4 + 1] = sample.y;
     home[idx * 4 + 2] = sample.z;
-    home[idx * 4 + 3] = sample.tone;
+    home[idx * 4 + 3] = sample.tone + clamp(sample.edgeDepth / 0.16, 0.0, 0.92) * 0.9;
     seed[idx * 4] = sample.s0;
     seed[idx * 4 + 1] = sample.s1;
     seed[idx * 4 + 2] = sample.s2;
@@ -374,6 +378,8 @@ interface RuntimeSettings {
 }
 
 interface StageTargets {
+  stageDocTop: number;
+  stageHeight: number;
   heroCx: number;
   heroCyDom: number;
   heroR: number;
@@ -758,8 +764,8 @@ export function NexusParticleLogo({
         flipY: false,
       });
 
-    const clusterCurveData = new Float32Array(DISSOLVE_CLUSTERS * 3 * 4);
-    const clusterCurveTex = dataTexture(clusterCurveData, 3, DISSOLVE_CLUSTERS);
+    const clusterCurveData = new Float32Array(DISSOLVE_CLUSTERS * 4 * 4);
+    const clusterCurveTex = dataTexture(clusterCurveData, 4, DISSOLVE_CLUSTERS);
     sharedClusterCurve.value = clusterCurveTex;
 
     interface DustLayer {
@@ -780,6 +786,8 @@ export function NexusParticleLogo({
 
     let dust: DustLayer | null = null;
     let cachedTargets: StageTargets = {
+      stageDocTop: 0,
+      stageHeight: 1800,
       heroCx: 500,
       heroCyDom: 400,
       heroR: 220,
@@ -815,39 +823,70 @@ export function NexusParticleLogo({
         const sectorU = (cId + 0.5) / DISSOLVE_CLUSTERS;
         const laneCentered = sectorU * 2 - 1;
         const fullWidthX = viewW * (0.04 + 0.92 * sectorU);
-        const dx = p3x - p0x;
-        const dy = Math.max(260, p3y - p0y);
-        const midLinearX = p0x + dx * 0.52;
-        const fullSpanPull = (fullWidthX - midLinearX) * 0.42;
 
-        const c1x = p0x + dx * 0.30 + fullSpanPull * 0.48;
-        const c1y = p0y + dy * 0.34 + (meta.zDepth - 0.5) * 44;
-        const c2x = p0x + dx * 0.76 + fullSpanPull * 0.72 + laneCentered * (viewW < 1024 ? 16 : 28);
-        const c2y = p0y + dy * 0.74;
+        // Funnel particles down into the lower spinning logo for a split second before Lightfall eruption
+        const heightNorm = clamp((heroCyDom + heroR * 0.72 - p0y) / Math.max(heroR * 1.45, 40), 0, 1);
+        const pourBlend = smooth(0.05, 0.75, heightNorm);
+        const pourTargetX =
+          heroCx +
+          (p0x - heroCx) * 0.48 +
+          laneCentered * heroR * 0.34 +
+          (meta.randA - 0.5) * heroR * 0.22;
+        const pourTargetY = heroCyDom + heroR * (0.56 + 0.22 * meta.zDepth);
+        const qx = p0x + (pourTargetX - p0x) * pourBlend;
+        const qy = Math.max(p0y + 18, p0y + (pourTargetY - p0y) * pourBlend);
+        const uPour = 0.08 + 0.16 * pourBlend;
+
+        const mPourX = p0x + (qx - p0x) * 0.45 + Math.max(0, heroCyDom - p0y) * 0.14;
+        const mPourY = p0y + (qy - p0y) * 0.58;
+
+        const dx = p3x - qx;
+        const dy = Math.max(240, p3y - qy);
+        const midLinearX = qx + dx * 0.52;
+        const fullSpanPull = (fullWidthX - midLinearX) * 0.46;
+        const rawC1x = qx + dx * 0.30 + fullSpanPull * 0.48;
+        const rawC1y = qy + dy * 0.36 + (meta.zDepth - 0.5) * 40;
+
+        // Blend departure tangent with lower-logo pour exit vector for zero kink
+        const tx = qx - mPourX;
+        const ty = qy - mPourY;
+        const tLen = Math.hypot(tx, ty) || 1;
+        const c1Len = Math.hypot(rawC1x - qx, rawC1y - qy);
+        const c1x = qx + (rawC1x - qx) * 0.68 + (tx / tLen) * c1Len * 0.24;
+        const c1y = qy + (rawC1y - qy) * 0.68 + (ty / tLen) * c1Len * 0.24;
+
+        const c2x = qx + dx * 0.76 + fullSpanPull * 0.72 + laneCentered * (viewW < 1024 ? 16 : 28);
+        const c2y = qy + dy * 0.74;
 
         const bottomFirst = smooth(-0.92, 0.92, ry);
-        const cStart = bottomFirst * 0.20 + meta.randA * 0.09;
-        const cDur = 0.56 + meta.randB * 0.12;
+        const cStart = bottomFirst * 0.14 + meta.randA * 0.07;
+        const cDur = 0.60 + meta.randB * 0.12;
         const cEnd = Math.min(cStart + cDur, 0.985);
 
         const r0Off = cId * 4;
         const r1Off = stride + cId * 4;
         const r2Off = stride * 2 + cId * 4;
+        const r3Off = stride * 3 + cId * 4;
 
         clusterCurveData[r0Off] = p0x;
         clusterCurveData[r0Off + 1] = p0y;
-        clusterCurveData[r0Off + 2] = c1x;
-        clusterCurveData[r0Off + 3] = c1y;
+        clusterCurveData[r0Off + 2] = mPourX;
+        clusterCurveData[r0Off + 3] = mPourY;
 
-        clusterCurveData[r1Off] = c2x;
-        clusterCurveData[r1Off + 1] = c2y;
-        clusterCurveData[r1Off + 2] = p3x;
-        clusterCurveData[r1Off + 3] = p3y;
+        clusterCurveData[r1Off] = qx;
+        clusterCurveData[r1Off + 1] = qy;
+        clusterCurveData[r1Off + 2] = c1x;
+        clusterCurveData[r1Off + 3] = c1y;
 
-        clusterCurveData[r2Off] = cStart;
-        clusterCurveData[r2Off + 1] = cEnd;
-        clusterCurveData[r2Off + 2] = meta.zDepth;
-        clusterCurveData[r2Off + 3] = meta.phase;
+        clusterCurveData[r2Off] = c2x;
+        clusterCurveData[r2Off + 1] = c2y;
+        clusterCurveData[r2Off + 2] = p3x;
+        clusterCurveData[r2Off + 3] = p3y;
+
+        clusterCurveData[r3Off] = cStart;
+        clusterCurveData[r3Off + 1] = cEnd;
+        clusterCurveData[r3Off + 2] = meta.zDepth;
+        clusterCurveData[r3Off + 3] = uPour;
       }
 
       clusterCurveTex.image = clusterCurveData;
@@ -954,7 +993,11 @@ export function NexusParticleLogo({
     let releaseSpin = 0;
     let glideStartY = 0;
     let glideTargetY = 0;
-    let transitionStartMs = 0;
+    let transitionStartNow = -1;
+    let lastAppliedScrollY = -1;
+    let lastCanvasOp = -1;
+    let lastUiOp = -1;
+    let stageTransitionFlag = false;
     let landGuardUntil = 0;
     let heroGuardUntil = 0;
     let wheelDownAccum = 0;
@@ -990,14 +1033,28 @@ export function NexusParticleLogo({
       };
     };
 
-    const clampScrollInstant = (y: number) => {
+    const setTransitioningAttr = (active: boolean) => {
+      if (stageTransitionFlag === active) return;
+      stageTransitionFlag = active;
+      if (active) {
+        document.documentElement.dataset.stageTransitioning = 'true';
+      } else {
+        delete document.documentElement.dataset.stageTransitioning;
+      }
+    };
+
+    const clampScrollInstant = (y: number): number => {
+      const rounded = Math.max(0, Math.round(y));
+      if (rounded === lastAppliedScrollY) return rounded;
       programmaticScroll = true;
       window.scrollTo({
-        top: Math.max(0, Math.round(y)),
+        top: rounded,
         left: 0,
         behavior: 'instant' as ScrollBehavior,
       });
       programmaticScroll = false;
+      lastAppliedScrollY = rounded;
+      return rounded;
     };
 
     const measureTargets = () => {
@@ -1006,6 +1063,8 @@ export function NexusParticleLogo({
 
       const viewW = window.innerWidth || 1440;
       const viewH = window.innerHeight || 900;
+      const stageDocTop = stageRect.top + window.scrollY;
+      const stageHeight = stageRect.height > 100 ? stageRect.height : viewH * 2;
       let heroCx = viewW * 0.72;
       let heroCyDom = viewH * 0.48;
       let heroR = Math.min(viewW, viewH) * 0.28;
@@ -1052,6 +1111,8 @@ export function NexusParticleLogo({
       }
 
       cachedTargets = {
+        stageDocTop,
+        stageHeight,
         heroCx,
         heroCyDom,
         heroR,
@@ -1065,11 +1126,8 @@ export function NexusParticleLogo({
       };
     };
 
-    const getWorkspaceScrollTop = () => {
-      const stageRect = getStageRect();
-      const stageDocTop = stageRect.top + window.scrollY;
-      return Math.max(100, Math.round(stageDocTop + cachedTargets.workspaceTopDoc));
-    };
+    const getWorkspaceScrollTop = () =>
+      Math.max(100, Math.round(cachedTargets.stageDocTop + cachedTargets.workspaceTopDoc));
 
     let resizePending = true;
     const applyResize = () => {
@@ -1088,8 +1146,8 @@ export function NexusParticleLogo({
       const bh = Math.max(1, gl.canvas.height);
       sceneTarget.setSize(bw, bh);
 
-      const halfW = Math.max(1, Math.round(bw * 0.35));
-      const halfH = Math.max(1, Math.round(bh * 0.35));
+      const halfW = Math.max(1, Math.round(bw * 0.25));
+      const halfH = Math.max(1, Math.round(bh * 0.25));
       bloomA.setSize(halfW, halfH);
       bloomB.setSize(halfW, halfH);
       clearTarget(bloomA);
@@ -1109,6 +1167,7 @@ export function NexusParticleLogo({
       if (reducedMotion) {
         phase = 'NETWORK';
         storyClock = 1;
+        setTransitioningAttr(false);
         return;
       }
       if (phase === 'TO_NETWORK' || phase === 'NETWORK') return;
@@ -1117,9 +1176,9 @@ export function NexusParticleLogo({
       releaseSpin = spinClock;
       updateClusterCurves(releaseSpin);
       phase = 'TO_NETWORK';
-      const nowMs = performance.now();
-      transitionStartMs = nowMs;
-      last = nowMs;
+      setTransitioningAttr(true);
+      transitionStartNow = -1;
+      lastAppliedScrollY = -1;
       glideStartY = clamp(startY ?? window.scrollY, 0, Math.min(36, wsTop * 0.35));
       glideTargetY = wsTop;
       wheelDownAccum = 0;
@@ -1134,6 +1193,7 @@ export function NexusParticleLogo({
       if (reducedMotion) {
         phase = 'HERO';
         storyClock = 0;
+        setTransitioningAttr(false);
         return;
       }
       if (phase === 'TO_HERO' || phase === 'HERO') return;
@@ -1141,9 +1201,9 @@ export function NexusParticleLogo({
       updateClusterCurves(releaseSpin);
       const wsTop = getWorkspaceScrollTop();
       phase = 'TO_HERO';
-      const nowMs = performance.now();
-      transitionStartMs = nowMs;
-      last = nowMs;
+      setTransitioningAttr(true);
+      transitionStartNow = -1;
+      lastAppliedScrollY = -1;
       glideStartY = clamp(startY ?? wsTop, Math.round(wsTop * 0.85), wsTop);
       glideTargetY = 0;
       wheelDownAccum = 0;
@@ -1157,6 +1217,9 @@ export function NexusParticleLogo({
     const bypassStageLock = () => {
       phase = 'NETWORK';
       storyClock = 1;
+      setTransitioningAttr(false);
+      transitionStartNow = -1;
+      lastAppliedScrollY = -1;
       landGuardUntil = 0;
       heroGuardUntil = 0;
       wheelDownAccum = 0;
@@ -1165,6 +1228,9 @@ export function NexusParticleLogo({
       if (netWrap) {
         netWrap.style.setProperty('--network-canvas-opacity', '1');
         netWrap.style.setProperty('--network-ui-opacity', '1');
+        delete netWrap.dataset.canvasHidden;
+        lastCanvasOp = 1;
+        lastUiOp = 1;
       }
       start();
     };
@@ -1195,9 +1261,48 @@ export function NexusParticleLogo({
       last = now;
       if (!s) return;
 
-      const stageRect = getStageRect();
-      const stageVisible = stageRect.bottom >= -40 && stageRect.top <= height + 40;
-      if (!stageVisible) {
+      const moving = !s.paused && !reducedMotion;
+      introClock = s.intro && !reducedMotion ? Math.min(1, introClock + dt / INTRO_SECONDS) : 1;
+
+      let activeScrollY = window.scrollY;
+      if (reducedMotion) {
+        storyClock = phase === 'NETWORK' ? 1 : 0;
+        setTransitioningAttr(false);
+      } else if (phase === 'TO_NETWORK') {
+        if (transitionStartNow < 0) transitionStartNow = now;
+        const elapsedMs = Math.max(0, now - transitionStartNow);
+        storyClock = clamp(elapsedMs / (STORY_FORWARD_SECONDS * 1000), 0, 1);
+        const camT = quintic(clamp((storyClock - 0.04) / 0.84, 0, 1));
+        activeScrollY = clampScrollInstant(glideStartY + (glideTargetY - glideStartY) * camT);
+        if (storyClock >= 1) {
+          phase = 'NETWORK';
+          setTransitioningAttr(false);
+          transitionStartNow = -1;
+          landGuardUntil = performance.now() + POST_LAND_GUARD_MS;
+          activeScrollY = clampScrollInstant(glideTargetY);
+        }
+      } else if (phase === 'TO_HERO') {
+        if (transitionStartNow < 0) transitionStartNow = now;
+        const elapsedMs = Math.max(0, now - transitionStartNow);
+        storyClock = clamp(1 - elapsedMs / (STORY_REVERSE_SECONDS * 1000), 0, 1);
+        const revT = quintic(clamp((1 - storyClock) / 0.92, 0, 1));
+        activeScrollY = clampScrollInstant(glideStartY * (1 - revT));
+        if (storyClock <= 0) {
+          phase = 'HERO';
+          setTransitioningAttr(false);
+          transitionStartNow = -1;
+          spinClock = releaseSpin;
+          heroGuardUntil = performance.now() + POST_HERO_GUARD_MS;
+          activeScrollY = clampScrollInstant(0);
+        }
+      } else {
+        storyClock = phase === 'NETWORK' ? 1 : 0;
+        setTransitioningAttr(false);
+      }
+
+      const stageTop = cachedTargets.stageDocTop - activeScrollY;
+      const stageBottom = stageTop + cachedTargets.stageHeight;
+      if (stageBottom < -40 || stageTop > height + 40) {
         if (wasStageVisible) {
           wasStageVisible = false;
           renderer.bindFramebuffer({ buffer: null });
@@ -1209,45 +1314,25 @@ export function NexusParticleLogo({
       }
       wasStageVisible = true;
 
-      const moving = !s.paused && !reducedMotion;
-      introClock = s.intro && !reducedMotion ? Math.min(1, introClock + dt / INTRO_SECONDS) : 1;
-
-      const elapsedMs = Math.max(0, performance.now() - transitionStartMs);
-      if (reducedMotion) {
-        storyClock = phase === 'NETWORK' ? 1 : 0;
-      } else if (phase === 'TO_NETWORK') {
-        storyClock = clamp(elapsedMs / (STORY_FORWARD_SECONDS * 1000), 0, 1);
-        const camT = quintic(clamp((storyClock - 0.04) / 0.84, 0, 1));
-        clampScrollInstant(glideStartY + (glideTargetY - glideStartY) * camT);
-        if (storyClock >= 1) {
-          phase = 'NETWORK';
-          landGuardUntil = performance.now() + POST_LAND_GUARD_MS;
-          clampScrollInstant(glideTargetY);
-        }
-      } else if (phase === 'TO_HERO') {
-        storyClock = clamp(1 - elapsedMs / (STORY_REVERSE_SECONDS * 1000), 0, 1);
-        const revT = quintic(clamp((1 - storyClock) / 0.92, 0, 1));
-        clampScrollInstant(glideStartY * (1 - revT));
-        if (storyClock <= 0) {
-          phase = 'HERO';
-          spinClock = releaseSpin;
-          heroGuardUntil = performance.now() + POST_HERO_GUARD_MS;
-          clampScrollInstant(0);
-        }
-      } else {
-        storyClock = phase === 'NETWORK' ? 1 : 0;
-      }
-
       const netWrap = refsRef.current.networkWrapperRef?.current;
       if (netWrap) {
         const canvasOpacity = reducedMotion ? 1 : smooth(0.58, 0.94, storyClock);
         const uiOpacity = reducedMotion ? 1 : smooth(0.72, 0.98, storyClock);
-        netWrap.style.setProperty('--network-canvas-opacity', canvasOpacity.toFixed(4));
-        netWrap.style.setProperty('--network-ui-opacity', uiOpacity.toFixed(4));
+        if (Math.abs(canvasOpacity - lastCanvasOp) >= 0.002 || lastCanvasOp < 0) {
+          lastCanvasOp = canvasOpacity;
+          netWrap.style.setProperty('--network-canvas-opacity', canvasOpacity.toFixed(4));
+          if (canvasOpacity <= 0.005) {
+            netWrap.dataset.canvasHidden = 'true';
+          } else {
+            delete netWrap.dataset.canvasHidden;
+          }
+        }
+        if (Math.abs(uiOpacity - lastUiOp) >= 0.002 || lastUiOp < 0) {
+          lastUiOp = uiOpacity;
+          netWrap.style.setProperty('--network-ui-opacity', uiOpacity.toFixed(4));
+        }
       }
 
-      const liveStageRect = getStageRect();
-      const stageTop = liveStageRect.top;
       const presence = smooth(0, 0.4, introClock);
       const { heroCx, heroCyDom, heroR, heroBottomDom } = cachedTargets;
       const heroCyViewDom = stageTop + heroCyDom;
@@ -1309,14 +1394,16 @@ export function NexusParticleLogo({
       look.x += look.vx * dt;
       look.y += look.vy * dt;
       const swing = clamp(s.sway, 0, 1);
-      dustShared.uTurn.value = [
-        (swing * 0.34 * Math.sin(swayClock * 0.23) + look.x * 0.24) * (1.0 - smooth(0.0, 0.25, storyClock)),
-        (swing * 0.1 * Math.sin(swayClock * 0.17 + 1.3) - look.y * 0.14) * (1.0 - smooth(0.0, 0.25, storyClock)),
-      ];
+      const turnScale = 1.0 - smooth(0.0, 0.25, storyClock);
+      dustShared.uTurn.value[0] = (swing * 0.34 * Math.sin(swayClock * 0.23) + look.x * 0.24) * turnScale;
+      dustShared.uTurn.value[1] = (swing * 0.1 * Math.sin(swayClock * 0.17 + 1.3) - look.y * 0.14) * turnScale;
 
-      sharedCenter.value = [heroCx, heroCyViewWebgl];
-      sharedHeroCenterDoc.value = [heroCx, heroCyDom];
-      sharedViewport.value = [width, height];
+      sharedCenter.value[0] = heroCx;
+      sharedCenter.value[1] = heroCyViewWebgl;
+      sharedHeroCenterDoc.value[0] = heroCx;
+      sharedHeroCenterDoc.value[1] = heroCyDom;
+      sharedViewport.value[0] = width;
+      sharedViewport.value[1] = height;
       sharedStageTop.value = stageTop;
       sharedRadius.value = heroR;
       sharedDpr.value = renderer.dpr;
@@ -1329,7 +1416,7 @@ export function NexusParticleLogo({
       dustUniforms.uTwinkle.value = clamp(s.twinkle, 0, 1);
       dustUniforms.uPointScale.value = Math.max(1.38, heroR / 225);
       dustUniforms.uReveal.value = introClock;
-      dustUniforms.uTones.value = pColors.tones.flat();
+      dustUniforms.uTones.value = pColors.tonesFlat;
       dustUniforms.uRimTone.value = pColors.rim;
       dustUniforms.uShape.value = s.particleShape === 'square' ? 0 : 1;
       dustUniforms.uCascadePresence.value = smooth(0.42, 0.96, introClock);
@@ -1339,7 +1426,7 @@ export function NexusParticleLogo({
       outlineUniforms.uRimHot.value = pColors.rimHot;
       outlineUniforms.uRimDeep.value = pColors.rimDeep;
 
-      compositeUniforms.uStageBottomWebgl.value = height - liveStageRect.bottom;
+      compositeUniforms.uStageBottomWebgl.value = height - stageBottom;
 
       const layer = dust;
       if (layer && stirMesh && (stirEnergy > 0.002 || kick)) stirring = SETTLE_SECONDS;
@@ -1445,7 +1532,7 @@ export function NexusParticleLogo({
       pointer.inside = true;
 
       const { heroCx, heroCyDom, heroR } = cachedTargets;
-      const stageTopNow = getStageRect().top;
+      const stageTopNow = cachedTargets.stageDocTop - window.scrollY;
       const activeR = Math.max(heroR, 30);
       const kx = (lx - heroCx) / activeR;
       const ky = (stageTopNow + heroCyDom - ly) / activeR;
@@ -1597,6 +1684,7 @@ export function NexusParticleLogo({
 
     const onScroll = () => {
       if (programmaticScroll) return;
+      lastAppliedScrollY = -1;
       const wsTop = getWorkspaceScrollTop();
       const heroH = Math.max(360, cachedTargets.heroSectionH || window.innerHeight || 900);
       const triggerDown = clamp(heroH * 0.075, 44, 80);
@@ -1680,6 +1768,7 @@ export function NexusParticleLogo({
     return () => {
       alive = false;
       cancelAnimationFrame(raf);
+      delete document.documentElement.dataset.stageTransitioning;
       resizeObserver.disconnect();
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerdown', onPointerDown);

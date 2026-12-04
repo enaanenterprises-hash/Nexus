@@ -2081,15 +2081,19 @@ export function BranchingNetworkCanvas({
     const ctx = canvas?.getContext("2d");
     if (!canvas || !ctx) return;
 
+    const networkWrapper = canvas.closest<HTMLElement>("[data-network-wrapper='true']");
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     reduceMotionRef.current = reduceMotion;
     if (reduceMotion) introProgressRef.current = 1;
     let frame = 0;
     let last = 0;
     let active = !paused;
+    let needsFit = true;
 
     const resize = () => {
+      needsFit = true;
       fitCanvas(canvas, ctx);
+      needsFit = false;
       drawFrameRef.current(ctx, elapsedRef.current, 0);
     };
 
@@ -2102,8 +2106,15 @@ export function BranchingNetworkCanvas({
       if (!last) last = now;
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
+      if (networkWrapper?.dataset.canvasHidden === "true") {
+        frame = requestAnimationFrame(tick);
+        return;
+      }
       elapsedRef.current += dt;
-      fitCanvas(canvas, ctx);
+      if (needsFit || canvas.width === 0) {
+        fitCanvas(canvas, ctx);
+        needsFit = false;
+      }
       drawFrameRef.current(ctx, elapsedRef.current, dt);
       frame = requestAnimationFrame(tick);
     };
@@ -2120,8 +2131,13 @@ export function BranchingNetworkCanvas({
       }
     });
 
+    const markNeedsFit = () => {
+      needsFit = true;
+    };
+
     const ro = new ResizeObserver(resize);
     ro.observe(canvas);
+    window.addEventListener("resize", markNeedsFit, { passive: true });
     resize();
     if (!reduceMotion && active && frame === 0) {
       frame = requestAnimationFrame(tick);
@@ -2131,6 +2147,7 @@ export function BranchingNetworkCanvas({
       cancelAnimationFrame(frame);
       stopVis();
       ro.disconnect();
+      window.removeEventListener("resize", markNeedsFit);
     };
   }, [paused]);
 
