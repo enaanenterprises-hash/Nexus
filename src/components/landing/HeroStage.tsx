@@ -188,7 +188,7 @@ export function HeroStage() {
         sway={0.32}
         twinkle={0.72}
         dustSpeed={1.35}
-        hoverStrength={0.8}
+        hoverStrength={0.55}
         onIntroStart={handleIntroStart}
       />
     </div>

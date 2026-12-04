@@ -15,8 +15,8 @@ const WELCOME_GREETINGS = [
   { text: "خوش آمدید", lang: "ur", dir: "rtl" as const, compact: false },
 ] as const;
 
-const CYCLE_INTERVAL_MS = 3400;
-const EXIT_CLEANUP_MS = 700;
+const CYCLE_INTERVAL_MS = 3800;
+const EXIT_CLEANUP_MS = 1100;
 
 function shuffleIndices(excludeIdx: number): number[] {
   const pool: number[] = [];
@@ -33,7 +33,7 @@ function shuffleIndices(excludeIdx: number): number[] {
 }
 
 const BASE_TYPOGRAPHY =
-  "font-literary text-[clamp(2.25rem,8.6vw,3rem)] font-normal leading-[1.08] tracking-[-0.036em] lg:text-[clamp(3.35rem,5.05vw,5.15rem)]";
+  "font-literary text-[clamp(2.25rem,8.6vw,3rem)] font-normal leading-[1.22] tracking-[-0.036em] lg:text-[clamp(3.35rem,5.05vw,5.15rem)]";
 
 export function MultilingualWelcome({
   revealed,
@@ -51,6 +51,7 @@ export function MultilingualWelcome({
   const [currentIdx, setCurrentIdx] = useState<number>(0);
   const [prevIdx, setPrevIdx] = useState<number | null>(null);
   const [cycleKey, setCycleKey] = useState<number>(0);
+  const [isSwapping, setIsSwapping] = useState<boolean>(false);
 
   useEffect(() => {
     const el = rootRef.current;
@@ -87,6 +88,7 @@ export function MultilingualWelcome({
       const next = bagRef.current.pop() ?? (prev + 1) % WELCOME_GREETINGS.length;
 
       currentIdxRef.current = next;
+      setIsSwapping(true);
       setPrevIdx(prev);
       setCurrentIdx(next);
       setCycleKey((k) => k + 1);
@@ -96,6 +98,7 @@ export function MultilingualWelcome({
       }
       exitTimerRef.current = window.setTimeout(() => {
         setPrevIdx(null);
+        setIsSwapping(false);
         exitTimerRef.current = null;
       }, EXIT_CLEANUP_MS);
     }, CYCLE_INTERVAL_MS);
@@ -119,33 +122,33 @@ export function MultilingualWelcome({
       aria-label="Welcome"
       className={`select-none ${className}`.trim()}
     >
-      <div className="hero-line-mask">
-        <div
-          className={`hero-line-inner hero-line-inner--1 inline-grid items-center justify-items-end text-right ${BASE_TYPOGRAPHY}`}
-        >
-          {previous ? (
+      <div className={`welcome-aperture ${BASE_TYPOGRAPHY}`}>
+        <div className="hero-line-inner hero-line-inner--1">
+          <span className="welcome-stage">
+            {previous ? (
+              <span
+                key={`out-${cycleKey}`}
+                lang={previous.lang}
+                dir={previous.dir}
+                aria-hidden="true"
+                className={`welcome-slot welcome-swap-out ${
+                  previous.compact ? "text-[0.68em] sm:text-[0.76em] lg:text-[0.74em]" : ""
+                }`}
+              >
+                <span className="hero-silver-ink">{previous.text}</span>
+              </span>
+            ) : null}
+
             <span
-              key={`out-${cycleKey}`}
-              lang={previous.lang}
-              dir={previous.dir}
-              aria-hidden="true"
-              className={`welcome-swap-out col-start-1 row-start-1 whitespace-nowrap ${
-                previous.compact ? "text-[0.68em] sm:text-[0.76em] lg:text-[0.74em]" : ""
+              key={`in-${cycleKey}`}
+              lang={current.lang}
+              dir={current.dir}
+              className={`welcome-slot ${isSwapping ? "welcome-swap-in" : ""} ${
+                current.compact ? "text-[0.68em] sm:text-[0.76em] lg:text-[0.74em]" : ""
               }`}
             >
-              <span className="hero-silver-ink">{previous.text}</span>
+              <span className="hero-silver-ink">{current.text}</span>
             </span>
-          ) : null}
-
-          <span
-            key={`in-${cycleKey}`}
-            lang={current.lang}
-            dir={current.dir}
-            className={`${cycleKey > 0 ? "welcome-swap-in " : ""}col-start-1 row-start-1 whitespace-nowrap ${
-              current.compact ? "text-[0.68em] sm:text-[0.76em] lg:text-[0.74em]" : ""
-            }`}
-          >
-            <span className="hero-silver-ink">{current.text}</span>
           </span>
         </div>
       </div>
