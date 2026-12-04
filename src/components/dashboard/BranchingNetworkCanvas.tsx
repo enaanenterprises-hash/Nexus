@@ -1259,7 +1259,7 @@ export function BranchingNetworkCanvas({
       ctx.globalCompositeOperation = "source-over";
       ctx.globalAlpha = 1;
       ctx.clearRect(0, 0, W, H);
-      ctx.fillStyle = cur.backgroundColor ?? (isLight ? "#faf8f2" : "#070709");
+      ctx.fillStyle = cur.backgroundColor ?? (isLight ? "#EDEAE4" : "#11100F");
       ctx.fillRect(0, 0, W, H);
 
       // Atmosphere glow matching GoldenNetwork
@@ -1268,7 +1268,7 @@ export function BranchingNetworkCanvas({
         radialGlow(ctx, liveCore, S * 0.58 * breathe, [
           [0, "rgba(255, 214, 88, 0.34)"],
           [0.42, "rgba(248, 192, 48, 0.14)"],
-          [1, "rgba(250, 248, 242, 0)"],
+          [1, "rgba(237, 234, 228, 0)"],
         ]);
       } else {
         ctx.globalCompositeOperation = "lighter";
@@ -1950,7 +1950,7 @@ export function BranchingNetworkCanvas({
             ctx.stroke();
 
             if (meta.monogram) {
-              ctx.fillStyle = isLight ? "#14151a" : "#f5f5f7";
+              ctx.fillStyle = isLight ? "#14151a" : "#EDEAE4";
               ctx.font = `600 ${bNode.tier === 1 ? 10 : 9}px ${resolveRuntimeFontFamily("sans")}`;
               ctx.textAlign = "center";
               ctx.textBaseline = "middle";
@@ -2472,7 +2472,7 @@ export function BranchingNetworkCanvas({
           className={`pointer-events-none absolute z-30 flex items-center gap-2 rounded-full border px-3 py-1.5 backdrop-blur-xl transition-opacity duration-150 ${
             isLight
               ? "border-[#0e0f12]/[0.12] bg-white/92 text-[#0e0f12] shadow-[0_8px_24px_-8px_rgba(14,15,18,0.16)]"
-              : "border-white/[0.14] bg-[#101116]/90 text-[#f5f5f7] shadow-[0_10px_28px_-8px_rgba(0,0,0,0.75)]"
+              : "border-white/[0.14] bg-[#101116]/90 text-[#EDEAE4] shadow-[0_10px_28px_-8px_rgba(0,0,0,0.75)]"
           }`}
           style={{
             left: `${clamp(

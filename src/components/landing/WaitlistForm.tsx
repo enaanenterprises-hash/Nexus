@@ -95,8 +95,8 @@ export function WaitlistForm({
           disabled={status === "loading"}
           className={
             isLight
-              ? "waitlist-submit-btn waitlist-submit-btn--light h-auto rounded-full bg-[#0A0A0A] font-medium text-[#F5F5F5] transition-colors hover:bg-[#23252c]"
-              : "waitlist-submit-btn h-auto rounded-full bg-[#F5F5F5] font-medium text-[#0A0A0A] transition-colors hover:bg-[#F5F5F5]/90"
+              ? "waitlist-submit-btn waitlist-submit-btn--light h-auto rounded-full bg-[#11100F] font-medium text-[#EDEAE4] transition-colors hover:bg-[#23252c]"
+              : "waitlist-submit-btn h-auto rounded-full bg-[#EDEAE4] font-medium text-[#11100F] transition-colors hover:bg-[#EDEAE4]/90"
           }
         >
           {status === "loading" ? "Joining…" : "Join waitlist"}

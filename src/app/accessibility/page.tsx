@@ -42,8 +42,8 @@ export default function AccessibilityPage() {
           reachable via standard tab sequences, with visible gold focus outlines (<code>:focus-visible</code>).
         </li>
         <li>
-          <strong>Contrast &amp; dark mode:</strong> High contrast color pairings featuring our near-white ink (
-          <code>#f5f5f7</code>) and warm gold accents against deep black backgrounds, meeting WCAG AA contrast minimums
+          <strong>Contrast &amp; dark mode:</strong> High contrast color pairings featuring our warm off-white ink (
+          <code>#EDEAE4</code>) and warm gold accents against deep charcoal backgrounds, meeting WCAG AA contrast minimums
           for body text and large headers.
         </li>
         <li>

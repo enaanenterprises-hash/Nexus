@@ -62,7 +62,7 @@ export interface NetworkPreviewSectionProps {
 }
 
 /**
- * Dark #0A0A0A interactive preview of the /dashboard Network stage:
+ * Dark #11100F interactive preview of the /dashboard Network stage:
  * seamlessly catches the dissolving Hero -> Lightfall particles onto its exact
  * 50-slot golden branching canopy, Singularity Core, and conversational assistant bar.
  */
@@ -198,7 +198,7 @@ export function NetworkPreviewSection({
       id="workspace"
       data-obsidian-band="true"
       aria-label="Nexus Network interactive preview"
-      className="relative w-full overflow-hidden bg-[#0A0A0A] pt-4 pb-10 sm:pt-8 sm:pb-14"
+      className="relative w-full overflow-hidden bg-[#11100F] pt-4 pb-10 sm:pt-8 sm:pb-14"
     >
       <div
         ref={networkWrapperRef}
@@ -207,7 +207,7 @@ export function NetworkPreviewSection({
       >
         <div
           ref={networkStageRef}
-          className="relative h-[660px] w-full overflow-hidden bg-[#0A0A0A] sm:h-[740px] lg:h-[min(88svh,820px)] lg:min-h-[680px]"
+          className="relative h-[660px] w-full overflow-hidden bg-[#11100F] sm:h-[740px] lg:h-[min(88svh,820px)] lg:min-h-[680px]"
         >
           {/* Procedural 50-slot golden branching canopy fading cleanly under incoming WebGL stardust */}
           <div
@@ -218,7 +218,7 @@ export function NetworkPreviewSection({
           >
             <BranchingNetworkCanvas
               theme="dark"
-              backgroundColor="#0A0A0A"
+              backgroundColor="#11100F"
               nodes={NETWORK_PREVIEW_NODES}
               links={NETWORK_PREVIEW_LINKS}
               energy={energy}
@@ -231,13 +231,13 @@ export function NetworkPreviewSection({
             />
           </div>
 
-          {/* Subtle top & bottom #0A0A0A feathered scrims for seamless Lightfall blend and high text contrast */}
+          {/* Subtle top & bottom #11100F feathered scrims for seamless Lightfall blend and high text contrast */}
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-x-0 top-0 z-10 h-20"
             style={{
               background:
-                "linear-gradient(180deg, #0A0A0A 0%, rgba(10, 10, 10, 0.55) 42%, rgba(10, 10, 10, 0) 100%)",
+                "linear-gradient(180deg, #11100F 0%, rgba(17, 16, 15, 0.55) 42%, rgba(17, 16, 15, 0) 100%)",
             }}
           />
           <div
@@ -245,7 +245,7 @@ export function NetworkPreviewSection({
             className="pointer-events-none absolute inset-0 z-10"
             style={{
               background:
-                "linear-gradient(0deg, rgba(10,10,10,0.96) 0%, rgba(10,10,10,0.62) 22%, rgba(10,10,10,0) 44%)",
+                "linear-gradient(0deg, rgba(17,16,15,0.96) 0%, rgba(17,16,15,0.62) 22%, rgba(17,16,15,0) 44%)",
             }}
           />
 
@@ -268,7 +268,7 @@ export function NetworkPreviewSection({
             <div className="pointer-events-auto flex w-full max-w-[580px] flex-col items-center gap-3">
               {!conversation ? (
                 <div className="flex flex-col items-center gap-1">
-                  <p className="font-editorial text-[clamp(1.75rem,2.9vw,2.45rem)] leading-[1.1] font-medium tracking-[-0.025em] text-[#F5F5F5]">
+                  <p className="font-editorial text-[clamp(1.75rem,2.9vw,2.45rem)] leading-[1.1] font-medium tracking-[-0.025em] text-[#EDEAE4]">
                     Hello, Elena
                   </p>
                   <p className="text-[12.5px] text-[#a1a1a6]">Hover a branch node or ask Nexus</p>
@@ -278,7 +278,7 @@ export function NetworkPreviewSection({
                   <p className="max-w-full truncate px-2 text-[12px] text-[#8e8e95]">
                     {conversation.sourceLabel} · {conversation.prompt}
                   </p>
-                  <p className="font-literary max-w-[52ch] text-[clamp(1.08rem,1.55vw,1.3rem)] leading-[1.38] text-[#F5F5F5]">
+                  <p className="font-literary max-w-[52ch] text-[clamp(1.08rem,1.55vw,1.3rem)] leading-[1.38] text-[#EDEAE4]">
                     {conversation.response || "Routing across linked branches…"}
                   </p>
                 </div>
@@ -287,7 +287,7 @@ export function NetworkPreviewSection({
               <div className="inline-flex items-center gap-2 text-[11.5px] font-medium">
                 <span
                   className={`h-1.5 w-1.5 rounded-full ${
-                    brainState === "idle" ? "bg-[#F5F5F5]/75" : "animate-pulse bg-[#F5F5F5]"
+                    brainState === "idle" ? "bg-[#EDEAE4]/75" : "animate-pulse bg-[#EDEAE4]"
                   }`}
                   aria-hidden="true"
                 />
@@ -307,7 +307,7 @@ export function NetworkPreviewSection({
                     key={item.id}
                     type="button"
                     onClick={() => triggerPrompt(item)}
-                    className="min-h-[34px] cursor-pointer rounded-full border border-white/[0.13] bg-[#121217]/80 px-3 py-1 text-[11.5px] font-medium text-[#d1d1d6] transition-colors hover:border-white/35 hover:text-[#F5F5F5]"
+                    className="min-h-[34px] cursor-pointer rounded-full border border-white/[0.13] bg-[#121217]/80 px-3 py-1 text-[11.5px] font-medium text-[#d1d1d6] transition-colors hover:border-white/35 hover:text-[#EDEAE4]"
                   >
                     {item.label}
                   </button>
@@ -324,12 +324,12 @@ export function NetworkPreviewSection({
                   onChange={(e) => setDraft(e.target.value)}
                   placeholder="Ask Nexus anything…"
                   aria-label="Try asking Nexus in the interactive preview"
-                  className="min-w-0 flex-1 bg-transparent text-[14px] text-[#F5F5F5] outline-none placeholder:text-[#8e8e95]"
+                  className="min-w-0 flex-1 bg-transparent text-[14px] text-[#EDEAE4] outline-none placeholder:text-[#8e8e95]"
                 />
                 <button
                   type="submit"
                   aria-label="Send preview message"
-                  className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-white/[0.16] text-[#F5F5F5] transition-colors hover:bg-[#F5F5F5] hover:text-[#0A0A0A]"
+                  className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-white/[0.16] text-[#EDEAE4] transition-colors hover:bg-[#EDEAE4] hover:text-[#11100F]"
                 >
                   <ArrowUp className="size-4" strokeWidth={1.85} aria-hidden="true" />
                 </button>
@@ -385,7 +385,7 @@ export function NetworkPreviewSection({
                 setMenuOpen(false);
                 triggerPrompt(NETWORK_PROMPTS[1]!);
               }}
-              className="node-menu-item text-[#b8b9c2] hover:text-[#F5F5F5]"
+              className="node-menu-item text-[#b8b9c2] hover:text-[#EDEAE4]"
             >
               <span className="node-menu-icon">
                 <span className="text-[11px] font-semibold">St</span>
@@ -407,7 +407,7 @@ export function NetworkPreviewSection({
                   sourceLabel: "Cinema ↔ Studio",
                 });
               }}
-              className="node-menu-item text-[#b8b9c2] hover:text-[#F5F5F5]"
+              className="node-menu-item text-[#b8b9c2] hover:text-[#EDEAE4]"
             >
               <span className="node-menu-icon">
                 <span className="text-[11px] font-semibold">Cn</span>
@@ -422,7 +422,7 @@ export function NetworkPreviewSection({
                 setMenuOpen(false);
                 triggerPrompt(NETWORK_PROMPTS[0]!);
               }}
-              className="node-menu-item text-[#b8b9c2] hover:text-[#F5F5F5]"
+              className="node-menu-item text-[#b8b9c2] hover:text-[#EDEAE4]"
             >
               <span className="node-menu-icon">
                 <span className="text-[11px] font-semibold">DB</span>
@@ -440,7 +440,7 @@ export function NetworkPreviewSection({
           <span>Live Network Preview · Hover nodes or ask Nexus</span>
           <Link
             href="/login"
-            className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap font-medium text-[#d1d1d6] transition-colors hover:text-[#F5F5F5]"
+            className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap font-medium text-[#d1d1d6] transition-colors hover:text-[#EDEAE4]"
           >
             <span>Open full workspace</span>
             <span aria-hidden="true">→</span>

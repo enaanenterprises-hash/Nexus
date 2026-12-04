@@ -133,7 +133,7 @@ export function FloatingWaitlistPill() {
             <div className="flex items-center gap-2.5">
               <span
                 className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${
-                  overDark ? "bg-[#27c93f] text-[#050507]" : "bg-[#15803d] text-[#F5F5F5]"
+                  overDark ? "bg-[#27c93f] text-[#050507]" : "bg-[#15803d] text-[#EDEAE4]"
                 }`}
               >
                 <Check className="h-3.5 w-3.5" strokeWidth={2.5} aria-hidden="true" />
@@ -152,8 +152,8 @@ export function FloatingWaitlistPill() {
               aria-label="Dismiss waitlist bar"
               className={`flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors ${
                 overDark
-                  ? "text-[#8e8e95] hover:bg-[#F5F5F5]/[0.08] hover:text-[#F5F5F5]"
-                  : "text-[#636570] hover:bg-[#0e0f12]/[0.06] hover:text-[#0e0f12]"
+                  ? "text-[#8e8e95] hover:bg-[#EDEAE4]/[0.08] hover:text-[#EDEAE4]"
+                  : "text-[#636570] hover:bg-[#11100F]/[0.06] hover:text-[#11100F]"
               }`}
             >
               <X className="h-3.5 w-3.5" strokeWidth={1.8} />
@@ -176,8 +176,8 @@ export function FloatingWaitlistPill() {
               placeholder={status === "error" && message ? message : "Enter your email to be notified"}
               className={`min-h-[38px] min-w-0 flex-1 bg-transparent px-1.5 text-[14px] focus:outline-none ${
                 overDark
-                  ? "text-[#F5F5F5] placeholder:text-[#8e8e95]"
-                  : "text-[#0e0f12] placeholder:text-[#636570]"
+                  ? "text-[#EDEAE4] placeholder:text-[#8e8e95]"
+                  : "text-[#11100F] placeholder:text-[#636570]"
               }`}
             />
             <button
@@ -185,8 +185,8 @@ export function FloatingWaitlistPill() {
               disabled={status === "loading"}
               className={`gal-btn-tactile inline-flex min-h-[38px] shrink-0 cursor-pointer items-center gap-1 rounded-full px-4 text-[13.5px] font-medium focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-60 ${
                 overDark
-                  ? "bg-[#F5F5F5] text-[#09090b] hover:bg-[#F5F5F5] focus-visible:outline-white/75"
-                  : "bg-[#0e0f12] text-[#F5F5F5] hover:bg-[#252730] focus-visible:outline-[#0e0f12]"
+                  ? "bg-[#EDEAE4] text-[#11100F] hover:bg-[#EDEAE4] focus-visible:outline-white/75"
+                  : "bg-[#11100F] text-[#EDEAE4] hover:bg-[#252730] focus-visible:outline-[#11100F]"
               }`}
             >
               <span>{status === "loading" ? "…" : "Join beta"}</span>
@@ -198,8 +198,8 @@ export function FloatingWaitlistPill() {
               aria-label="Dismiss waitlist bar"
               className={`flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 ${
                 overDark
-                  ? "text-[#8e8e95] hover:bg-[#F5F5F5]/[0.08] hover:text-[#F5F5F5] focus-visible:outline-white/75"
-                  : "text-[#636570] hover:bg-[#0e0f12]/[0.06] hover:text-[#0e0f12] focus-visible:outline-[#0e0f12]"
+                  ? "text-[#8e8e95] hover:bg-[#EDEAE4]/[0.08] hover:text-[#EDEAE4] focus-visible:outline-white/75"
+                  : "text-[#636570] hover:bg-[#11100F]/[0.06] hover:text-[#11100F] focus-visible:outline-[#11100F]"
               }`}
             >
               <X className="h-3.5 w-3.5" strokeWidth={1.8} />

@@ -1000,12 +1000,12 @@ export const SetupCanvas = memo(function SetupCanvas({
       ctx.globalAlpha = 1;
       if (isLight) {
         const bgGrad = ctx.createRadialGradient(cx, cy, 0, cx, cy, diag * 0.75);
-        bgGrad.addColorStop(0, "#f2f1ed");
-        bgGrad.addColorStop(0.55, "#eceae5");
-        bgGrad.addColorStop(1, "#e4e1db");
+        bgGrad.addColorStop(0, "#EDEAE4");
+        bgGrad.addColorStop(0.55, "#e7e3dc");
+        bgGrad.addColorStop(1, "#dfd9cf");
         ctx.fillStyle = bgGrad;
       } else {
-        ctx.fillStyle = "#000000";
+        ctx.fillStyle = "#11100F";
       }
       ctx.fillRect(0, 0, width, height);
 

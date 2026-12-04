@@ -105,7 +105,7 @@ function LeftArtifact({ id }: { id: WorkflowId }) {
     return (
       <div className={`${GLASS_CARD} p-4`}>
         <div className="flex items-center justify-between text-[12px]">
-          <span className="font-medium text-[#F5F5F5]">Studio</span>
+          <span className="font-medium text-[#EDEAE4]">Studio</span>
           <span className="text-[#8e8e95] tabular-nums">3 takes</span>
         </div>
         <div className="mt-3 space-y-2">
@@ -126,7 +126,7 @@ function LeftArtifact({ id }: { id: WorkflowId }) {
                   <span
                     key={i}
                     className={`w-[3px] shrink-0 rounded-full ${
-                      track.selected ? "bg-[#F5F5F5]" : "bg-[#8e8e95]"
+                      track.selected ? "bg-[#EDEAE4]" : "bg-[#8e8e95]"
                     }`}
                     style={{ height: `${h}%` }}
                   />
@@ -146,7 +146,7 @@ function LeftArtifact({ id }: { id: WorkflowId }) {
     return (
       <div className={`${GLASS_CARD} p-4`}>
         <div className="flex items-center justify-between text-[12px]">
-          <span className="font-medium text-[#F5F5F5]">Studio · Lecture 04</span>
+          <span className="font-medium text-[#EDEAE4]">Studio · Lecture 04</span>
           <span className="font-mono text-[11.5px] text-[#d1d1d6] tabular-nums">52:18</span>
         </div>
         <div className="mt-4 rounded-[10px] border border-white/[0.08] bg-[#101116]/90 p-3.5">
@@ -155,7 +155,7 @@ function LeftArtifact({ id }: { id: WorkflowId }) {
               <span
                 key={i}
                 className={`w-[3px] shrink-0 rounded-full ${
-                  i === 4 || i === 11 || i === 16 || i === 20 ? "bg-[#F5F5F5]" : "bg-white/25"
+                  i === 4 || i === 11 || i === 16 || i === 20 ? "bg-[#EDEAE4]" : "bg-white/25"
                 }`}
                 style={{ height: `${h}%` }}
               />
@@ -175,13 +175,13 @@ function LeftArtifact({ id }: { id: WorkflowId }) {
     return (
       <div className={`${GLASS_CARD} p-4`}>
         <div className="flex items-center justify-between text-[12px]">
-          <span className="font-medium text-[#F5F5F5]">Google Calendar</span>
+          <span className="font-medium text-[#EDEAE4]">Google Calendar</span>
           <span className="text-[#8e8e95] tabular-nums">Thu 19</span>
         </div>
         <div className="mt-3.5 flex items-stretch gap-3 rounded-[10px] border border-white/[0.08] bg-[#101116]/90 p-3.5">
-          <span className="w-[3px] shrink-0 rounded-full bg-[#F5F5F5]" aria-hidden="true" />
+          <span className="w-[3px] shrink-0 rounded-full bg-[#EDEAE4]" aria-hidden="true" />
           <div className="min-w-0 flex-1">
-            <p className="text-[14px] font-medium text-[#F5F5F5]">Deep Work</p>
+            <p className="text-[14px] font-medium text-[#EDEAE4]">Deep Work</p>
             <p className="mt-1 font-mono text-[12px] text-[#9d9da6] tabular-nums">14:00 – 14:50</p>
           </div>
           <span className="inline-flex items-center gap-1.5 self-center rounded-full border border-white/[0.12] bg-white/[0.05] px-2.5 py-0.5 text-[11px] text-[#d1d1d6]">
@@ -196,13 +196,13 @@ function LeftArtifact({ id }: { id: WorkflowId }) {
   return (
     <div className={`${GLASS_CARD} p-4`}>
       <div className="flex items-center justify-between text-[12px]">
-        <span className="font-medium text-[#F5F5F5]">Gmail · Receipt</span>
+        <span className="font-medium text-[#EDEAE4]">Gmail · Receipt</span>
         <span className="text-[#8e8e95] tabular-nums">#4082</span>
       </div>
       <div className="mt-3.5 rounded-[10px] border border-white/[0.08] bg-[#101116]/90 p-3.5">
         <div className="flex items-baseline justify-between gap-3">
           <span className="text-[13.5px] font-medium text-[#d1d1d6]">Linear Orbit</span>
-          <span className="text-[20px] font-light tracking-[-0.02em] text-[#F5F5F5] tabular-nums">
+          <span className="text-[20px] font-light tracking-[-0.02em] text-[#EDEAE4] tabular-nums">
             $48.00
           </span>
         </div>
@@ -226,7 +226,7 @@ function RightArtifact({ id }: { id: WorkflowId }) {
         <div className={`${GLASS_CARD} flex items-center justify-between gap-3 px-4 py-3.5`}>
           <div className="flex items-center gap-3">
             <FolderUp className="size-4 text-[#d1d1d6]" strokeWidth={1.6} aria-hidden="true" />
-            <span className="text-[13.5px] font-medium text-[#F5F5F5]">Drive · Q4 Clips</span>
+            <span className="text-[13.5px] font-medium text-[#EDEAE4]">Drive · Q4 Clips</span>
           </div>
           <span className="rounded-full border border-white/[0.1] bg-[#101116]/90 px-2.5 py-0.5 font-mono text-[11.5px] text-[#d1d1d6] tabular-nums">
             2 .wav
@@ -236,10 +236,10 @@ function RightArtifact({ id }: { id: WorkflowId }) {
         <div className={`${GLASS_CARD} flex items-center justify-between gap-3 px-4 py-3.5`}>
           <div className="flex items-center gap-3">
             <Mail className="size-4 text-[#d1d1d6]" strokeWidth={1.6} aria-hidden="true" />
-            <span className="text-[13.5px] font-medium text-[#F5F5F5]">Elena Vance</span>
+            <span className="text-[13.5px] font-medium text-[#EDEAE4]">Elena Vance</span>
           </div>
           <span className="inline-flex items-center gap-1.5 text-[12px] text-[#d1d1d6]">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#F5F5F5]" aria-hidden="true" />
+            <span className="h-1.5 w-1.5 rounded-full bg-[#EDEAE4]" aria-hidden="true" />
             Draft ready
           </span>
         </div>
@@ -253,7 +253,7 @@ function RightArtifact({ id }: { id: WorkflowId }) {
       <div className="space-y-3">
         <div className={`${GLASS_CARD} p-4`}>
           <div className="flex items-center justify-between text-[12px]">
-            <span className="font-medium text-[#F5F5F5]">Study Notes</span>
+            <span className="font-medium text-[#EDEAE4]">Study Notes</span>
             <span className="text-[#9d9da6] tabular-nums">14 cards</span>
           </div>
           <div className="mt-3 space-y-2" aria-hidden="true">
@@ -274,7 +274,7 @@ function RightArtifact({ id }: { id: WorkflowId }) {
                 key={d}
                 className={`rounded-[6px] py-1 font-medium ${
                   d === 28
-                    ? "bg-[#F5F5F5] text-[#09090b]"
+                    ? "bg-[#EDEAE4] text-[#09090b]"
                     : "bg-[#101116]/90 text-[#8e8e95]"
                 }`}
               >
@@ -293,12 +293,12 @@ function RightArtifact({ id }: { id: WorkflowId }) {
         <div className="flex items-center justify-between gap-3 px-4 py-3">
           <div className="flex items-center gap-3">
             <span className="flex h-4 items-end gap-[2px]" aria-hidden="true">
-              <span className="h-2 w-[2px] rounded-full bg-[#F5F5F5]" />
-              <span className="h-3.5 w-[2px] rounded-full bg-[#F5F5F5]" />
-              <span className="h-2.5 w-[2px] rounded-full bg-[#F5F5F5]" />
-              <span className="h-3 w-[2px] rounded-full bg-[#F5F5F5]" />
+              <span className="h-2 w-[2px] rounded-full bg-[#EDEAE4]" />
+              <span className="h-3.5 w-[2px] rounded-full bg-[#EDEAE4]" />
+              <span className="h-2.5 w-[2px] rounded-full bg-[#EDEAE4]" />
+              <span className="h-3 w-[2px] rounded-full bg-[#EDEAE4]" />
             </span>
-            <span className="text-[13.5px] font-medium text-[#F5F5F5]">Spotify · Focus</span>
+            <span className="text-[13.5px] font-medium text-[#EDEAE4]">Spotify · Focus</span>
           </div>
           <span className="inline-flex items-center gap-1.5 text-[11.5px] text-[#4ade80]">
             <span className="h-1.5 w-1.5 rounded-full bg-[#22c55e]" aria-hidden="true" />
@@ -328,12 +328,12 @@ function RightArtifact({ id }: { id: WorkflowId }) {
   return (
     <div className={`${GLASS_CARD} p-4`}>
       <div className="flex items-center justify-between text-[12px]">
-        <span className="font-medium text-[#F5F5F5]">Finance Ledger</span>
+        <span className="font-medium text-[#EDEAE4]">Finance Ledger</span>
         <div className="flex h-5 items-end gap-1" aria-hidden="true">
           {SPEND_BARS.map((h, i) => (
             <span
               key={i}
-              className={`w-1.5 rounded-sm ${i === 4 ? "bg-[#F5F5F5]" : "bg-white/25"}`}
+              className={`w-1.5 rounded-sm ${i === 4 ? "bg-[#EDEAE4]" : "bg-white/25"}`}
               style={{ height: `${h}%` }}
             />
           ))}
@@ -342,8 +342,8 @@ function RightArtifact({ id }: { id: WorkflowId }) {
 
       <div className="mt-3 divide-y divide-white/[0.07] border-t border-white/[0.07] text-[12.5px] tabular-nums">
         <div className="flex items-center justify-between py-2">
-          <span className="text-[#F5F5F5]">Linear Orbit</span>
-          <span className="font-mono text-[#F5F5F5]">$48.00</span>
+          <span className="text-[#EDEAE4]">Linear Orbit</span>
+          <span className="font-mono text-[#EDEAE4]">$48.00</span>
         </div>
         <div className="flex items-center justify-between pt-2">
           <span className="text-[#9d9da6]">Vercel Pro</span>
@@ -362,13 +362,13 @@ export function WorkflowsShowcase() {
   return (
     <section
       id="workflows"
-      className="scroll-mt-24 border-b border-white/[0.08] bg-[#0A0A0A] px-6 py-24 sm:px-10 lg:px-14 lg:py-28"
+      className="scroll-mt-24 border-b border-white/[0.08] bg-[#11100F] px-6 py-24 sm:px-10 lg:px-14 lg:py-28"
       aria-label="Workflows across Nexus"
     >
       <div className="mx-auto max-w-[1280px]">
         {/* Compact Editorial Header Row */}
         <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
-          <h2 className="font-editorial text-[clamp(2.2rem,4vw,3.4rem)] font-medium leading-[1.06] tracking-[-0.032em] text-[#F5F5F5] [text-wrap:balance]">
+          <h2 className="font-editorial text-[clamp(2.2rem,4vw,3.4rem)] font-medium leading-[1.06] tracking-[-0.032em] text-[#EDEAE4] [text-wrap:balance]">
             One flow, every craft
           </h2>
 
@@ -390,8 +390,8 @@ export function WorkflowsShowcase() {
                   onClick={() => setActiveId(item.id)}
                   className={`min-h-[38px] cursor-pointer whitespace-nowrap rounded-full px-3 text-[12.5px] font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/75 sm:min-h-[40px] sm:px-4 sm:text-[13.5px] ${
                     active
-                      ? "bg-[#F5F5F5] text-[#09090b]"
-                      : "text-[#9d9da6] hover:text-[#F5F5F5]"
+                      ? "bg-[#EDEAE4] text-[#09090b]"
+                      : "text-[#9d9da6] hover:text-[#EDEAE4]"
                   }`}
                 >
                   {item.tab}
@@ -451,7 +451,7 @@ export function WorkflowsShowcase() {
                   className={`relative flex h-[76px] w-[76px] items-center justify-center rounded-full border backdrop-blur-md ${
                     current.usesAI
                       ? "border-[#f0b54a]/80 bg-[#17140f]/88 text-[#ffd99a] shadow-[0_0_0_6px_rgba(240,181,74,0.1)]"
-                      : "border-white/[0.22] bg-[#14151c]/88 text-[#F5F5F5] shadow-[0_0_0_6px_rgba(255,255,255,0.04)]"
+                      : "border-white/[0.22] bg-[#14151c]/88 text-[#EDEAE4] shadow-[0_0_0_6px_rgba(255,255,255,0.04)]"
                   }`}
                 >
                   <span

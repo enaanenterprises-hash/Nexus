@@ -243,7 +243,7 @@ export function GoldenNetwork({
 
       ctx.globalCompositeOperation = "source-over";
       ctx.globalAlpha = 1;
-      ctx.fillStyle = isLight ? "#F5F5F5" : "#0A0A0A";
+      ctx.fillStyle = isLight ? "#EDEAE4" : "#11100F";
       ctx.fillRect(0, 0, width, height);
 
       if (isLight) {
@@ -253,16 +253,16 @@ export function GoldenNetwork({
           [0, "rgba(255, 218, 98, 0.32)"],
           [0.38, "rgba(255, 206, 78, 0.15)"],
           [0.72, "rgba(255, 224, 132, 0.05)"],
-          [1, "rgba(250, 248, 242, 0)"],
+          [1, "rgba(237, 234, 228, 0)"],
         ]);
         radialGlow(ctx, core, S * 0.36 * breathe, [
           [0, "rgba(255, 204, 58, 0.34)"],
           [0.52, "rgba(248, 192, 48, 0.11)"],
-          [1, "rgba(250, 248, 242, 0)"],
+          [1, "rgba(237, 234, 228, 0)"],
         ]);
         radialGlow(ctx, node, S * 0.26, [
           [0, "rgba(250, 194, 44, 0.28)"],
-          [1, "rgba(250, 248, 242, 0)"],
+          [1, "rgba(237, 234, 228, 0)"],
         ]);
       } else {
         ctx.globalCompositeOperation = "lighter";

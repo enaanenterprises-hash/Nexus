@@ -285,11 +285,11 @@ function RecordingStudioArrangePreview() {
   }, []);
 
   return (
-    <div className="flex flex-col bg-[#050508] text-[#F5F5F5]">
+    <div className="flex flex-col bg-[#050508] text-[#EDEAE4]">
       {/* Studio Top Capsule Header */}
       <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-white/[0.08] bg-[#09090d] px-3.5 py-2.5">
         <div className="flex min-w-0 items-center gap-1.5">
-          <span className="truncate text-[13px] font-medium tracking-[-0.01em] text-[#F5F5F5]">
+          <span className="truncate text-[13px] font-medium tracking-[-0.01em] text-[#EDEAE4]">
             Dolomites Film Score
           </span>
           <ChevronDown className="size-3.5 shrink-0 text-[#8e8e95]" aria-hidden="true" />
@@ -297,7 +297,7 @@ function RecordingStudioArrangePreview() {
 
         <div className="inline-flex items-center rounded-full border border-white/[0.1] bg-[#121319] p-0.5 text-[11px]">
           <span className="rounded-full px-2.5 py-0.5 text-[#8e8e95]">Record</span>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.14] px-2.5 py-0.5 font-medium text-[#F5F5F5]">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.14] px-2.5 py-0.5 font-medium text-[#EDEAE4]">
             <span>Arrange</span>
             <span className="rounded-full bg-white/[0.14] px-1.5 text-[10px] tabular-nums text-[#e4e4e9]">
               {STUDIO_TRACKS.length}
@@ -311,7 +311,7 @@ function RecordingStudioArrangePreview() {
             <Link2 className="size-3" aria-hidden="true" />
             <span>Links</span>
           </span>
-          <span className="rounded-full bg-[#F5F5F5] px-2.5 py-0.5 text-[11px] font-medium text-[#09090b]">
+          <span className="rounded-full bg-[#EDEAE4] px-2.5 py-0.5 text-[11px] font-medium text-[#09090b]">
             Export
           </span>
         </div>
@@ -324,7 +324,7 @@ function RecordingStudioArrangePreview() {
             type="button"
             onClick={() => setPlayheadPct(2)}
             aria-label="Rewind studio arrange playhead"
-            className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-white/[0.1] bg-white/[0.04] text-[#d1d1d6] transition-colors hover:bg-white/[0.1] hover:text-[#F5F5F5]"
+            className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-white/[0.1] bg-white/[0.04] text-[#d1d1d6] transition-colors hover:bg-white/[0.1] hover:text-[#EDEAE4]"
           >
             <SkipBack className="size-3" aria-hidden="true" />
           </button>
@@ -332,7 +332,7 @@ function RecordingStudioArrangePreview() {
             type="button"
             onClick={() => setPlaying((p) => !p)}
             aria-label={playing ? "Pause studio arrange preview" : "Play studio arrange preview"}
-            className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full bg-[#F5F5F5] text-[#09090b] transition-colors hover:bg-[#F5F5F5]"
+            className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full bg-[#EDEAE4] text-[#09090b] transition-colors hover:bg-[#EDEAE4]"
           >
             {playing ? (
               <Pause className="size-3 fill-current" aria-hidden="true" />
@@ -340,7 +340,7 @@ function RecordingStudioArrangePreview() {
               <Play className="size-3 translate-x-[0.5px] fill-current" aria-hidden="true" />
             )}
           </button>
-          <span className="font-mono text-[12px] text-[#F5F5F5] tabular-nums">
+          <span className="font-mono text-[12px] text-[#EDEAE4] tabular-nums">
             {formatStudioClock(playheadPct)}{" "}
             <span className="text-[#8e8e95]">/ 00:16.0</span>
           </span>
@@ -354,7 +354,7 @@ function RecordingStudioArrangePreview() {
           <span className="rounded-full border border-white/[0.1] bg-white/[0.04] px-2 py-0.5 font-mono text-[#d4d4d8]">
             118 BPM
           </span>
-          <span className="rounded-full border border-white/[0.18] bg-white/[0.1] px-2 py-0.5 font-medium text-[#F5F5F5]">
+          <span className="rounded-full border border-white/[0.18] bg-white/[0.1] px-2 py-0.5 font-medium text-[#EDEAE4]">
             Snap
           </span>
           <span className="hidden rounded-full border border-white/[0.1] bg-white/[0.04] px-2 py-0.5 font-mono text-[#a1a1a6] sm:inline-flex">
@@ -406,7 +406,7 @@ function RecordingStudioArrangePreview() {
                         className={`flex h-4 w-4 cursor-pointer items-center justify-center rounded-[4px] border text-[9px] font-semibold transition-colors ${
                           muted
                             ? "border-[#ff453a]/65 bg-[#ff453a]/25 text-[#ff847d]"
-                            : "border-white/[0.12] bg-white/[0.04] text-[#9d9da6] hover:text-[#F5F5F5]"
+                            : "border-white/[0.12] bg-white/[0.04] text-[#9d9da6] hover:text-[#EDEAE4]"
                         }`}
                       >
                         M
@@ -419,7 +419,7 @@ function RecordingStudioArrangePreview() {
                         className={`flex h-4 w-4 cursor-pointer items-center justify-center rounded-[4px] border text-[9px] font-semibold transition-colors ${
                           solo
                             ? "border-[#f0b54a]/70 bg-[#f0b54a]/25 text-[#f0b54a]"
-                            : "border-white/[0.12] bg-white/[0.04] text-[#9d9da6] hover:text-[#F5F5F5]"
+                            : "border-white/[0.12] bg-white/[0.04] text-[#9d9da6] hover:text-[#EDEAE4]"
                         }`}
                       >
                         S
@@ -540,7 +540,7 @@ function RecordingStudioArrangePreview() {
                       />
 
                       <div className="relative z-10 flex min-w-0 items-center justify-between gap-2">
-                        <span className="truncate font-mono text-[9.5px] font-medium text-[#F5F5F5]">
+                        <span className="truncate font-mono text-[9.5px] font-medium text-[#EDEAE4]">
                           {clip.filename}
                         </span>
                         <span className="hidden shrink-0 font-mono text-[9px] text-[#d1d1d6] tabular-nums sm:inline">
@@ -693,11 +693,11 @@ function CinemaEditorPreview() {
   const videoScale = 1 + (playheadPct / 100) * 0.045;
 
   return (
-    <div className="flex flex-col bg-[#020204] text-[#F5F5F5]">
+    <div className="flex flex-col bg-[#020204] text-[#EDEAE4]">
       {/* Cinema Top Darkroom Header */}
       <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-white/[0.08] bg-[#060609] px-3.5 py-2.5">
         <div className="flex min-w-0 items-center gap-1.5">
-          <span className="truncate text-[13px] font-medium tracking-[-0.01em] text-[#F5F5F5]">
+          <span className="truncate text-[13px] font-medium tracking-[-0.01em] text-[#EDEAE4]">
             Dolomites Reel — Cut 04
           </span>
           <ChevronDown className="size-3.5 shrink-0 text-[#8e8e95]" aria-hidden="true" />
@@ -712,7 +712,7 @@ function CinemaEditorPreview() {
             <Link2 className="size-3" aria-hidden="true" />
             <span>Links</span>
           </span>
-          <span className="rounded-full bg-[#F5F5F5] px-2.5 py-0.5 text-[11px] font-medium text-[#09090b]">
+          <span className="rounded-full bg-[#EDEAE4] px-2.5 py-0.5 text-[11px] font-medium text-[#09090b]">
             Export · MP4
           </span>
         </div>
@@ -760,13 +760,13 @@ function CinemaEditorPreview() {
                 >
                   {!playing ? (
                     <>
-                      <span className="absolute -left-1 -top-1 h-2 w-2 bg-[#F5F5F5]" />
-                      <span className="absolute -right-1 -top-1 h-2 w-2 bg-[#F5F5F5]" />
-                      <span className="absolute -bottom-1 -left-1 h-2 w-2 bg-[#F5F5F5]" />
-                      <span className="absolute -bottom-1 -right-1 h-2 w-2 bg-[#F5F5F5]" />
+                      <span className="absolute -left-1 -top-1 h-2 w-2 bg-[#EDEAE4]" />
+                      <span className="absolute -right-1 -top-1 h-2 w-2 bg-[#EDEAE4]" />
+                      <span className="absolute -bottom-1 -left-1 h-2 w-2 bg-[#EDEAE4]" />
+                      <span className="absolute -bottom-1 -right-1 h-2 w-2 bg-[#EDEAE4]" />
                     </>
                   ) : null}
-                  <p className="font-editorial text-[clamp(1.2rem,2.4vw,1.65rem)] leading-none tracking-[0.04em] text-[#F5F5F5] drop-shadow-md">
+                  <p className="font-editorial text-[clamp(1.2rem,2.4vw,1.65rem)] leading-none tracking-[0.04em] text-[#EDEAE4] drop-shadow-md">
                     DOLOMITES
                   </p>
                   <p className="mt-1 font-mono text-[10px] text-[#e4e4e9] drop-shadow-sm">
@@ -776,7 +776,7 @@ function CinemaEditorPreview() {
               </div>
             ) : (
               <div className="pointer-events-none absolute bottom-3 left-3.5 rounded-[7px] border border-white/[0.18] bg-black/60 px-2.5 py-1.5 backdrop-blur-xs">
-                <p className="text-[12.5px] font-medium leading-tight text-[#F5F5F5]">Summit Ridge</p>
+                <p className="text-[12.5px] font-medium leading-tight text-[#EDEAE4]">Summit Ridge</p>
                 <p className="font-mono text-[10px] text-[#d1d1d6] tabular-nums">
                   06:14 AM · North Face
                 </p>
@@ -791,7 +791,7 @@ function CinemaEditorPreview() {
                 type="button"
                 onClick={() => setPlayheadPct(2)}
                 aria-label="Rewind cinema timeline"
-                className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-white/[0.1] bg-white/[0.04] text-[#d1d1d6] transition-colors hover:bg-white/[0.1] hover:text-[#F5F5F5]"
+                className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-white/[0.1] bg-white/[0.04] text-[#d1d1d6] transition-colors hover:bg-white/[0.1] hover:text-[#EDEAE4]"
               >
                 <SkipBack className="size-3" aria-hidden="true" />
               </button>
@@ -799,7 +799,7 @@ function CinemaEditorPreview() {
                 type="button"
                 onClick={() => setPlayheadPct((p) => Math.max(1, p - 4))}
                 aria-label="Step back cinema frame"
-                className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-white/[0.1] bg-white/[0.04] text-[#d1d1d6] transition-colors hover:bg-white/[0.1] hover:text-[#F5F5F5]"
+                className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-white/[0.1] bg-white/[0.04] text-[#d1d1d6] transition-colors hover:bg-white/[0.1] hover:text-[#EDEAE4]"
               >
                 <ChevronLeft className="size-3.5" aria-hidden="true" />
               </button>
@@ -807,7 +807,7 @@ function CinemaEditorPreview() {
                 type="button"
                 onClick={() => setPlaying((p) => !p)}
                 aria-label={playing ? "Pause cinema preview" : "Play cinema preview"}
-                className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full bg-[#F5F5F5] text-[#09090b] transition-colors hover:bg-[#F5F5F5]"
+                className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full bg-[#EDEAE4] text-[#09090b] transition-colors hover:bg-[#EDEAE4]"
               >
                 {playing ? (
                   <Pause className="size-3 fill-current" aria-hidden="true" />
@@ -819,12 +819,12 @@ function CinemaEditorPreview() {
                 type="button"
                 onClick={() => setPlayheadPct((p) => Math.min(99, p + 4))}
                 aria-label="Step forward cinema frame"
-                className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-white/[0.1] bg-white/[0.04] text-[#d1d1d6] transition-colors hover:bg-white/[0.1] hover:text-[#F5F5F5]"
+                className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-white/[0.1] bg-white/[0.04] text-[#d1d1d6] transition-colors hover:bg-white/[0.1] hover:text-[#EDEAE4]"
               >
                 <ChevronRight className="size-3.5" aria-hidden="true" />
               </button>
 
-              <span className="ml-1 font-mono text-[11.5px] text-[#F5F5F5] tabular-nums">
+              <span className="ml-1 font-mono text-[11.5px] text-[#EDEAE4] tabular-nums">
                 {formatSmpte(playheadPct)} <span className="text-[#8e8e95]">/ 00:18:00</span>
               </span>
             </div>
@@ -868,7 +868,7 @@ function CinemaEditorPreview() {
                   onClick={() => setGrade(preset)}
                   className={`cursor-pointer rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors ${
                     active
-                      ? "border-white/45 bg-white/[0.14] text-[#F5F5F5]"
+                      ? "border-white/45 bg-white/[0.14] text-[#EDEAE4]"
                       : "border-white/[0.1] bg-white/[0.04] text-[#9d9da6]"
                   }`}
                 >
@@ -883,7 +883,7 @@ function CinemaEditorPreview() {
         <div className="hidden flex-col justify-between border-l border-white/[0.08] bg-[#08080c] p-3 md:flex">
           <div>
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[11.5px] font-medium text-[#F5F5F5]">Inspector</span>
+              <span className="text-[11.5px] font-medium text-[#EDEAE4]">Inspector</span>
               <span className="truncate font-mono text-[10px] text-[#8e8e95]">ridge-4k</span>
             </div>
 
@@ -897,7 +897,7 @@ function CinemaEditorPreview() {
                     onClick={() => setGrade(preset)}
                     className={`cursor-pointer rounded-[6px] border px-1.5 py-1 text-[10px] font-medium transition-colors ${
                       active
-                        ? "border-white/45 bg-white/[0.14] text-[#F5F5F5]"
+                        ? "border-white/45 bg-white/[0.14] text-[#EDEAE4]"
                         : "border-white/[0.08] bg-white/[0.03] text-[#9d9da6] hover:text-[#e4e4e9]"
                     }`}
                   >
@@ -920,7 +920,7 @@ function CinemaEditorPreview() {
                 <div key={slider.label}>
                   <div className="flex items-center justify-between text-[#a1a1a6]">
                     <span>{slider.label}</span>
-                    <span className="font-mono text-[#F5F5F5] tabular-nums">{slider.value}</span>
+                    <span className="font-mono text-[#EDEAE4] tabular-nums">{slider.value}</span>
                   </div>
                   <div className="mt-1 h-[3px] w-full overflow-hidden rounded-full bg-white/[0.1]">
                     <div
@@ -964,8 +964,8 @@ function CinemaEditorPreview() {
             <span className="font-mono sm:hidden">V2 FX</span>
             <span className="hidden font-mono sm:inline">V2 · FX</span>
           </div>
-          <div className="flex h-[44px] items-center gap-1.5 border-b border-white/[0.06] px-2.5 text-[10.5px] font-medium text-[#F5F5F5]">
-            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#F5F5F5]" aria-hidden="true" />
+          <div className="flex h-[44px] items-center gap-1.5 border-b border-white/[0.06] px-2.5 text-[10.5px] font-medium text-[#EDEAE4]">
+            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#EDEAE4]" aria-hidden="true" />
             <span className="font-mono sm:hidden">V1 Vid</span>
             <span className="hidden font-mono sm:inline">V1 · Video</span>
           </div>
@@ -1023,7 +1023,7 @@ function CinemaEditorPreview() {
               className="absolute bottom-[3px] top-[3px] flex items-center overflow-hidden rounded-[5px] border border-white/[0.16] bg-white/[0.07] px-2"
               style={{ left: "3%", width: "47%" }}
             >
-              <span className="truncate font-mono text-[9.5px] text-[#F5F5F5]">
+              <span className="truncate font-mono text-[9.5px] text-[#EDEAE4]">
                 Title: Dolomites
               </span>
             </div>
@@ -1053,7 +1053,7 @@ function CinemaEditorPreview() {
           <div className="relative h-[44px] border-b border-white/[0.06]">
             {/* Clip 1: Selected Mountain Clip */}
             <div
-              className="absolute bottom-[4px] top-[4px] overflow-hidden rounded-[6px] border border-[#F5F5F5]/80 bg-black"
+              className="absolute bottom-[4px] top-[4px] overflow-hidden rounded-[6px] border border-[#EDEAE4]/80 bg-black"
               style={{ left: "0.5%", width: "55.5%" }}
             >
               <div className="grid h-full w-full grid-cols-4 gap-px bg-black">
@@ -1072,7 +1072,7 @@ function CinemaEditorPreview() {
               <div
                 className="pointer-events-none absolute inset-x-0 top-0 flex items-center justify-between gap-2 bg-gradient-to-b from-black/80 via-black/45 to-transparent px-2 py-0.5"
               >
-                <span className="truncate font-mono text-[9.5px] font-medium text-[#F5F5F5]">
+                <span className="truncate font-mono text-[9.5px] font-medium text-[#EDEAE4]">
                   mountain-ridge-4k.mp4
                 </span>
                 <span className="hidden shrink-0 font-mono text-[9px] text-[#e4e4e9] tabular-nums sm:inline">
@@ -1114,7 +1114,7 @@ function CinemaEditorPreview() {
             {/* Crossfade Transition Diamond */}
             <span
               title="Crossfade transition (0.4s)"
-              className="pointer-events-none absolute top-1/2 z-20 flex h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rotate-45 items-center justify-center rounded-[2px] border border-black/40 bg-[#F5F5F5] shadow-sm"
+              className="pointer-events-none absolute top-1/2 z-20 flex h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rotate-45 items-center justify-center rounded-[2px] border border-black/40 bg-[#EDEAE4] shadow-sm"
               style={{ left: "56%" }}
               aria-hidden="true"
             />
@@ -1161,13 +1161,13 @@ export function NodePlatformSection() {
   return (
     <section
       id="platform"
-      className="scroll-mt-24 border-b border-white/[0.08] bg-[#0A0A0A] px-6 py-20 sm:px-10 lg:px-14 lg:py-24"
+      className="scroll-mt-24 border-b border-white/[0.08] bg-[#11100F] px-6 py-20 sm:px-10 lg:px-14 lg:py-24"
       aria-label="Node platform and extension API"
     >
       <div className="mx-auto grid max-w-[1280px] grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
         {/* Left: Editorial headline + Live Node Switcher Rail */}
         <div className="lg:col-span-4">
-          <h2 className="font-editorial text-[clamp(2.2rem,3.8vw,3.3rem)] font-medium leading-[1.06] tracking-[-0.032em] text-[#F5F5F5] [text-wrap:balance]">
+          <h2 className="font-editorial text-[clamp(2.2rem,3.8vw,3.3rem)] font-medium leading-[1.06] tracking-[-0.032em] text-[#EDEAE4] [text-wrap:balance]">
             Full apps, snapped into one bus
           </h2>
           <p className="font-literary mt-4 max-w-[36ch] text-[16.5px] leading-[1.6] text-[#a1a1a6]">
@@ -1197,7 +1197,7 @@ export function NodePlatformSection() {
                 >
                   {selected ? (
                     <span
-                      className="pointer-events-none absolute inset-y-2 left-0 w-[2px] bg-[#F5F5F5]"
+                      className="pointer-events-none absolute inset-y-2 left-0 w-[2px] bg-[#EDEAE4]"
                       aria-hidden="true"
                     />
                   ) : null}
@@ -1206,7 +1206,7 @@ export function NodePlatformSection() {
                     <span
                       className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border text-[12px] font-semibold transition-colors ${
                         selected
-                          ? "border-white/50 bg-[#1e2028] text-[#F5F5F5]"
+                          ? "border-white/50 bg-[#1e2028] text-[#EDEAE4]"
                           : "border-white/[0.12] bg-[#16171d] text-[#9d9da6]"
                       }`}
                     >
@@ -1215,7 +1215,7 @@ export function NodePlatformSection() {
                     <div className="min-w-0">
                       <span
                         className={`block text-[15px] font-medium transition-colors ${
-                          selected ? "text-[#F5F5F5]" : "text-[#a1a1a6]"
+                          selected ? "text-[#EDEAE4]" : "text-[#a1a1a6]"
                         }`}
                       >
                         {node.name}
@@ -1253,10 +1253,10 @@ export function NodePlatformSection() {
             {/* Window Chrome Bar */}
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] bg-[#121318] px-5 py-3">
               <div className="flex items-center gap-2.5">
-                <span className="flex h-6 w-6 items-center justify-center rounded-full border border-white/[0.16] bg-[#181920] text-[10.5px] font-semibold text-[#F5F5F5]">
+                <span className="flex h-6 w-6 items-center justify-center rounded-full border border-white/[0.16] bg-[#181920] text-[10.5px] font-semibold text-[#EDEAE4]">
                   {activeNode.monogram}
                 </span>
-                <span className="text-[13.5px] font-medium text-[#F5F5F5]">{activeNode.name}</span>
+                <span className="text-[13.5px] font-medium text-[#EDEAE4]">{activeNode.name}</span>
               </div>
 
               <span className="rounded-full border border-white/[0.14] bg-white/[0.04] px-2.5 py-0.5 font-mono text-[11px] text-[#d1d1d6]">
@@ -1274,7 +1274,7 @@ export function NodePlatformSection() {
             <div className="border-t border-white/[0.08] bg-[#121318] px-5 py-3">
               <code className="block break-words font-mono text-[11.5px] leading-[1.55] text-[#9d9da6]">
                 defineExtension({"{ "}id:{" "}
-                <span className="text-[#F5F5F5]">&quot;dev.nexus.{activeNode.id}&quot;</span>, api:{" "}
+                <span className="text-[#EDEAE4]">&quot;dev.nexus.{activeNode.id}&quot;</span>, api:{" "}
                 1, scope: <span className="text-[#d1d1d6]">&quot;{activeNode.scope}&quot;</span>
                 {" }"})
               </code>

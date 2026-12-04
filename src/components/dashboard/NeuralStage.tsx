@@ -73,7 +73,7 @@ export const NeuralStage = memo(function NeuralStage({
   return (
     <div
       className={`relative h-full w-full overflow-hidden ${className}`}
-      style={{ background: theme === "light" ? "#faf8f2" : "#070709" }}
+      style={{ background: theme === "light" ? "#EDEAE4" : "#11100F" }}
     >
       <BranchingNetworkCanvas
         theme={theme}
