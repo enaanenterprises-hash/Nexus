@@ -10,7 +10,6 @@ import {
   type ParticleRenderer,
   type StirInput,
 } from "./particle-renderer";
-import { loadGallerySpec } from "./gallery-mirror";
 import { StageDirector, type StagePhase } from "./stage-director";
 
 /** Long enough to watch the mark's particles become the network; reverse keeps the same ratio. */
@@ -84,12 +83,6 @@ export class LandingController {
   private pulse = 0;
   private heroOpacity = -1;
   private dashOpacity = -1;
-  private galleryKey = "";
-  private galleryPending = "";
-  private galleryGen = 0;
-  private galleryTime = 0;
-  private galleryStamp = 0;
-  private alive = true;
   private ro: ResizeObserver;
 
   constructor(private readonly el: LandingElements, private readonly onPhaseChange: (p: StagePhase) => void) {
@@ -140,7 +133,6 @@ export class LandingController {
   }
 
   dispose() {
-    this.alive = false;
     cancelAnimationFrame(this.raf);
     this.director.detach();
     this.ro.disconnect();
@@ -217,45 +209,6 @@ export class LandingController {
     this.networkTop = Math.round(this.toDoc(e.network.getBoundingClientRect()).y);
     this.field?.resize(window.innerWidth, window.innerHeight);
     this.dirty = true;
-    this.queueGallery();
-  }
-
-  /**
-   * Rasterises the hero wall once and hands it to the particle canvas. Until that finishes the DOM
-   * wall keeps drawing, so a failed or pending snapshot never leaves the hero blank.
-   */
-  private queueGallery() {
-    const root = this.el.stage.querySelector<HTMLElement>(".ls-gallery-3d");
-    const field = this.field;
-    if (!root || !(field instanceof WebGLParticleField)) return;
-    if (root.clientWidth < 8 || root.clientHeight < 8) return;
-    const key = `${root.clientWidth}x${root.clientHeight}@${Math.round((window.devicePixelRatio || 1) * 100)}`;
-    if (key === this.galleryKey || key === this.galleryPending) return;
-    const gen = ++this.galleryGen;
-    this.galleryPending = key;
-    delete root.dataset.webgl;
-    field.setGallery(null);
-    const scale = Math.min(2, window.devicePixelRatio || 1);
-    loadGallerySpec(root, scale)
-      .then((spec) => {
-        if (!this.alive || gen !== this.galleryGen) return;
-        this.galleryPending = "";
-        this.galleryKey = key;
-        if (!spec) {
-          console.warn("landing gallery: snapshot had no rows");
-          return;
-        }
-        field.setGallery(spec);
-        this.galleryTime = 0;
-        this.galleryStamp = performance.now();
-        this.wake();
-      })
-      .catch((err: unknown) => {
-        if (!this.alive || gen !== this.galleryGen) return;
-        this.galleryPending = "";
-        this.galleryKey = key;
-        console.warn("landing gallery: keeping the DOM wall", err);
-      });
   }
 
   private wake() {
@@ -278,8 +231,6 @@ export class LandingController {
     const rawMs = now - this.last;
     const dt = Math.min(0.04, Math.max(1 / 240, rawMs / 1000));
     this.last = now;
-
-    if (!this.galleryKey && !this.galleryPending) this.queueGallery();
 
     const phase = this.director.phase;
     const t = this.director.t;
@@ -402,31 +353,7 @@ export class LandingController {
     }
     this.kick = null;
 
-    const galleryField = field instanceof WebGLParticleField && field.galleryReady ? field : null;
-    let galleryFrame: Parameters<WebGLParticleField["drawGallery"]>[0] | null = null;
-    if (galleryField) {
-      const now = performance.now();
-      const playing = motion === 1 && phase === "hero" && !this.reduced;
-      if (this.galleryStamp > 0 && playing) this.galleryTime += (now - this.galleryStamp) / 1000;
-      this.galleryStamp = now;
-      const wall = this.el.stage.querySelector<HTMLElement>(".ls-gallery-3d");
-      const rect = wall?.getBoundingClientRect();
-      const alpha = this.heroOpacity < 0 ? 1 : this.heroOpacity;
-      if (wall && rect && alpha > 0.004 && rect.bottom > 0 && rect.top < vh) {
-        if (!wall.dataset.webgl) wall.dataset.webgl = "1";
-        galleryFrame = {
-          x: rect.left,
-          y: rect.top,
-          viewportW: vw,
-          viewportH: vh,
-          dpr: galleryField.dpr,
-          clock: this.galleryTime,
-          alpha,
-          reduced: this.reduced,
-        };
-      }
-    }
-    field.render(frame, stirred, galleryFrame && galleryField ? () => galleryField.drawGallery(galleryFrame!) : undefined);
+    field.render(frame, stirred);
     this.dirty = false;
 
     if (animatedField && motion && rawMs > 0) {

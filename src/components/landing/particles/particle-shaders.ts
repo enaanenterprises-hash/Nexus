@@ -201,7 +201,6 @@ uniform vec2 uActiveLink;
 uniform float uPulse;
 uniform float uAlphaScale;
 uniform float uPoseAlpha;
-uniform float uNoDrift;
 uniform float uHeroBottom;
 uniform float uIsMobile;
 uniform float uCascadeTime;
@@ -339,7 +338,7 @@ void main() {
   float life = 1.0;
   float trailAtten = 1.0;
   vec3 p = home.xyz;
-  if (needHero && uNoDrift < 0.5) p = drift(home, seed, id, life, trailAtten);
+  if (needHero) p = drift(home, seed, id, life, trailAtten);
   if (uStirred > 0.5) p += texelFetch(tOffset, cell, 0).xyz * (1.0 - smoothstep(0.0, 0.14, uT));
 
   float reveal = 1.0;

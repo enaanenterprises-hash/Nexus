@@ -8,7 +8,6 @@ import {
   writeNetworkPose,
   type LogoPose,
 } from "./poses";
-import { GalleryLayer, type GalleryFrame, type GallerySpec } from "./gallery-layer";
 import {
   DISP_MAP_SIZE,
   HERO_FLAKES,
@@ -83,7 +82,7 @@ export interface ParticleRenderer {
   resize(width: number, height: number): void;
   stir(frame: FieldFrame, input: StirInput): void;
   resetStir(): void;
-  render(frame: FieldFrame, stirred: boolean, underlay?: () => void): void;
+  render(frame: FieldFrame, stirred: boolean): void;
   clear(): void;
   dispose(): void;
 }
@@ -161,7 +160,6 @@ export class WebGLParticleField implements ParticleRenderer {
   private encode: number;
   private width = 1;
   private height = 1;
-  private gallery: GalleryLayer | null = null;
 
   static create(canvas: HTMLCanvasElement, maxCount: number, tier: number): WebGLParticleField | null {
     const gl = canvas.getContext("webgl2", {
@@ -435,30 +433,14 @@ export class WebGLParticleField implements ParticleRenderer {
     gl.clear(gl.COLOR_BUFFER_BIT);
   }
 
-  get galleryReady() {
-    return this.gallery?.ready ?? false;
-  }
-
-  setGallery(spec: GallerySpec | null) {
-    if (!this.gallery) this.gallery = new GalleryLayer(this.gl);
-    this.gallery.setSpec(spec);
-  }
-
-  /** Draws the hero wall behind the particles already on the canvas. */
-  drawGallery(frame: GalleryFrame) {
-    this.bindTarget(null);
-    this.gallery?.render(frame);
-  }
-
-  render(f: FieldFrame, stirred: boolean, underlay?: () => void) {
+  render(f: FieldFrame, stirred: boolean) {
     const gl = this.gl;
-    const P = (globalThis as unknown as { __prof?: Record<string, number> }).__prof ?? {};
     if (!this.scene) this.resize(f.width, f.height);
     const comp = densityCompensation(this.maxCount, this.activeCount);
     const pointScale = Math.max(1.38, f.radius / 225) * comp.size;
     const offsetTex = stirred && this.stateRead ? this.stateRead.tex[0]! : this.blank;
 
-    this.bindTarget(P.direct ? null : this.scene);
+    this.bindTarget(this.scene);
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.enable(gl.BLEND);
@@ -511,8 +493,7 @@ export class WebGLParticleField implements ParticleRenderer {
     gl.uniform1f(this.u(p, "uReveal"), f.reveal);
     gl.uniform1f(this.u(p, "uDepth"), 0.7);
     gl.uniform1f(this.u(p, "uTwinkle"), f.motion ? 0.72 : 0);
-    gl.uniform1f(this.u(p, "uPointScale"), P.tiny ? 0.2 : pointScale);
-    gl.uniform1f(this.u(p, "uNoDrift"), P.nodrift ?? 0);
+    gl.uniform1f(this.u(p, "uPointScale"), pointScale);
     gl.uniform1f(this.u(p, "uEncode"), this.encode);
     gl.uniform3fv(this.u(p, "uTones"), SILVER.tones);
     gl.uniform3fv(this.u(p, "uGoldTones"), GOLD);
@@ -527,17 +508,14 @@ export class WebGLParticleField implements ParticleRenderer {
     gl.uniform1f(this.u(p, "uCascadePresence"), f.cascadePresence);
     gl.uniform1f(this.u(p, "uFlakeCount"), HERO_FLAKES);
     gl.bindVertexArray(this.particleVao);
-    const flakesOn = !P.noflakes && !f.crossfade && f.t < 0.2 && f.cascadePresence > 0.002;
+    const flakesOn = !f.crossfade && f.t < 0.2 && f.cascadePresence > 0.002;
     const draw = (pose: number, alpha: number, withFlakes: boolean) => {
       gl.uniform1i(this.u(p, "uPose"), pose);
       gl.uniform1f(this.u(p, "uPoseAlpha"), alpha);
-      const count = P.count ?? this.activeCount;
-      if (withFlakes) gl.drawArrays(gl.POINTS, 0, HERO_FLAKES + count);
-      else gl.drawArrays(gl.POINTS, HERO_FLAKES, count);
+      if (withFlakes) gl.drawArrays(gl.POINTS, 0, HERO_FLAKES + this.activeCount);
+      else gl.drawArrays(gl.POINTS, HERO_FLAKES, this.activeCount);
     };
-    if (P.nodraw) {
-      // profiling: skip particle draw
-    } else if (f.crossfade) {
+    if (f.crossfade) {
       if (f.t < 0.999) draw(1, 1 - f.t, false);
       if (f.t > 0.001) draw(2, f.t, false);
     } else {
@@ -545,15 +523,7 @@ export class WebGLParticleField implements ParticleRenderer {
     }
 
     gl.disable(gl.BLEND);
-    if (P.direct) return;
-    // Clear, paint the hero wall, then lay the particles over it. Source-over onto a
-    // cleared canvas matches the old replace composite wherever the wall did not draw.
     this.bindTarget(null);
-    gl.clearColor(0, 0, 0, 0);
-    gl.clear(gl.COLOR_BUFFER_BIT);
-    underlay?.();
-    gl.enable(gl.BLEND);
-    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     const c = this.compositeProg;
     gl.useProgram(c.program);
     this.bindTex(c, "tScene", 0, this.scene!.tex[0]!);
@@ -561,13 +531,10 @@ export class WebGLParticleField implements ParticleRenderer {
     gl.bindVertexArray(this.quadVao);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.bindVertexArray(null);
-    gl.disable(gl.BLEND);
   }
 
   dispose() {
     const gl = this.gl;
-    this.gallery?.dispose();
-    this.gallery = null;
     [this.scene, this.stateRead, this.stateWrite, this.dispTarget].forEach((t) => this.freeTarget(t));
     [this.homeTex, this.seedTex, this.blank].forEach((t) => gl.deleteTexture(t));
     [this.particleVbo, ...this.buffers].forEach((b) => gl.deleteBuffer(b));

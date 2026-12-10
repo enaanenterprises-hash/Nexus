@@ -405,11 +405,6 @@ html[data-stage-transitioning] .landing-stage {
   }
 }
 
-/* Once the GPU copy of the wall is drawing, the DOM rows stop compositing. */
-.ls-gallery-3d[data-webgl] .ls-g-persp {
-  display: none;
-}
-
 .ls-gallery-3d[data-paused] :is(.gallery-row-left, .gallery-row-right, .gallery-row-left-slow, .gallery-row-right-slow, .ls-trace-pulse) {
   animation-play-state: paused;
 }
