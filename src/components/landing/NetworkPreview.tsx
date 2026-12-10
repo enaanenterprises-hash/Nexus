@@ -3,9 +3,9 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent, type RefObject } from "react";
 import Link from "next/link";
 import { ArrowRight, ArrowUp } from "lucide-react";
-import type { BranchNetworkLayout } from "@/components/dashboard/network-topology";
 import { NexusMenuButton } from "@/components/dashboard/NexusMenuButton";
 import { NetworkIcon } from "@/components/dashboard/icons";
+import { DashboardField } from "./particles/dashboard-field";
 import { PREVIEW_NODES, computePreviewLayout, previewLinkedNames } from "./particles/preview-network";
 
 const noopSubscribe = () => () => {};
@@ -48,26 +48,7 @@ const MENU_ITEMS = [
   { slot: 3, name: "Optics", monogram: "Op" },
 ];
 
-export interface NetworkPreviewHandle {
-  onLayout: (layout: BranchNetworkLayout) => void;
-  onActiveNode: (slot: number | null) => void;
-  onPulse: (from: number, to: number) => void;
-}
-
-export function NetworkPreview({
-  stageRef,
-  uiRef,
-  handle,
-  interactive,
-  showOrb,
-}: {
-  stageRef: RefObject<HTMLDivElement | null>;
-  uiRef: RefObject<HTMLDivElement | null>;
-  handle: NetworkPreviewHandle;
-  interactive: boolean;
-  /** Mount the menu orb once the hero is left, so its WebGL context is not live on the hero. */
-  showOrb: boolean;
-}) {
+export function NetworkPreview({ stageRef }: { stageRef: RefObject<HTMLDivElement | null> }) {
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
   const [hover, setHover] = useState<number | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -76,6 +57,13 @@ export function NetworkPreview({
   const [draft, setDraft] = useState("");
   const today = useSyncExternalStore(noopSubscribe, formatToday, () => "");
   const timers = useRef<number[]>([]);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const fieldRef = useRef<DashboardField | null>(null);
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const layoutRef = useRef<ReturnType<typeof computePreviewLayout> | null>(null);
+  const hoverRef = useRef<number | null>(null);
+  const [live, setLive] = useState(false);
+  const [inView, setInView] = useState(false);
 
   useLayoutEffect(() => {
     const el = stageRef.current;
@@ -93,10 +81,51 @@ export function NetworkPreview({
   }, []);
 
   const layout = useMemo(() => (size ? computePreviewLayout(size.w, size.h) : null), [size]);
+  layoutRef.current = layout;
+  hoverRef.current = hover;
+
   useEffect(() => {
-    if (layout) handle.onLayout(layout);
-  }, [layout, handle]);
-  useEffect(() => handle.onActiveNode(hover), [hover, handle]);
+    const el = sectionRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        const on = Boolean(entry?.isIntersecting);
+        setInView(on);
+        if (on) setLive(true);
+      },
+      { rootMargin: "0px" },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (!live) return;
+    const canvas = canvasRef.current;
+    const stage = stageRef.current;
+    if (!canvas || !stage) return;
+    const field = new DashboardField(canvas, stage);
+    fieldRef.current = field;
+    if (layoutRef.current) field.setLayout(layoutRef.current);
+    field.setActiveNode(hoverRef.current);
+    field.setVisible(true);
+    return () => {
+      field.dispose();
+      fieldRef.current = null;
+    };
+  }, [live, stageRef]);
+
+  useEffect(() => {
+    fieldRef.current?.setVisible(inView);
+  }, [inView]);
+
+  useEffect(() => {
+    if (layout) fieldRef.current?.setLayout(layout);
+  }, [layout]);
+
+  useEffect(() => {
+    fieldRef.current?.setActiveNode(hover);
+  }, [hover]);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -109,7 +138,7 @@ export function NetworkPreview({
     timers.current.forEach((id) => window.clearTimeout(id));
     setState("thinking");
     setConversation({ prompt: p.prompt, response: "" });
-    handle.onPulse(p.from, p.to);
+    fieldRef.current?.pulseLink(p.from, p.to);
     timers.current = [
       window.setTimeout(() => {
         setConversation({ prompt: p.prompt, response: p.response });
@@ -153,9 +182,10 @@ export function NetworkPreview({
   const linked = hover !== null ? previewLinkedNames(hover) : [];
 
   return (
-    <section id="workspace" aria-labelledby="dash-title" className="ls-dash">
+    <section ref={sectionRef} id="workspace" aria-labelledby="dash-title" className="landing-stage ls-dash">
       <div ref={stageRef} className="ls-dash-stage" onPointerMove={onPointerMove} onPointerLeave={() => setHover(null)}>
-        <div ref={uiRef} className="ls-dash-ui" data-interactive={interactive ? "true" : undefined}>
+        <canvas ref={canvasRef} className="ls-dash-canvas" aria-hidden="true" />
+        <div className="ls-dash-ui" data-interactive="true">
           <div
             onClick={() => setMenuOpen(false)}
             className={`dash-menu-backdrop ${menuOpen ? "dash-menu-backdrop--open" : ""}`}
@@ -165,12 +195,12 @@ export function NetworkPreview({
           <div className="ls-dash-bar">
             <div className="ls-dash-bar-left">
               <div className="ls-orb-slot">
-                {showOrb ? (
+                {live ? (
                   <NexusMenuButton
                     open={menuOpen}
                     controlsId="preview-network-menu"
                     onClick={() => setMenuOpen((o) => !o)}
-                    paused={!interactive}
+                    paused={!inView}
                     particleCount={6000}
                   />
                 ) : null}

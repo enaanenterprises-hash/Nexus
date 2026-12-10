@@ -1,4 +1,4 @@
-/* Landing hero and dashboard preview, drawn over one shared particle canvas. */
+/* Dashboard preview. The hero above is the original mark, gallery and copy. */
 
 html:has(.landing-stage) {
   scrollbar-gutter: stable;
@@ -40,11 +40,10 @@ html[data-stage-transitioning] .landing-stage {
   outline-offset: 2px;
 }
 
-/* Above the gallery wall, below the copy, captions and dashboard UI, as in the original stage. */
-.ls-canvas {
-  position: fixed;
+.ls-dash-canvas {
+  position: absolute;
   inset: 0;
-  z-index: 2;
+  z-index: 1;
   display: block;
   width: 100%;
   height: 100%;
@@ -425,7 +424,6 @@ html[data-stage-transitioning] .landing-stage {
   position: absolute;
   inset: 0;
   z-index: 3;
-  opacity: 0;
   pointer-events: none;
 }
 

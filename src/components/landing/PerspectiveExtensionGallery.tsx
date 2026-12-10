@@ -1,13 +1,22 @@
 "use client";
 
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 
-type PlannedTileId = "ledger" | "study";
+type FutureTileId =
+  | "forge"
+  | "ledger"
+  | "vault"
+  | "scholar"
+  | "draft"
+  | "pulse"
+  | "atlas"
+  | "chrono"
+  | "vector";
 
-function PlannedBadge() {
+function TbdBadge() {
   return (
-    <span className="inline-flex items-center rounded-full border border-white/25 bg-[#11100F]/90 px-2 py-0.5 font-mono text-[9.5px] font-medium text-[#EDEAE4]">
-      Planned
+    <span className="inline-flex items-center rounded-full border border-white/25 bg-[#11100F]/90 px-2 py-0.5 font-mono text-[9.5px] font-medium tracking-[0.09em] text-[#EDEAE4] uppercase">
+      TBD
     </span>
   );
 }
@@ -28,7 +37,7 @@ function CardFooter({
 }: {
   title: string;
   subtitle: string;
-  badge: "live" | "planned";
+  badge: "live" | "tbd";
 }) {
   return (
     <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 bg-gradient-to-t from-[#11100F]/95 via-[#11100F]/72 to-transparent px-2.5 pt-5 pb-2 sm:px-3.5 sm:pt-7 sm:pb-2.5">
@@ -40,7 +49,7 @@ function CardFooter({
           {subtitle}
         </p>
       </div>
-      {badge === "live" ? <LiveBadge /> : <PlannedBadge />}
+      {badge === "live" ? <LiveBadge /> : <TbdBadge />}
     </div>
   );
 }
@@ -178,34 +187,15 @@ function StudioPreviewCard() {
   );
 }
 
-function ResearchPreviewCard() {
-  return (
-    <div className="relative flex aspect-[15/10] w-full flex-col overflow-hidden rounded-[16px] border border-white/[0.14] bg-[#111114] p-2.5 pb-9 shadow-[0_18px_42px_-16px_rgba(0,0,0,0.85)] sm:aspect-[16/10] sm:p-3 sm:pb-11">
-      <div className="flex items-center justify-between gap-2 font-mono text-[8.5px] text-[#a1a1a6] sm:text-[9px]">
-        <span className="truncate text-[#EDEAE4]">Reader · 3 saved sources</span>
-        <span className="tabular-nums">6 min</span>
-      </div>
-      <div className="mt-2 flex flex-1 gap-2">
-        <div className="flex flex-1 flex-col gap-1.5 rounded-[6px] border border-white/[0.08] bg-[#17171b] p-2">
-          <div className="h-1.5 w-[62%] rounded-full bg-[#EDEAE4]/70" />
-          <div className="h-1 w-[92%] rounded-full bg-white/[0.14]" />
-          <div className="h-1 w-[84%] rounded-full bg-white/[0.14]" />
-          <div className="h-1.5 w-[88%] rounded-full bg-[#f0b54a]/45" />
-          <div className="h-1 w-[76%] rounded-full bg-white/[0.12]" />
-          <div className="hidden h-1 w-[68%] rounded-full bg-white/[0.1] sm:block" />
-        </div>
-        <div className="hidden w-[30%] flex-col gap-1.5 sm:flex">
-          {[0, 1, 2].map((idx) => (
-            <div key={idx} className="flex-1 rounded-[6px] border border-white/[0.08] bg-white/[0.04]" />
-          ))}
-        </div>
-      </div>
-      <CardFooter title="Research" subtitle="Reader & Sources" badge="live" />
-    </div>
-  );
-}
-
-function PlannedExtensionCard({ kind, title, subtitle }: { kind: PlannedTileId; title: string; subtitle: string }) {
+function FutureExtensionCard({
+  kind,
+  title,
+  subtitle,
+}: {
+  kind: FutureTileId;
+  title: string;
+  subtitle: string;
+}) {
   return (
     <div className="relative flex aspect-[15/10] w-full flex-col justify-between overflow-hidden rounded-[16px] border border-white/[0.1] bg-[#121215] p-2.5 pb-9 sm:aspect-[16/10] sm:p-3 sm:pb-11">
       {kind === "ledger" ? (
@@ -230,7 +220,7 @@ function PlannedExtensionCard({ kind, title, subtitle }: { kind: PlannedTileId; 
         </div>
       ) : null}
 
-      {kind === "study" ? (
+      {kind === "scholar" ? (
         <div className="flex flex-1 flex-col gap-1.5 pt-0.5 sm:gap-2">
           <div className="flex items-center justify-between font-mono text-[9px] text-[#a1a1a6] sm:text-[9.5px]">
             <span>Recall Deck</span>
@@ -247,7 +237,114 @@ function PlannedExtensionCard({ kind, title, subtitle }: { kind: PlannedTileId; 
         </div>
       ) : null}
 
-      <CardFooter title={title} subtitle={subtitle} badge="planned" />
+      {kind === "forge" ? (
+        <div className="flex flex-1 flex-col gap-1 pt-0.5 font-mono text-[8.5px] sm:gap-1.5 sm:text-[9.5px]">
+          <div className="flex items-center justify-between text-[#8e8e95]">
+            <span>nexus-bus.ts</span>
+            <span className="text-[#22c55e]">+14 −3</span>
+          </div>
+          <div className="rounded-[6px] border border-white/[0.06] bg-[#11100F] px-2 py-1 text-[#a1a1a6] sm:py-1.5">
+            <p className="truncate text-[#22c55e]">+ scope(&quot;optics:read&quot;)</p>
+            <p className="truncate text-[#9ca3af]">&nbsp; emit(channel, payload)</p>
+            <p className="hidden truncate text-[#f0957a] sm:block">- legacySync()</p>
+          </div>
+        </div>
+      ) : null}
+
+      {kind === "vault" ? (
+        <div className="flex flex-1 flex-col gap-1.5 pt-0.5 sm:gap-2">
+          <div className="flex items-center justify-between font-mono text-[8.5px] text-[#8e8e95] sm:text-[9px]">
+            <span>AES-256-GCM</span>
+            <span className="text-[#EDEAE4]">Zero-Knowledge</span>
+          </div>
+          <div className="grid grid-cols-3 gap-1.5">
+            {[0, 1, 2, 3, 4, 5].map((idx) => (
+              <div
+                key={idx}
+                className="h-4 rounded-[6px] border border-white/[0.08] bg-white/[0.04] sm:h-6"
+              />
+            ))}
+          </div>
+        </div>
+      ) : null}
+
+      {kind === "draft" ? (
+        <div className="flex flex-1 flex-col gap-1.5 pt-0.5 sm:gap-2">
+          <p className="font-literary text-[12px] text-[#EDEAE4]/85 sm:text-[13px]">Spatial Field Notes</p>
+          <div className="space-y-1.5">
+            <div className="h-1.5 w-[88%] rounded-full bg-white/[0.15]" />
+            <div className="h-1.5 w-[74%] rounded-full bg-white/[0.1]" />
+            <div className="hidden h-1.5 w-[60%] rounded-full bg-white/[0.08] sm:block" />
+          </div>
+        </div>
+      ) : null}
+
+      {kind === "pulse" ? (
+        <div className="flex flex-1 flex-col gap-1.5 pt-0.5 sm:gap-2">
+          <div className="flex items-center justify-between font-mono text-[9px] text-[#a1a1a6] sm:text-[9.5px]">
+            <span>Recovery · HRV</span>
+            <span className="text-[#EDEAE4] tabular-nums">78 ms</span>
+          </div>
+          <div className="flex h-8 items-end gap-1 pt-1 sm:h-11">
+            {[42, 58, 66, 52, 74, 88, 62, 79, 92, 68].map((v, idx) => (
+              <span
+                key={idx}
+                className="flex-1 rounded-t-[2px] bg-white/[0.22]"
+                style={{ height: `${v}%` }}
+              />
+            ))}
+          </div>
+        </div>
+      ) : null}
+
+      {kind === "atlas" ? (
+        <div className="flex flex-1 flex-col justify-between pt-0.5">
+          <div className="flex items-center justify-between font-mono text-[9px] text-[#8e8e95] sm:text-[9.5px]">
+            <span>YYZ → NRT</span>
+            <span className="text-[#EDEAE4] tabular-nums">10,330 km</span>
+          </div>
+          <svg viewBox="0 0 180 58" className="h-9 w-full text-[#EDEAE4] sm:h-11" fill="none" aria-hidden="true">
+            <path
+              d="M16 44 Q 90 4 164 40"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeDasharray="3 3"
+              strokeOpacity="0.65"
+            />
+            <circle cx="16" cy="44" r="3.5" fill="currentColor" />
+            <circle cx="164" cy="40" r="3.5" fill="#f0b54a" />
+          </svg>
+        </div>
+      ) : null}
+
+      {kind === "chrono" ? (
+        <div className="flex flex-1 flex-col gap-1.5 pt-0.5 font-mono text-[9px] sm:gap-2 sm:text-[9.5px]">
+          <div className="flex items-center justify-between text-[#8e8e95]">
+            <span>Deep Block</span>
+            <span className="text-[#EDEAE4] tabular-nums">45:00</span>
+          </div>
+          <div className="space-y-1.5">
+            <div className="h-3.5 w-[86%] rounded-[5px] border border-white/[0.12] bg-white/[0.08] sm:h-4" />
+            <div className="ml-4 h-3.5 w-[70%] rounded-[5px] border border-white/[0.08] bg-white/[0.04] sm:h-4" />
+          </div>
+        </div>
+      ) : null}
+
+      {kind === "vector" ? (
+        <div className="flex flex-1 flex-col gap-1 pt-0.5 sm:gap-1.5">
+          <div className="flex items-center justify-between font-mono text-[9px] text-[#8e8e95] sm:text-[9.5px]">
+            <span>Shader Graph</span>
+            <span className="text-[#EDEAE4]">GLSL</span>
+          </div>
+          <svg viewBox="0 0 180 56" className="h-9 w-full text-[#EDEAE4] sm:h-11" fill="none" aria-hidden="true">
+            <path d="M18 42 C 62 42, 74 14, 118 14 C 142 14, 152 28, 166 28" stroke="currentColor" strokeWidth="1.6" />
+            <rect x="8" y="34" width="22" height="16" rx="4" stroke="currentColor" strokeOpacity="0.55" />
+            <rect x="148" y="20" width="24" height="16" rx="4" stroke="#f0b54a" strokeOpacity="0.8" />
+          </svg>
+        </div>
+      ) : null}
+
+      <CardFooter title={title} subtitle={subtitle} badge="tbd" />
     </div>
   );
 }
@@ -255,48 +352,66 @@ function PlannedExtensionCard({ kind, title, subtitle }: { kind: PlannedTileId; 
 const COPIES = [0, 1, 2] as const;
 const CARD_SLOT_CLASS = "w-[178px] shrink-0 sm:w-[236px] lg:w-[252px] xl:w-[304px]";
 
-type TileId = "studio" | "cinema" | "research" | "optics" | "study" | "ledger";
+type RowTileSpec =
+  | { type: "cinema"; marker?: string }
+  | { type: "optics"; marker?: string }
+  | { type: "studio"; marker?: string }
+  | { type: "future"; kind: FutureTileId; title: string; subtitle: string; marker?: string };
 
-/** A tile with `next` hands work to the tile after it: a quiet gold trace carries a pulse across. */
-type RowTile = { id: TileId; next?: true };
-
-const ROW_CONFIGS: Record<1 | 2 | 3 | 4 | 5, readonly RowTile[]> = {
-  1: [{ id: "ledger" }, { id: "studio", next: true }, { id: "cinema" }, { id: "optics" }],
-  2: [{ id: "study" }, { id: "research", next: true }, { id: "optics" }, { id: "cinema" }],
-  3: [{ id: "cinema" }, { id: "ledger" }, { id: "research", next: true }, { id: "studio" }],
-  4: [{ id: "optics" }, { id: "study" }, { id: "studio", next: true }, { id: "cinema" }],
-  5: [{ id: "research", next: true }, { id: "optics" }, { id: "ledger" }, { id: "study" }],
+const ROW_CONFIGS: Record<1 | 2 | 3 | 4 | 5, readonly RowTileSpec[]> = {
+  1: [
+    { type: "future", kind: "forge", title: "Forge", subtitle: "Git & Local Diffs" },
+    { type: "studio", marker: "row1-studio" },
+    { type: "future", kind: "ledger", title: "Ledger", subtitle: "Finance & Allocation" },
+    { type: "future", kind: "atlas", title: "Atlas", subtitle: "Routes & Travel" },
+  ],
+  2: [
+    { type: "future", kind: "draft", title: "Draft", subtitle: "Spatial Writing" },
+    { type: "cinema", marker: "row2-cinema" },
+    { type: "optics" },
+    { type: "future", kind: "pulse", title: "Pulse", subtitle: "Health Telemetry" },
+  ],
+  3: [
+    { type: "future", kind: "chrono", title: "Chrono", subtitle: "Focus Schedule" },
+    { type: "future", kind: "vault", title: "Vault", subtitle: "Encrypted Media" },
+    { type: "studio", marker: "row3-studio" },
+    { type: "future", kind: "scholar", title: "Scholar", subtitle: "Study & Recall" },
+  ],
+  4: [
+    { type: "future", kind: "vector", title: "Vector", subtitle: "Canvas & Shaders" },
+    { type: "future", kind: "ledger", title: "Ledger", subtitle: "Finance & Allocation", marker: "row4-ledger" },
+    { type: "cinema" },
+    { type: "future", kind: "forge", title: "Forge", subtitle: "Git & Local Diffs" },
+  ],
+  5: [
+    { type: "future", kind: "atlas", title: "Atlas", subtitle: "Routes & Travel" },
+    { type: "optics" },
+    { type: "future", kind: "draft", title: "Draft", subtitle: "Spatial Writing" },
+    { type: "future", kind: "chrono", title: "Chrono", subtitle: "Focus Schedule" },
+  ],
 };
 
-function renderTile(id: TileId): ReactNode {
-  if (id === "cinema") return <CinemaPreviewCard />;
-  if (id === "optics") return <OpticsPreviewCard />;
-  if (id === "studio") return <StudioPreviewCard />;
-  if (id === "research") return <ResearchPreviewCard />;
-  if (id === "ledger") return <PlannedExtensionCard kind="ledger" title="Ledger" subtitle="Finance & Allocation" />;
-  return <PlannedExtensionCard kind="study" title="Study" subtitle="Notes & Recall" />;
+function renderTile(tile: RowTileSpec): ReactNode {
+  if (tile.type === "cinema") return <CinemaPreviewCard />;
+  if (tile.type === "optics") return <OpticsPreviewCard />;
+  if (tile.type === "studio") return <StudioPreviewCard />;
+  return <FutureExtensionCard kind={tile.kind} title={tile.title} subtitle={tile.subtitle} />;
 }
 
 function renderRowSet(rowIndex: 1 | 2 | 3 | 4 | 5, copyIndex: number): ReactNode {
-  const tiles = ROW_CONFIGS[rowIndex];
   return (
     <div
       key={copyIndex}
       aria-hidden={copyIndex > 0 ? true : undefined}
       className="flex shrink-0 gap-3 pr-3 sm:gap-4 sm:pr-4"
     >
-      {tiles.map((tile, idx) => (
-        <div key={`${rowIndex}-${copyIndex}-${idx}`} className={`relative ${CARD_SLOT_CLASS}`}>
-          {renderTile(tile.id)}
-          {tile.next ? (
-            <span
-              className="ls-trace"
-              aria-hidden="true"
-              style={{ "--ls-trace-delay": `${-((rowIndex * 1.7 + idx * 0.9) % 4.8).toFixed(2)}s` } as CSSProperties}
-            >
-              <span className="ls-trace-pulse" />
-            </span>
-          ) : null}
+      {ROW_CONFIGS[rowIndex].map((tile, idx) => (
+        <div
+          key={`${rowIndex}-${copyIndex}-${idx}`}
+          className={CARD_SLOT_CLASS}
+          data-gallery-card={copyIndex === 0 && tile.marker ? tile.marker : undefined}
+        >
+          {renderTile(tile)}
         </div>
       ))}
     </div>
@@ -304,31 +419,29 @@ function renderRowSet(rowIndex: 1 | 2 | 3 | 4 | 5, copyIndex: number): ReactNode
 }
 
 /**
- * Receding perspective wall of extension previews in alternating row marquees. Gold traces
- * between linked extensions show work moving from one to the next. Rows and pulses pause
- * whenever the wall is not on screen.
+ * Hero 51 receding perspective gallery wall displaying landscape-proportioned live Nexus
+ * extensions (Cinema, Optics, Studio) and clearly badged TBD future extensions in calm,
+ * alternating row-by-row horizontal marquees (left / right / left / right / left).
  */
-export function PerspectiveExtensionGallery({ paused = false }: { paused?: boolean }) {
+export function PerspectiveExtensionGallery() {
   return (
     <div
-      className="ls-gallery-3d relative h-full w-full overflow-hidden bg-[#11100F] select-none [contain:layout_style_paint]"
-      data-paused={paused ? "true" : undefined}
-      aria-label="Extensions Nexus connects: Studio, Cinema, Research and Optics live; Study and Ledger planned"
-      role="img"
+      className="relative h-full w-full overflow-hidden bg-[#11100F] select-none [contain:layout_style_paint]"
+      aria-label="Nexus extension previews gallery"
     >
       {/* 3D perspective stage angled toward the right particle canvas */}
       <div
-        className="ls-g-persp absolute inset-0 flex items-start justify-start"
+        className="absolute inset-0 flex items-start justify-start"
         style={{ perspective: "1150px", perspectiveOrigin: "84% 48%" }}
       >
         <div
-          className="ls-g-inner -mt-1 -ml-10 flex w-full shrink-0 flex-col gap-3 pt-0 sm:-mt-[28px] sm:-ml-8 sm:gap-4 lg:-mt-[52px]"
+          className="-mt-1 -ml-10 flex w-full shrink-0 flex-col gap-3 pt-0 sm:-mt-[28px] sm:-ml-8 sm:gap-4 lg:-mt-[52px]"
           style={{
             transform: "rotateY(18deg) rotateX(1deg)",
             transformOrigin: "left center",
           }}
         >
-          {/* Row 1 glides left */}
+          {/* Row 1 — Glides LEFT */}
           <div data-gallery-row="1" className="gallery-row-left flex w-max" style={{ animationDelay: "-16s" }}>
             {COPIES.map((copyIndex) => renderRowSet(1, copyIndex))}
           </div>
