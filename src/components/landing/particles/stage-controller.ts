@@ -8,12 +8,20 @@ import {
   maxParticleCount,
   type FieldFrame,
   type ParticleRenderer,
-} from "./particle-field";
+  type StirInput,
+} from "./particle-renderer";
 import { StageDirector, type StagePhase } from "./stage-director";
 
-export const FORWARD_MS = 1800;
-export const REVERSE_MS = 1100;
+/** Long enough to watch the mark's particles become the network; reverse keeps the same ratio. */
+export const FORWARD_MS = 3200;
+export const REVERSE_MS = 1950;
+
 const SPIN_RAD_PER_SEC = 0.042;
+const INTRO_SECONDS = 2.15;
+const SETTLE_SECONDS = 3.2;
+const DUST_SPEED = 1.35;
+const SWAY = 0.32;
+const HOVER_STRENGTH = 0.68;
 
 export interface LandingElements {
   canvas: HTMLCanvasElement;
@@ -21,7 +29,6 @@ export interface LandingElements {
   hero: HTMLElement;
   heroContent: HTMLElement;
   markAnchor: HTMLElement;
-  dockAnchor: HTMLElement;
   network: HTMLElement;
   networkStage: HTMLElement;
   dashUi: HTMLElement;
@@ -29,12 +36,16 @@ export interface LandingElements {
 
 type DocRect = { x: number; y: number; w: number; h: number };
 
-const approach = (current: number, target: number, dt: number, tau: number) =>
-  current + (target - current) * (1 - Math.exp(-dt / tau));
+const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+const smooth = (e0: number, e1: number, v: number) => {
+  const t = clamp((v - e0) / (e1 - e0), 0, 1);
+  return t * t * (3 - 2 * t);
+};
 
 /**
- * Wires the shared particle field to the landing page: measures DOM anchors, runs the
- * director's timeline, fades the DOM layers in step with it, and adapts quality.
+ * Wires the shared particle field to the landing page: measures DOM anchors, runs the mark's
+ * pointer scatter and intro, plays the director's timeline, fades the DOM layers in step,
+ * and adapts quality.
  */
 export class LandingController {
   private field: ParticleRenderer | null = null;
@@ -43,33 +54,40 @@ export class LandingController {
   private reduced: boolean;
   private raf = 0;
   private last = 0;
-  private time = 0;
-  private spin = -0.18;
+  private flow = 0;
+  private dustTime = 0;
+  private swayClock = 0;
+  private spin = 0;
+  private cascadeClock = 14;
+  private outlineTime = 0;
+  private introClock = 0;
+  private surge = 0;
+  private stirring = 0;
+  private stirEnergy = 0;
+  private kick: StirInput["kick"] = null;
+  private pointer = { x: -9999, y: -9999, inside: false, fresh: true };
+  private brush = { x: 0, y: 0, vx: 0, vy: 0 };
+  private look = { x: 0, y: 0, vx: 0, vy: 0 };
   private camera = 0;
   private dirty = true;
   private wasVisible = true;
   private pendingTier: number | null = null;
   private layout: BranchNetworkLayout | null = null;
   private mark: DocRect = { x: 0, y: 0, w: 0, h: 0 };
-  private dock = { x: 0, y: 0 };
   private net: DocRect = { x: 0, y: 0, w: 0, h: 0 };
   private stageRect: DocRect = { x: 0, y: 0, w: 0, h: 0 };
   private heroBottom = 0;
   private networkTop = 0;
-  private pointer = { x: -9999, y: -9999, strength: 0, kick: 0 };
-  private docked = false;
-  private linkAlpha = 0;
   private activeNode = -1;
   private activeLink: [number, number] = [-1, -1];
   private pulse = 0;
   private heroOpacity = -1;
   private dashOpacity = -1;
   private ro: ResizeObserver;
-  private onPhaseChange: (p: StagePhase) => void;
 
-  constructor(private readonly el: LandingElements, onPhase: (p: StagePhase) => void) {
-    this.onPhaseChange = onPhase;
+  constructor(private readonly el: LandingElements, private readonly onPhaseChange: (p: StagePhase) => void) {
     this.reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (this.reduced) this.introClock = 1;
     this.createField();
     this.measure();
 
@@ -105,6 +123,9 @@ export class LandingController {
     window.addEventListener("scroll", this.onScroll, { passive: true });
     window.addEventListener("pointermove", this.onPointerMove, { passive: true });
     window.addEventListener("pointerdown", this.onPointerDown, { passive: true });
+    window.addEventListener("pointerup", this.onPointerUp, { passive: true });
+    window.addEventListener("pointerout", this.onPointerOut, { passive: true });
+    window.addEventListener("blur", this.onPointerLeave);
     document.addEventListener("visibilitychange", this.onVisibility);
     el.canvas.addEventListener("webglcontextlost", this.onContextLost);
     el.canvas.addEventListener("webglcontextrestored", this.onContextRestored);
@@ -119,6 +140,9 @@ export class LandingController {
     window.removeEventListener("scroll", this.onScroll);
     window.removeEventListener("pointermove", this.onPointerMove);
     window.removeEventListener("pointerdown", this.onPointerDown);
+    window.removeEventListener("pointerup", this.onPointerUp);
+    window.removeEventListener("pointerout", this.onPointerOut);
+    window.removeEventListener("blur", this.onPointerLeave);
     document.removeEventListener("visibilitychange", this.onVisibility);
     this.el.canvas.removeEventListener("webglcontextlost", this.onContextLost);
     this.el.canvas.removeEventListener("webglcontextrestored", this.onContextRestored);
@@ -128,11 +152,6 @@ export class LandingController {
   setLayout(layout: BranchNetworkLayout) {
     this.layout = layout;
     this.field?.setNetwork(layout);
-    this.wake();
-  }
-
-  setDocked(docked: boolean) {
-    this.docked = docked;
     this.wake();
   }
 
@@ -183,8 +202,6 @@ export class LandingController {
   private measure() {
     const e = this.el;
     this.mark = this.toDoc(e.markAnchor.getBoundingClientRect());
-    const d = this.toDoc(e.dockAnchor.getBoundingClientRect());
-    this.dock = { x: d.x, y: d.y };
     this.net = this.toDoc(e.networkStage.getBoundingClientRect());
     this.stageRect = this.toDoc(e.stage.getBoundingClientRect());
     const hero = this.toDoc(e.hero.getBoundingClientRect());
@@ -205,26 +222,26 @@ export class LandingController {
   private frame = (now: number) => {
     this.raf = 0;
     const field = this.field;
+    const directorBusy = this.director.tick(now);
     if (!field) {
-      if (this.director.tick(now)) this.raf = requestAnimationFrame(this.frame);
       this.writeDomFades(this.director.t);
+      if (directorBusy) this.raf = requestAnimationFrame(this.frame);
       return;
     }
     const rawMs = now - this.last;
-    const dt = Math.min(0.05, Math.max(0, rawMs / 1000));
+    const dt = Math.min(0.04, Math.max(1 / 240, rawMs / 1000));
     this.last = now;
 
-    const directorBusy = this.director.tick(now);
     const phase = this.director.phase;
     const t = this.director.t;
     const animatedField = field instanceof WebGLParticleField;
     const motion = this.reduced || !animatedField ? 0 : 1;
 
     const scroll = window.scrollY + this.camera;
+    const vw = window.innerWidth;
     const vh = window.innerHeight;
     const stageTop = this.stageRect.y - scroll;
-    const stageBottom = stageTop + this.stageRect.h;
-    const visible = stageBottom > -40 && stageTop < vh + 40;
+    const visible = stageTop + this.stageRect.h > -40 && stageTop < vh + 40;
 
     this.writeDomFades(t);
 
@@ -236,58 +253,107 @@ export class LandingController {
     this.wasVisible = true;
 
     if (motion) {
-      this.time += dt;
+      this.introClock = Math.min(1, this.introClock + dt / INTRO_SECONDS);
+      this.dustTime += dt * DUST_SPEED * (1 + this.surge * 0.4);
+      this.swayClock += dt * DUST_SPEED;
+      this.outlineTime += dt;
+      this.cascadeClock += dt;
+      this.flow += dt;
       if (phase === "hero") this.spin += dt * SPIN_RAD_PER_SEC;
     }
+    this.surge *= Math.exp(-dt / 0.65);
 
-    const markX = this.mark.x + this.mark.w / 2;
-    const markY = this.mark.y + this.mark.h / 2 - scroll;
-    const near = Math.hypot(this.pointer.x - markX, this.pointer.y - markY) < this.mark.w * 0.75;
-    const stirTarget = phase === "hero" && motion && near ? 0.62 : 0;
-    this.pointer.strength = approach(this.pointer.strength, stirTarget, dt, stirTarget > this.pointer.strength ? 0.12 : 0.5);
-    this.pointer.kick = approach(this.pointer.kick, 0, dt, 0.4);
+    const radius = Math.min(this.mark.w, this.mark.h) * 0.5;
+    const centerX = this.mark.x + this.mark.w / 2;
+    const centerY = this.mark.y + this.mark.h / 2 - scroll;
+    const presence = smooth(0, 0.4, this.introClock);
 
-    const linkTarget = phase === "hero" && this.docked ? 1 : 0;
-    this.linkAlpha = approach(this.linkAlpha, linkTarget, dt, linkTarget > this.linkAlpha ? 0.22 : 0.08);
-    this.pulse = approach(this.pulse, 0, dt, 0.6);
+    // Pointer brush in logo space, as in the original: scatter follows velocity, eases back after.
+    const strength = motion && field.canStir && t < 0.05 && phase === "hero" ? HOVER_STRENGTH : 0;
+    const hitR = Math.max(radius, 30);
+    const px = this.pointer.x - centerX;
+    const py = centerY - this.pointer.y;
+    const nearActive = Math.hypot(px / hitR, py / hitR) <= 1.65;
+    const bx = px / Math.max(radius, 1);
+    const by = py / Math.max(radius, 1);
+    if (Math.hypot(bx - this.brush.x, by - this.brush.y) > 0.55) this.pointer.fresh = true;
+    if (this.pointer.fresh) {
+      this.brush = { x: bx, y: by, vx: 0, vy: 0 };
+      this.pointer.fresh = false;
+    }
+    const follow = 1 - Math.exp(-dt / 0.06);
+    this.brush.vx += ((bx - this.brush.x) / dt - this.brush.vx) * follow;
+    this.brush.vy += ((by - this.brush.y) / dt - this.brush.vy) * follow;
+    this.brush.x = bx;
+    this.brush.y = by;
+    const brushSpeed = Math.hypot(this.brush.vx, this.brush.vy);
+    const cap = brushSpeed > 2.6 ? 2.6 / brushSpeed : 1;
+    const inLogo = Math.exp(-Math.max(0, Math.hypot(bx, by) - 1.02) * 2.2);
+    const brushPower = this.pointer.inside && nearActive ? strength * inLogo * presence : 0;
+    this.stirEnergy = this.stirEnergy * Math.exp(-dt / 0.62) + brushPower * Math.min(brushSpeed, 2.6) * dt;
 
-    const ax = this.dock.x;
-    const ay = this.dock.y - scroll;
-    const dx = ax - markX;
-    const dy = ay - markY;
-    const dl = Math.hypot(dx, dy) || 1;
-    const reach = this.mark.w * (window.innerWidth < 1024 ? 0.44 : 0.1);
+    const gaze = this.pointer.inside && nearActive ? strength * presence : 0;
+    const lookX = clamp(bx, -1.2, 1.2) * gaze;
+    const lookY = clamp(by, -1.2, 1.2) * gaze;
+    this.look.vx += (40 * (lookX - this.look.x) - 11 * this.look.vx) * dt;
+    this.look.vy += (40 * (lookY - this.look.y) - 11 * this.look.vy) * dt;
+    this.look.x += this.look.vx * dt;
+    this.look.y += this.look.vy * dt;
+    const turnScale = 1 - smooth(0, 0.12, t);
+
+    this.pulse *= Math.exp(-dt / 0.6);
 
     const frame: FieldFrame = {
-      width: window.innerWidth,
+      width: vw,
       height: vh,
-      markX,
-      markY,
-      markSize: this.mark.w,
+      centerX,
+      centerY,
+      radius,
       spin: this.spin,
+      turnX: (SWAY * 0.34 * Math.sin(this.swayClock * 0.23) + this.look.x * 0.135) * turnScale * motion,
+      turnY: (SWAY * 0.1 * Math.sin(this.swayClock * 0.17 + 1.3) - this.look.y * 0.085) * turnScale * motion,
+      lagStrength: motion ? smooth(0.55, 1, this.introClock) * (1 - smooth(0, 0.12, t)) : 0,
+      dustTime: this.dustTime,
+      reveal: this.introClock,
+      cascadeTime: this.cascadeClock,
+      cascadePresence: motion ? smooth(0.42, 0.96, this.introClock) : 0,
+      heroBottom: this.heroBottom - scroll,
+      isMobile: vw < 1024,
       netX: this.net.x,
       netY: this.net.y - scroll,
-      coreX: this.layout?.core.x ?? 0,
-      coreY: this.layout?.core.y ?? 0,
       t,
-      time: this.time,
+      flow: this.flow,
       motion,
-      pointerX: this.pointer.x,
-      pointerY: this.pointer.y,
-      pointerStrength: Math.max(this.pointer.strength, this.pointer.kick),
-      pointerRadius: this.mark.w * 0.16,
-      linkAX: ax + (dx / dl) * -6,
-      linkAY: ay + (dy / dl) * -6,
-      linkBX: markX + (dx / dl) * reach,
-      linkBY: markY + (dy / dl) * reach,
-      linkAlpha: this.linkAlpha,
       activeNode: this.activeNode,
       activeLinkA: this.activeLink[0],
       activeLinkB: this.activeLink[1],
       pulse: this.pulse,
+      outlineTime: this.outlineTime,
       crossfade: this.reduced || !animatedField,
     };
-    field.render(frame);
+
+    if (this.stirEnergy > 0.002 || this.kick) this.stirring = SETTLE_SECONDS;
+    let stirred = false;
+    if (field.canStir && this.stirring > 0 && t < 0.14) {
+      field.stir(frame, {
+        dt,
+        brushX: this.brush.x,
+        brushY: this.brush.y,
+        brushVX: this.brush.vx * cap,
+        brushVY: this.brush.vy * cap,
+        power: brushPower,
+        kick: this.kick,
+      });
+      this.stirring -= dt;
+      stirred = this.stirring > 0;
+      if (!stirred) {
+        this.stirring = 0;
+        field.resetStir();
+      }
+    }
+    this.kick = null;
+
+    field.render(frame, stirred);
     this.dirty = false;
 
     if (animatedField && motion && rawMs > 0) {
@@ -301,21 +367,21 @@ export class LandingController {
       }
     }
 
-    const settling = Math.abs(this.linkAlpha - linkTarget) > 0.002 || this.pulse > 0.002 || this.pointer.strength > 0.002;
+    const settling = this.pulse > 0.002 || stirred;
     if (motion || directorBusy || settling || this.dirty) {
       this.raf = requestAnimationFrame(this.frame);
     }
   };
 
   private writeDomFades(t: number) {
-    const hero = Math.max(0, Math.min(1, 1 - t / 0.16));
+    const hero = Math.max(0, Math.min(1, 1 - t / 0.1));
     if (Math.abs(hero - this.heroOpacity) > 0.001) {
       this.heroOpacity = hero;
       const s = this.el.heroContent.style;
       s.opacity = hero >= 1 ? "" : hero.toFixed(3);
       s.transform = hero >= 1 || this.reduced ? "" : `translate3d(0, ${(-(1 - hero) * 24).toFixed(2)}px, 0)`;
     }
-    const dash = Math.max(0, Math.min(1, (t - 0.8) / 0.2));
+    const dash = Math.max(0, Math.min(1, (t - 0.86) / 0.14));
     if (Math.abs(dash - this.dashOpacity) > 0.001) {
       this.dashOpacity = dash;
       this.el.dashUi.style.opacity = dash.toFixed(3);
@@ -334,19 +400,36 @@ export class LandingController {
   private onPointerMove = (e: PointerEvent) => {
     this.pointer.x = e.clientX;
     this.pointer.y = e.clientY;
+    this.pointer.inside = e.clientX >= 0 && e.clientY >= 0 && e.clientX <= window.innerWidth && e.clientY <= window.innerHeight;
     if (this.director.phase === "hero" && !this.raf) this.wake();
   };
 
   private onPointerDown = (e: PointerEvent) => {
-    if (e.pointerType !== "touch" || this.reduced || this.director.phase !== "hero") return;
+    if (this.reduced || this.director.phase !== "hero" || this.director.t >= 0.05) return;
     this.pointer.x = e.clientX;
     this.pointer.y = e.clientY;
-    const markX = this.mark.x + this.mark.w / 2;
-    const markY = this.mark.y + this.mark.h / 2 - window.scrollY;
-    if (Math.hypot(e.clientX - markX, e.clientY - markY) < this.mark.w * 0.6) {
-      this.pointer.kick = 0.9;
-      this.wake();
-    }
+    this.pointer.inside = true;
+    const radius = Math.max(Math.min(this.mark.w, this.mark.h) * 0.5, 30);
+    const kx = (e.clientX - (this.mark.x + this.mark.w / 2)) / radius;
+    const ky = (this.mark.y + this.mark.h / 2 - window.scrollY - e.clientY) / radius;
+    if (Math.hypot(kx, ky) > 1.2) return;
+    this.kick = { x: kx, y: ky, strength: HOVER_STRENGTH * 0.78 };
+    this.surge = Math.max(this.surge, HOVER_STRENGTH * 0.58);
+    this.wake();
+  };
+
+  private onPointerLeave = () => {
+    this.pointer.inside = false;
+    this.pointer.fresh = true;
+    this.wake();
+  };
+
+  private onPointerOut = (e: PointerEvent) => {
+    if (!e.relatedTarget) this.onPointerLeave();
+  };
+
+  private onPointerUp = (e: PointerEvent) => {
+    if (e.pointerType === "touch") this.onPointerLeave();
   };
 
   private onVisibility = () => {

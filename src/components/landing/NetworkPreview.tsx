@@ -4,7 +4,8 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalS
 import Link from "next/link";
 import { ArrowRight, ArrowUp } from "lucide-react";
 import type { BranchNetworkLayout } from "@/components/dashboard/network-topology";
-import { NexusMark } from "./NexusLogo";
+import { NexusMenuButton } from "@/components/dashboard/NexusMenuButton";
+import { NetworkIcon } from "@/components/dashboard/icons";
 import { PREVIEW_NODES, computePreviewLayout, previewLinkedNames } from "./particles/preview-network";
 
 const noopSubscribe = () => () => {};
@@ -38,6 +39,13 @@ const PROMPTS: Prompt[] = [
     from: 2,
     to: 3,
   },
+];
+
+const MENU_ITEMS = [
+  { slot: 0, name: "Studio", monogram: "St" },
+  { slot: 1, name: "Cinema", monogram: "Cn" },
+  { slot: 2, name: "Research", monogram: "Rs" },
+  { slot: 3, name: "Optics", monogram: "Op" },
 ];
 
 export interface NetworkPreviewHandle {
@@ -145,18 +153,23 @@ export function NetworkPreview({
     <section id="workspace" aria-labelledby="dash-title" className="ls-dash">
       <div ref={stageRef} className="ls-dash-stage" onPointerMove={onPointerMove} onPointerLeave={() => setHover(null)}>
         <div ref={uiRef} className="ls-dash-ui" data-interactive={interactive ? "true" : undefined}>
+          <div
+            onClick={() => setMenuOpen(false)}
+            className={`dash-menu-backdrop ${menuOpen ? "dash-menu-backdrop--open" : ""}`}
+            aria-hidden="true"
+          />
+
           <div className="ls-dash-bar">
             <div className="ls-dash-bar-left">
-              <button
-                type="button"
-                className="ls-icon-btn ls-icon-btn--framed"
-                aria-label="Extensions menu"
-                aria-expanded={menuOpen}
-                aria-controls="dash-menu"
-                onClick={() => setMenuOpen((o) => !o)}
-              >
-                <NexusMark variant="current" className="h-5 w-5" />
-              </button>
+              <div className="ls-orb-slot">
+                <NexusMenuButton
+                  open={menuOpen}
+                  controlsId="preview-network-menu"
+                  onClick={() => setMenuOpen((o) => !o)}
+                  paused={!interactive}
+                  particleCount={6000}
+                />
+              </div>
               <h2 id="dash-title" className="ls-dash-label">
                 Network <span className="ls-meta">sample data</span>
               </h2>
@@ -165,26 +178,46 @@ export function NetworkPreview({
               Open dashboard
               <ArrowRight aria-hidden="true" className="h-4 w-4" strokeWidth={1.5} />
             </Link>
-            {menuOpen ? (
-              <ul id="dash-menu" className="ls-menu" aria-label="Extensions">
-                {PREVIEW_NODES.map((n) => (
-                  <li key={n.slot}>
-                    <button
-                      type="button"
-                      className="ls-menu-item"
-                      onClick={() => {
-                        setMenuOpen(false);
-                        setHover(n.slot);
-                      }}
-                    >
-                      <span>{n.name}</span>
-                      <span className="ls-meta">{n.status}</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            ) : null}
           </div>
+
+          <nav
+            id="preview-network-menu"
+            aria-label="Preview extensions"
+            aria-hidden={!menuOpen ? true : undefined}
+            className={`node-menu node-menu--floating ${menuOpen ? "node-menu--open" : "node-menu--collapsed"}`}
+          >
+            <button
+              type="button"
+              tabIndex={menuOpen ? 0 : -1}
+              onClick={() => setMenuOpen(false)}
+              aria-current="page"
+              className="node-menu-item node-menu-item--on text-[#ffd479]"
+            >
+              <span className="node-menu-icon">
+                <NetworkIcon />
+              </span>
+              <span className="node-menu-label">Network</span>
+            </button>
+            {MENU_ITEMS.map((item) => (
+              <button
+                key={item.slot}
+                type="button"
+                tabIndex={menuOpen ? 0 : -1}
+                onClick={() => {
+                  setMenuOpen(false);
+                  const prompt = PROMPTS.find((q) => q.from === item.slot || q.to === item.slot);
+                  if (prompt) run(prompt);
+                  else setHover(item.slot);
+                }}
+                className="node-menu-item text-[#b8b9c2] hover:text-[#EDEAE4]"
+              >
+                <span className="node-menu-icon">
+                  <span className="text-[11px] font-semibold">{item.monogram}</span>
+                </span>
+                <span className="node-menu-label">{item.name}</span>
+              </button>
+            ))}
+          </nav>
 
           {layout
             ? PREVIEW_NODES.map((n) => {
@@ -235,7 +268,9 @@ export function NetworkPreview({
             ) : (
               <div className="ls-dash-intro">
                 <p className="ls-dash-title">{today || "\u00a0"}</p>
-                <p className="ls-dash-status">4 extensions live · 2 planned · 3 links</p>
+                <p className="ls-dash-status">
+                  4 extensions live · 2 planned · 3 links<span className="ls-sample-note"> · sample data</span>
+                </p>
               </div>
             )}
             <p className="ls-dash-state">

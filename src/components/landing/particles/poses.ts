@@ -1,16 +1,23 @@
 import type { BranchNetworkLayout } from "@/components/dashboard/network-topology";
 import { mulberry32, type Vec } from "@/lib/network/geometry";
+import { STATE_WIDTH } from "./particle-shaders";
 
 /**
- * Particle buffer layout: five vec4 attributes per particle, interleaved.
+ * Particle data. The mark lives in two float textures indexed by buffer slot (home, seed),
+ * read by the drift, scatter and render programs alike. The network pose lives in the
+ * vertex buffer: four vec4 attributes per particle, interleaved, after one vec4 that keeps
+ * a copy of the mark's home for the Canvas2D fallback.
  *
- *   aLogo   (x, y, z, tone)          mark-local position, units of the 100-unit mark box, pivot at 0
- *   aCurveA (p0.x, p0.y, p3.x, p3.y) network pose, px relative to the network rect
- *   aCurveB (c1.x, c1.y, c2.x, c2.y) filament controls, or (offset.x, offset.y, -, -) for clusters
- *   aMeta   (u, kind, seed, delay)   kind: see NetKind; u: filament parameter or node depth 0..1
- *   aMeta2  (nodeA, nodeB, lane, isLink)
+ *   aHome   (x, y, z, tone + edge)       logo space: radius units, y up, anchor centre at 0
+ *   aCurveA (p0.x, p0.y, p3.x, p3.y)     network pose, px relative to the network rect
+ *   aCurveB (c1.x, c1.y, c2.x, c2.y)     filament controls, or (offset.x, offset.y, -, -) for clusters
+ *   aMeta   (u, kind, seed, delay)       kind: see NetKind; u: filament parameter or node depth 0..1
+ *   aMeta2  (nodeA, nodeB, lane, -)
+ *
+ * Seed texture: (size, blade + phase, life period, travel).
  */
 export const FLOATS_PER_PARTICLE = 20;
+export const HERO_FLAKES = 640;
 
 export const NetKind = {
   Filament: 0,
@@ -20,115 +27,150 @@ export const NetKind = {
   Dust: 4,
 } as const;
 
-/** Blade outline in the 100-unit mark box, rotated 0/120/240 degrees about the pivot. */
+const PIVOT_X = 0.066;
+const PIVOT_Y = -0.0674;
 const BLADE: ReadonlyArray<readonly [number, number]> = [
-  [59.25, 7.0],
-  [81.55, 22.44],
-  [81.55, 55.99],
-  [59.25, 55.99],
+  [0.185, 0.86],
+  [0.631, 0.5512],
+  [0.631, -0.1198],
+  [0.185, -0.1198],
 ];
-const PIVOT: Vec = { x: 53.3, y: 53.37 };
 
-function insidePolygon(x: number, y: number, poly: ReadonlyArray<readonly [number, number]>): boolean {
-  let inside = false;
-  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-    const [xi, yi] = poly[i]!;
-    const [xj, yj] = poly[j]!;
-    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+
+function sdBlade(x: number, y: number): number {
+  let d = 1e9;
+  let s = 1;
+  for (let i = 0; i < 4; i++) {
+    const a = BLADE[i]!;
+    const b = BLADE[(i + 3) % 4]!;
+    const ex = b[0] - a[0];
+    const ey = b[1] - a[1];
+    const wx = x - a[0];
+    const wy = y - a[1];
+    const proj = clamp((wx * ex + wy * ey) / (ex * ex + ey * ey), 0, 1);
+    const px = wx - ex * proj;
+    const py = wy - ey * proj;
+    d = Math.min(d, px * px + py * py);
+    const c0 = y >= a[1];
+    const c1 = y < b[1];
+    const c2 = ex * wy > ey * wx;
+    if ((c0 && c1 && c2) || (!c0 && !c1 && !c2)) s *= -1;
   }
-  return inside;
+  return s * Math.sqrt(d);
 }
 
-function edgeDistance(x: number, y: number, poly: ReadonlyArray<readonly [number, number]>): number {
-  let d = Infinity;
-  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-    const [ax, ay] = poly[j]!;
-    const [bx, by] = poly[i]!;
-    const ex = bx - ax;
-    const ey = by - ay;
-    const t = Math.max(0, Math.min(1, ((x - ax) * ex + (y - ay) * ey) / (ex * ex + ey * ey)));
-    d = Math.min(d, Math.hypot(x - ax - ex * t, y - ay - ey * t));
-  }
-  return d;
+function rotateAroundPivot(x: number, y: number, a: number): [number, number] {
+  const dx = x - PIVOT_X;
+  const dy = y - PIVOT_Y;
+  const c = Math.cos(a);
+  const s = Math.sin(a);
+  return [PIVOT_X + dx * c - dy * s, PIVOT_Y + dx * s + dy * c];
+}
+
+type LogoSample = { x: number; y: number; z: number; w: number; s0: number; s1: number; s2: number; s3: number; blade: number; along: number };
+
+/** The original mark sampling: sheen-weighted density, five tones, edge-aware drift travel. */
+function sampler(seed: number) {
+  const random = mulberry32(seed);
+  const bladeAngles = [0, (-2 * Math.PI) / 3, (2 * Math.PI) / 3];
+  return (blade: number): LogoSample | null => {
+    const lx = 0.185 + random() * (0.631 - 0.185);
+    const ly = -0.1198 + random() * (0.86 + 0.1198);
+    const d = sdBlade(lx, ly);
+    if (d > -0.004) return null;
+    const edgeDepth = -d;
+    const sheen = 0.55 + 0.45 * Math.sin(lx * 8.8 + ly * 4.8);
+    if (random() > 0.58 + 0.42 * sheen) return null;
+    const [x, y] = rotateAroundPivot(lx, ly, bladeAngles[blade]!);
+    const q = random();
+    const tone = sheen > 0.76 ? (q < 0.38 ? 3 : q < 0.72 ? 4 : 2) : q < 0.3 ? 0 : q < 0.6 ? 1 : q < 0.86 ? 2 : 3;
+    const thickness = Math.sqrt(clamp(edgeDepth / 0.16, 0.08, 1));
+    const safeScale = clamp(edgeDepth / 0.09, 0.12, 1);
+    return {
+      x,
+      y,
+      z: (random() * 2 - 1) * thickness * 0.45,
+      w: tone + clamp(edgeDepth / 0.16, 0, 0.92) * 0.9,
+      s0: tone === 4 ? 1.8 : random() < 0.22 ? 2.0 : 1.35,
+      s1: blade + random() * 0.999,
+      s2: 2.6 + random() * 3.4,
+      s3: (0.07 + random() * 0.12) * safeScale,
+      blade,
+      along: Math.hypot(lx - PIVOT_X, ly - PIVOT_Y) / 0.93,
+    };
+  };
 }
 
 export interface LogoPose {
   count: number;
-  /** x, y, z, tone per particle, sorted by angle around the pivot. */
-  data: Float32Array;
-  blade: Uint8Array;
-  isLink: Uint8Array;
-  /** Release delay 0..1: blades unspool tip-first, one after another. */
-  delay: Float32Array;
+  rows: number;
+  /** Home and seed textures, indexed by buffer slot. */
+  home: Float32Array;
   seed: Float32Array;
-  /** Buffer slot for each angle-sorted particle; a fixed shuffle so any prefix is a uniform sample. */
+  /** Buffer slot for each particle in angle order; a fixed shuffle so any prefix is a uniform sample. */
   slot: Uint32Array;
+  delay: Float32Array;
+  netSeed: Float32Array;
 }
 
-export const LINK_SHARE = 0.05;
-
 export function buildLogoPose(count: number): LogoPose {
-  const rnd = mulberry32(1337);
-  type Sample = { x: number; y: number; z: number; tone: number; blade: number; angle: number; along: number };
-  const samples: Sample[] = [];
-  const angles = [0, (2 * Math.PI) / 3, (4 * Math.PI) / 3];
-
-  while (samples.length < count) {
-    const bx = 59.25 + rnd() * 22.3;
-    const by = 7 + rnd() * 48.99;
-    if (!insidePolygon(bx, by, BLADE)) continue;
-    const depth = edgeDistance(bx, by, BLADE);
-    const blade = samples.length % 3;
-    const a = angles[blade]!;
-    const dx = bx - PIVOT.x;
-    const dy = by - PIVOT.y;
-    const x = (dx * Math.cos(a) - dy * Math.sin(a)) / 100;
-    const y = (dx * Math.sin(a) + dy * Math.cos(a)) / 100;
-    const thickness = Math.sqrt(Math.min(1, depth / 9));
-    const rim = 1 - Math.min(1, depth / 1.6);
-    const sheen = Math.pow(0.5 + 0.5 * Math.sin((bx + by) * 0.075 + blade * 2.1), 2);
-    if (rim < 0.2 && rnd() > 0.55 + 0.45 * sheen) continue;
-    const tone = Math.min(1, Math.max(0, 0.12 + 0.5 * sheen + 0.55 * rim + (rnd() - 0.5) * 0.22));
-    samples.push({
-      x,
-      y,
-      z: (rnd() * 2 - 1) * thickness,
-      tone,
-      blade,
-      angle: Math.atan2(y, x),
-      along: (55.99 - by) / 49,
-    });
+  const sample = sampler(1337);
+  const rnd = mulberry32(2024);
+  const samples: LogoSample[] = [];
+  let guard = 0;
+  while (samples.length < count && guard < count * 80) {
+    guard++;
+    const s = sample(samples.length % 3);
+    if (s) samples.push(s);
   }
+  const angle = (s: LogoSample) => Math.atan2(-(s.y - PIVOT_Y), s.x - PIVOT_X);
+  samples.sort((a, b) => angle(a) - angle(b));
 
-  samples.sort((a, b) => a.angle - b.angle);
-
-  const data = new Float32Array(count * 4);
-  const blade = new Uint8Array(count);
-  const isLink = new Uint8Array(count);
-  const delay = new Float32Array(count);
-  const seed = new Float32Array(count);
-  for (let i = 0; i < count; i++) {
-    const s = samples[i]!;
-    data[i * 4] = s.x;
-    data[i * 4 + 1] = s.y;
-    data[i * 4 + 2] = s.z;
-    data[i * 4 + 3] = s.tone;
-    blade[i] = s.blade;
-    seed[i] = rnd();
-    isLink[i] = rnd() < LINK_SHARE ? 1 : 0;
-    delay[i] = Math.min(1, s.blade * 0.24 + (1 - s.along) * 0.5 + rnd() * 0.1);
-  }
-
+  const rows = Math.ceil(count / STATE_WIDTH);
+  const home = new Float32Array(rows * STATE_WIDTH * 4);
+  const seed = new Float32Array(rows * STATE_WIDTH * 4);
   const order = Array.from({ length: count }, (_, i) => i);
   for (let i = count - 1; i > 0; i--) {
     const j = Math.floor(rnd() * (i + 1));
-    const tmp = order[i]!;
+    const t = order[i]!;
     order[i] = order[j]!;
-    order[j] = tmp;
+    order[j] = t;
   }
   const slot = Uint32Array.from(order);
+  const delay = new Float32Array(count);
+  const netSeed = new Float32Array(count);
+  for (let i = 0; i < count; i++) {
+    const s = samples[i]!;
+    const o = slot[i]! * 4;
+    home[o] = s.x;
+    home[o + 1] = s.y;
+    home[o + 2] = s.z;
+    home[o + 3] = s.w;
+    seed[o] = s.s0;
+    seed[o + 1] = s.s1;
+    seed[o + 2] = s.s2;
+    seed[o + 3] = s.s3;
+    delay[i] = Math.min(1, s.blade * 0.24 + (1 - clamp(s.along, 0, 1)) * 0.5 + rnd() * 0.1);
+    netSeed[i] = rnd();
+  }
+  return { count, rows, home, seed, slot, delay, netSeed };
+}
 
-  return { count, data, blade, isLink, delay, seed, slot };
+/** Flake spawn points: blade samples whose lowest rotated copy marks where each flake peels off. */
+export function buildFlakes(count = HERO_FLAKES): Float32Array {
+  const sample = sampler(7331);
+  const out = new Float32Array(count * 8);
+  let n = 0;
+  let guard = 0;
+  while (n < count && guard < count * 80) {
+    guard++;
+    const s = sample(n % 3);
+    if (!s) continue;
+    out.set([s.x, s.y, s.z, s.w, s.s0, s.s1, s.s2, s.s3], n * 8);
+    n++;
+  }
+  return out;
 }
 
 type NetTarget = {
@@ -230,17 +272,17 @@ export function buildNetworkTargets(layout: BranchNetworkLayout, count: number):
   return targets;
 }
 
-/** Writes the static logo half of every particle; the network half is written by writeNetworkPose. */
+/** Writes the static half of every particle: the fallback copy of home, its seed and delay. */
 export function writeLogoPose(buffer: Float32Array, logo: LogoPose): void {
   for (let i = 0; i < logo.count; i++) {
-    const o = logo.slot[i]! * FLOATS_PER_PARTICLE;
-    buffer[o] = logo.data[i * 4]!;
-    buffer[o + 1] = logo.data[i * 4 + 1]!;
-    buffer[o + 2] = logo.data[i * 4 + 2]!;
-    buffer[o + 3] = logo.data[i * 4 + 3]!;
-    buffer[o + 14] = logo.seed[i]!;
+    const slot = logo.slot[i]!;
+    const o = slot * FLOATS_PER_PARTICLE;
+    buffer[o] = logo.home[slot * 4]!;
+    buffer[o + 1] = logo.home[slot * 4 + 1]!;
+    buffer[o + 2] = logo.home[slot * 4 + 2]!;
+    buffer[o + 3] = logo.home[slot * 4 + 3]!;
+    buffer[o + 14] = logo.netSeed[i]!;
     buffer[o + 15] = logo.delay[i]!;
-    buffer[o + 19] = logo.isLink[i]!;
   }
 }
 

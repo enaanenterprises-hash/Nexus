@@ -22,10 +22,8 @@ export interface StageDirectorOptions {
   wake: () => void;
 }
 
-/** A gap this long between input events ends a gesture. */
+/** A gap this long between input events ends a gesture, plus any time the page spent stalled. */
 const QUIET_MS = 160;
-/** A gesture that never pauses is released this long after landing so nobody is trapped. */
-const GESTURE_CAP_MS = 3000;
 const SCROLL_KEYS_DOWN = new Set(["ArrowDown", "PageDown", " "]);
 const SCROLL_KEYS_UP = new Set(["ArrowUp", "PageUp"]);
 const SCROLL_KEYS_ALL = new Set(["ArrowDown", "ArrowUp", "PageDown", "PageUp", " ", "Home", "End"]);
@@ -42,6 +40,17 @@ function isEditable(target: EventTarget | null): boolean {
   return Boolean(target.closest("input, textarea, select, button, a, [role='slider'], [role='listbox']"));
 }
 
+/**
+ * Event time on the performance.now() clock. Late-delivered input keeps its older stamp, which is
+ * what ties a backlog to its gesture; a missing stamp or one from another clock (ahead of now)
+ * falls back to now.
+ */
+function stampOf(e: Event): number {
+  const now = performance.now();
+  const t = e.timeStamp;
+  return t > 0 && t <= now + 1000 ? t : now;
+}
+
 function scrollInstant(y: number) {
   window.scrollTo({ top: Math.max(0, Math.round(y)), left: 0, behavior: "instant" as ScrollBehavior });
 }
@@ -56,9 +65,11 @@ function scrollInstant(y: number) {
  * same frame, to the place that looks identical.
  *
  * The gesture that started the transition is absorbed until its own event stream pauses for
- * 160 ms. Gaps are measured on event creation timestamps, so trackpad momentum, a held key, or
- * input that queued behind a slow frame and arrives late still counts as that gesture and is
- * cancelled, even after the hold is lifted. A new gesture scrolls normally.
+ * 160 ms. Gaps are measured on event timestamps and widened by the longest frame stall since the
+ * previous event, because input that queues behind a slow frame is coalesced into one late event
+ * that would otherwise look like a fresh gesture. Trackpad momentum, a held key, or a backlog
+ * delivered after the hold lifts is therefore still cancelled. A new gesture after a real pause
+ * scrolls normally.
  */
 export class StageDirector {
   phase: StagePhase = "hero";
@@ -70,6 +81,8 @@ export class StageDirector {
   private settledAt = 0;
   private gestureStamp = 0;
   private absorbing = false;
+  private lastTickAt = 0;
+  private maxStall = 0;
   private touchDown = false;
   private touchY = 0;
   private touchX = 0;
@@ -110,6 +123,13 @@ export class StageDirector {
 
   /** Advances the timeline. Returns true while anything is still moving or held. */
   tick(now: number): boolean {
+    if (this.lastTickAt > 0 && now - this.lastTickAt > 1500 && !this.locked) {
+      this.absorbing = false;
+      this.maxStall = 0;
+    } else if (this.lastTickAt > 0) {
+      this.maxStall = Math.max(this.maxStall, now - this.lastTickAt);
+    }
+    this.lastTickAt = now;
     const m = this.o.getMetrics();
 
     if (this.o.reducedMotion) {
@@ -128,10 +148,10 @@ export class StageDirector {
       const p = clamp01((now - this.startAt) / (forward ? this.o.forwardMs : this.o.reverseMs));
       if (forward) {
         this.t = p;
-        this.camera = (m.target - this.startScroll) * easeInOut(clamp01((p - 0.045) / 0.84));
+        this.camera = (m.target - this.startScroll) * easeInOut(clamp01((p - 0.18) / 0.48));
       } else {
         this.t = 1 - p;
-        this.camera = (m.heroRest - this.startScroll) * easeInOut(clamp01(p / 0.92));
+        this.camera = (m.heroRest - this.startScroll) * easeInOut(clamp01((p - 0.34) / 0.48));
       }
       if (p >= 1) {
         this.camera = 0;
@@ -145,9 +165,8 @@ export class StageDirector {
       return true;
     }
 
-    if (this.absorbing && (now - this.settledAt > GESTURE_CAP_MS)) this.absorbing = false;
     if (this.locked) {
-      const quiet = !this.touchDown && performance.now() - this.gestureStamp >= QUIET_MS;
+      const quiet = !this.touchDown && performance.now() - this.gestureStamp >= QUIET_MS + this.maxStall;
       if ((quiet && now - this.settledAt >= QUIET_MS) || !this.absorbing) {
         this.unlock();
         return this.absorbing;
@@ -173,6 +192,7 @@ export class StageDirector {
     if (this.o.reducedMotion) return;
     this.absorbing = true;
     this.gestureStamp = stamp;
+    this.maxStall = 0;
     this.settledAt = Infinity;
     this.phase = phase;
     this.startAt = -1;
@@ -226,13 +246,16 @@ export class StageDirector {
   /** True when the event continues the gesture being absorbed; cancels it if so. */
   private absorb(e: Event, continues = false): boolean {
     if (!this.absorbing) return false;
-    const inGesture = this.locked || continues || e.timeStamp - this.gestureStamp < QUIET_MS;
+    const stall = Math.max(this.maxStall, this.lastTickAt > 0 ? performance.now() - this.lastTickAt : 0);
+    const stamp = stampOf(e);
+    const inGesture = this.locked || continues || stamp - this.gestureStamp < QUIET_MS + stall;
     if (!inGesture) {
       this.absorbing = false;
       return false;
     }
     if (e.cancelable) e.preventDefault();
-    this.gestureStamp = Math.max(this.gestureStamp, e.timeStamp);
+    this.gestureStamp = Math.max(this.gestureStamp, stamp);
+    this.maxStall = 0;
     return true;
   }
 
@@ -243,16 +266,16 @@ export class StageDirector {
     const y = window.scrollY;
     if (this.phase === "hero" && e.deltaY > 0 && y + e.deltaY > m.heroRest + 0.5) {
       e.preventDefault();
-      this.begin("toNetwork", y, e.timeStamp);
+      this.begin("toNetwork", y, stampOf(e));
     } else if (this.phase === "network" && e.deltaY < 0 && y + e.deltaY < m.target - 0.5) {
       e.preventDefault();
-      this.begin("toHero", y, e.timeStamp);
+      this.begin("toHero", y, stampOf(e));
     }
   };
 
   private onTouchEnd = (e: TouchEvent) => {
     this.touchDown = e.touches.length > 0;
-    if (this.absorbing) this.gestureStamp = Math.max(this.gestureStamp, e.timeStamp);
+    if (this.absorbing) this.gestureStamp = Math.max(this.gestureStamp, stampOf(e));
   };
 
   private onTouchStart = (e: TouchEvent) => {
@@ -291,10 +314,10 @@ export class StageDirector {
     const up = SCROLL_KEYS_UP.has(e.key) || (e.key === " " && e.shiftKey);
     if (this.phase === "hero" && down && y >= m.heroRest - 1) {
       e.preventDefault();
-      this.begin("toNetwork", y, e.timeStamp);
+      this.begin("toNetwork", y, stampOf(e));
     } else if (this.phase === "network" && up && y <= m.target + 1) {
       e.preventDefault();
-      this.begin("toHero", y, e.timeStamp);
+      this.begin("toHero", y, stampOf(e));
     }
   };
 

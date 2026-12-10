@@ -1,10 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { BranchNetworkLayout } from "@/components/dashboard/network-topology";
 import { HeroSection } from "./HeroSection";
 import { NetworkPreview, type NetworkPreviewHandle } from "./NetworkPreview";
-import { LandingController } from "./particles/landing-controller";
+import { LandingController } from "./particles/stage-controller";
 import type { StagePhase } from "./particles/stage-director";
 import "./landing-stage.css";
 
@@ -17,12 +17,10 @@ export function LandingStage() {
   const stageRef = useRef<HTMLDivElement | null>(null);
   const heroContentRef = useRef<HTMLDivElement | null>(null);
   const markAnchorRef = useRef<HTMLDivElement | null>(null);
-  const dockAnchorRef = useRef<HTMLDivElement | null>(null);
   const netStageRef = useRef<HTMLDivElement | null>(null);
   const dashUiRef = useRef<HTMLDivElement | null>(null);
   const controllerRef = useRef<LandingController | null>(null);
   const layoutRef = useRef<BranchNetworkLayout | null>(null);
-  const dockedRef = useRef(false);
   const [phase, setPhase] = useState<StagePhase>("hero");
 
   useEffect(() => {
@@ -31,7 +29,7 @@ export function LandingStage() {
     const hero = stage?.querySelector<HTMLElement>("#hero-top");
     const network = stage?.querySelector<HTMLElement>("#workspace");
     if (!stage || !canvas || !hero || !network) return;
-    if (!heroContentRef.current || !markAnchorRef.current || !dockAnchorRef.current) return;
+    if (!heroContentRef.current || !markAnchorRef.current) return;
     if (!netStageRef.current || !dashUiRef.current) return;
     const controller = new LandingController(
       {
@@ -40,7 +38,6 @@ export function LandingStage() {
         hero,
         heroContent: heroContentRef.current,
         markAnchor: markAnchorRef.current,
-        dockAnchor: dockAnchorRef.current,
         network,
         networkStage: netStageRef.current,
         dashUi: dashUiRef.current,
@@ -49,16 +46,10 @@ export function LandingStage() {
     );
     controllerRef.current = controller;
     if (layoutRef.current) controller.setLayout(layoutRef.current);
-    controller.setDocked(dockedRef.current);
     return () => {
       controller.dispose();
       controllerRef.current = null;
     };
-  }, []);
-
-  const onDockChange = useCallback((docked: boolean) => {
-    dockedRef.current = docked;
-    controllerRef.current?.setDocked(docked);
   }, []);
 
   const previewHandle = useMemo<NetworkPreviewHandle>(
@@ -79,10 +70,8 @@ export function LandingStage() {
       <div ref={stageRef} className="landing-stage">
         <HeroSection
           markAnchorRef={markAnchorRef}
-          dockAnchorRef={dockAnchorRef}
           contentRef={heroContentRef}
-          galleryAutoplay={phase === "hero"}
-          onDockChange={onDockChange}
+          galleryPaused={phase !== "hero"}
         />
         <NetworkPreview stageRef={netStageRef} uiRef={dashUiRef} handle={previewHandle} interactive={phase === "network"} />
       </div>

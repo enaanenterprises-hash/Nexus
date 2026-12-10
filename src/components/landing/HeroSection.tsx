@@ -3,9 +3,8 @@
 import { useState, type FormEvent, type RefObject } from "react";
 import Link from "next/link";
 import { ArrowRight, Check } from "lucide-react";
-import { ExtensionGallery } from "./ExtensionGallery";
 import { MultilingualWelcome } from "./MultilingualWelcome";
-import { NexusWordmark } from "./NexusLogo";
+import { PerspectiveExtensionGallery } from "./PerspectiveExtensionGallery";
 
 export const HERO_HEADLINE = "Your tools, connected by one network";
 
@@ -83,29 +82,21 @@ function WaitlistForm() {
 
 export function HeroSection({
   markAnchorRef,
-  dockAnchorRef,
   contentRef,
-  galleryAutoplay,
-  onDockChange,
+  galleryPaused,
 }: {
   markAnchorRef: RefObject<HTMLDivElement | null>;
-  dockAnchorRef: RefObject<HTMLDivElement | null>;
   contentRef: RefObject<HTMLDivElement | null>;
-  galleryAutoplay: boolean;
-  onDockChange: (docked: boolean) => void;
+  galleryPaused: boolean;
 }) {
   return (
     <section id="hero-top" aria-labelledby="hero-title" className="ls-hero">
-      <header className="ls-header">
-        <Link href="/" aria-label="Nexus home" className="ls-wordmark">
-          <NexusWordmark className="h-[18px] w-auto" />
-        </Link>
-        <Link href="/signup" className="ls-link">
-          Sign in
-        </Link>
-      </header>
-
       <div ref={contentRef} className="ls-hero-content">
+        <div className="ls-gallery-wall">
+          <PerspectiveExtensionGallery paused={galleryPaused} />
+          <div className="ls-gallery-fade" aria-hidden="true" />
+        </div>
+
         <div className="ls-copy">
           <h1 id="hero-title" className="ls-headline">
             {HERO_HEADLINE}
@@ -120,11 +111,11 @@ export function HeroSection({
           <div ref={markAnchorRef} aria-hidden="true" className="ls-mark-anchor" />
           <MultilingualWelcome />
         </div>
-
-        <div className="ls-gallery-wrap">
-          <ExtensionGallery autoplay={galleryAutoplay} dockAnchorRef={dockAnchorRef} onDockChange={onDockChange} />
-        </div>
       </div>
+
+      <Link href="/signup" className="ls-link ls-signin">
+        Sign in
+      </Link>
     </section>
   );
 }
