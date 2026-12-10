@@ -73,7 +73,13 @@ export function LandingStage() {
           contentRef={heroContentRef}
           galleryPaused={phase !== "hero"}
         />
-        <NetworkPreview stageRef={netStageRef} uiRef={dashUiRef} handle={previewHandle} interactive={phase === "network"} />
+        <NetworkPreview
+          stageRef={netStageRef}
+          uiRef={dashUiRef}
+          handle={previewHandle}
+          interactive={phase === "network"}
+          showOrb={phase !== "hero"}
+        />
       </div>
     </>
   );

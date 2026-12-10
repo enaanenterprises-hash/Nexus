@@ -59,11 +59,14 @@ export function NetworkPreview({
   uiRef,
   handle,
   interactive,
+  showOrb,
 }: {
   stageRef: RefObject<HTMLDivElement | null>;
   uiRef: RefObject<HTMLDivElement | null>;
   handle: NetworkPreviewHandle;
   interactive: boolean;
+  /** Mount the menu orb once the hero is left, so its WebGL context is not live on the hero. */
+  showOrb: boolean;
 }) {
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
   const [hover, setHover] = useState<number | null>(null);
@@ -162,13 +165,15 @@ export function NetworkPreview({
           <div className="ls-dash-bar">
             <div className="ls-dash-bar-left">
               <div className="ls-orb-slot">
-                <NexusMenuButton
-                  open={menuOpen}
-                  controlsId="preview-network-menu"
-                  onClick={() => setMenuOpen((o) => !o)}
-                  paused={!interactive}
-                  particleCount={6000}
-                />
+                {showOrb ? (
+                  <NexusMenuButton
+                    open={menuOpen}
+                    controlsId="preview-network-menu"
+                    onClick={() => setMenuOpen((o) => !o)}
+                    paused={!interactive}
+                    particleCount={6000}
+                  />
+                ) : null}
               </div>
               <h2 id="dash-title" className="ls-dash-label">
                 Network <span className="ls-meta">sample data</span>

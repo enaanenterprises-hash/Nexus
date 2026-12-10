@@ -11,6 +11,7 @@
  */
 
 export const STATE_WIDTH = 256;
+export const HERO_FLAKES = 640;
 export const DISP_MAP_SIZE = 96;
 
 export const passVertex = /* glsl */ `#version 300 es
@@ -200,6 +201,13 @@ uniform vec2 uActiveLink;
 uniform float uPulse;
 uniform float uAlphaScale;
 uniform float uPoseAlpha;
+uniform float uNoDrift;
+uniform float uHeroBottom;
+uniform float uIsMobile;
+uniform float uCascadeTime;
+uniform float uSpinRate;
+uniform float uCascadePresence;
+uniform float uFlakeCount;
 
 out vec3 vColor;
 out float vSize;
@@ -235,8 +243,78 @@ void hide() {
   gl_PointSize = 0.0;
 }
 
+void flake(uint fid, vec4 aHome, vec4 aSeed) {
+  uint id = fid + 900000u;
+  float heroFlakeFade = 1.0 - smoothstep(0.03, 0.2, uT);
+  if (heroFlakeFade <= 0.002 || uCascadePresence <= 0.002) { hide(); return; }
+
+  int tone = clamp(int(floor(aHome.w)), 0, 4);
+  float alpha = random(id * 7u + 9u) < 0.55 || tone >= 4 ? 1.0 : 0.68;
+  float blink = sin(uDustTime * (2.2 + 5.8 * random(id * 7u + 5u)) + random(id * 7u + 6u) * 6.2831853);
+  float twinkle = mix(1.0, smoothstep(-0.85, -0.5, blink), uTwinkle);
+  float life;
+  float trailAtten;
+  vec3 p = drift(aHome, aSeed, id, life, trailAtten);
+  float front = p.z * 0.5 + 0.5;
+  float depthSize = mix(1.0, 0.72 + 0.56 * front, uDepth);
+  float depthLight = mix(1.0, 0.48 + 0.66 * front, uDepth);
+  float fade = smoothstep(0.03, 0.14, life);
+
+  float cycleSpeed = 0.055 + 0.032 * random(fid * 43u + 9u);
+  float s = fract(uCascadeTime * cycleSpeed + float(fid) / uFlakeCount + random(fid * 17u + 3u) * 0.04);
+  float zDepth = random(fid * 47u + 13u);
+  float birthSpin = uSpin - s * (1.0 / max(cycleSpeed, 0.01)) * uSpinRate;
+
+  vec2 b0 = rotPivot(aHome.xy, -birthSpin);
+  vec2 b1 = rotPivot(rotPivot(aHome.xy, 2.09439510), -birthSpin);
+  vec2 b2 = rotPivot(rotPivot(aHome.xy, -2.09439510), -birthSpin);
+  vec2 lowest = b0;
+  if (b1.y < lowest.y) lowest = b1;
+  if (b2.y < lowest.y) lowest = b2;
+  vec2 spawn = vec2(uCenter.x + lowest.x * uRadius, uCenter.y - lowest.y * uRadius);
+
+  float spreadR = random(fid * 31u + 7u);
+  float destX = uIsMobile < 0.5
+    ? uViewport.x * (0.03 + 0.94 * spreadR)
+    : uViewport.x * (0.03 + 0.94 * pow(spreadR, 0.88));
+  float dropSpan = max(uHeroBottom - 10.0 - spawn.y, uRadius * 0.48);
+  float yFrac = mix(s, s * s * (3.0 - 2.0 * s), 0.25);
+  float xFrac = pow(s, 1.18);
+  float flutterAmp = mix(10.0, 22.0, 1.0 - zDepth) * mix(0.65, 1.0, 1.0 - uIsMobile);
+  float swayX = (
+    sin(s * (6.2 + 4.0 * random(fid * 23u + 5u)) + float(fid) * 1.7) * flutterAmp +
+    cos(s * 11.4 + float(fid) * 3.1) * (flutterAmp * 0.32)
+  ) * sin(s * 3.14159265);
+  float swayY = sin(s * 8.0 + float(fid)) * 3.0;
+  float scrollBoost = smoothstep(0.0, 0.2, uT) * 0.38;
+  vec2 pos = vec2(
+    mix(spawn.x, destX, min(1.15, xFrac + scrollBoost)) + swayX,
+    spawn.y + dropSpan * min(1.22, yFrac + scrollBoost) + swayY
+  );
+
+  float birthFade = smoothstep(0.0, 0.14, s);
+  float deathFade = (1.0 - smoothstep(0.74, 0.98, s)) * (1.0 - smoothstep(uHeroBottom - 34.0, uHeroBottom - 4.0, pos.y));
+  float balance = uIsMobile < 0.5 ? mix(0.68, 1.0, smoothstep(uViewport.x * 0.14, uViewport.x * 0.52, pos.x)) : 1.0;
+  float env = birthFade * deathFade * balance * heroFlakeFade * uCascadePresence;
+  if (env <= 0.002 || pos.y < -24.0 || pos.y > uViewport.y + 24.0) { hide(); return; }
+
+  vec3 color = mix(uTones[tone], uGoldTones[tone], smoothstep(0.08, 0.76, s));
+  float size = aSeed.x * uPointScale * (0.48 + 0.72 * life) * depthSize;
+  vec2 clip = (pos / uViewport) * 2.0 - 1.0;
+  gl_Position = vec4(clip.x, -clip.y, 0.0, 1.0);
+  float px = size * uDpr;
+  gl_PointSize = px + 1.8;
+  vSize = px;
+  vColor = color * alpha * mix(0.65, 1.0, fade) * twinkle * depthLight * env * uEncode;
+}
+
 void main() {
-  int index = gl_VertexID;
+  // Flakes lead the buffer and share this draw call; particles follow, indexed from zero.
+  if (gl_VertexID < ${HERO_FLAKES}) {
+    flake(uint(gl_VertexID), aCurveA, aCurveB);
+    return;
+  }
+  int index = gl_VertexID - ${HERO_FLAKES};
   ivec2 cell = ivec2(index % ${STATE_WIDTH}, index / ${STATE_WIDTH});
   uint id = uint(index);
   vec4 home = texelFetch(tHome, cell, 0);
@@ -261,7 +339,7 @@ void main() {
   float life = 1.0;
   float trailAtten = 1.0;
   vec3 p = home.xyz;
-  if (needHero) p = drift(home, seed, id, life, trailAtten);
+  if (needHero && uNoDrift < 0.5) p = drift(home, seed, id, life, trailAtten);
   if (uStirred > 0.5) p += texelFetch(tOffset, cell, 0).xyz * (1.0 - smoothstep(0.0, 0.14, uT));
 
   float reveal = 1.0;
@@ -401,112 +479,6 @@ void main() {
 }
 `;
 
-/** Silver flakes peel from the lowest blade and fall to the bottom of the hero, turning gold. */
-export const flakeVertex = /* glsl */ `#version 300 es
-precision highp float;
-precision highp int;
-
-in vec4 aHome;
-in vec4 aSeed;
-
-uniform vec2 uViewport;
-uniform float uDpr;
-uniform vec2 uCenter;
-uniform float uRadius;
-uniform float uHeroBottom;
-uniform float uIsMobile;
-uniform float uCascadeTime;
-uniform float uSpinRate;
-uniform float uCascadePresence;
-uniform float uT;
-uniform float uDepth;
-uniform float uTwinkle;
-uniform float uPointScale;
-uniform float uEncode;
-uniform float uFlakeCount;
-uniform vec3 uTones[5];
-uniform vec3 uGoldTones[5];
-
-out vec3 vColor;
-out float vSize;
-${hashChunk}
-${logoGeometryChunk}
-${dustChunk}
-
-void hide() {
-  vColor = vec3(0.0);
-  vSize = 0.0;
-  gl_Position = vec4(-2.0, -2.0, 0.0, 1.0);
-  gl_PointSize = 0.0;
-}
-
-void main() {
-  uint fid = uint(gl_VertexID);
-  uint id = fid + 900000u;
-  float heroFlakeFade = 1.0 - smoothstep(0.03, 0.2, uT);
-  if (heroFlakeFade <= 0.002 || uCascadePresence <= 0.002) { hide(); return; }
-
-  int tone = clamp(int(floor(aHome.w)), 0, 4);
-  float alpha = random(id * 7u + 9u) < 0.55 || tone >= 4 ? 1.0 : 0.68;
-  float blink = sin(uDustTime * (2.2 + 5.8 * random(id * 7u + 5u)) + random(id * 7u + 6u) * 6.2831853);
-  float twinkle = mix(1.0, smoothstep(-0.85, -0.5, blink), uTwinkle);
-  float life;
-  float trailAtten;
-  vec3 p = drift(aHome, aSeed, id, life, trailAtten);
-  float front = p.z * 0.5 + 0.5;
-  float depthSize = mix(1.0, 0.72 + 0.56 * front, uDepth);
-  float depthLight = mix(1.0, 0.48 + 0.66 * front, uDepth);
-  float fade = smoothstep(0.03, 0.14, life);
-
-  float cycleSpeed = 0.055 + 0.032 * random(fid * 43u + 9u);
-  float s = fract(uCascadeTime * cycleSpeed + float(fid) / uFlakeCount + random(fid * 17u + 3u) * 0.04);
-  float zDepth = random(fid * 47u + 13u);
-  float birthSpin = uSpin - s * (1.0 / max(cycleSpeed, 0.01)) * uSpinRate;
-
-  vec2 b0 = rotPivot(aHome.xy, -birthSpin);
-  vec2 b1 = rotPivot(rotPivot(aHome.xy, 2.09439510), -birthSpin);
-  vec2 b2 = rotPivot(rotPivot(aHome.xy, -2.09439510), -birthSpin);
-  vec2 lowest = b0;
-  if (b1.y < lowest.y) lowest = b1;
-  if (b2.y < lowest.y) lowest = b2;
-  vec2 spawn = vec2(uCenter.x + lowest.x * uRadius, uCenter.y - lowest.y * uRadius);
-
-  float spreadR = random(fid * 31u + 7u);
-  float destX = uIsMobile < 0.5
-    ? uViewport.x * (0.03 + 0.94 * spreadR)
-    : uViewport.x * (0.03 + 0.94 * pow(spreadR, 0.88));
-  float dropSpan = max(uHeroBottom - 10.0 - spawn.y, uRadius * 0.48);
-  float yFrac = mix(s, s * s * (3.0 - 2.0 * s), 0.25);
-  float xFrac = pow(s, 1.18);
-  float flutterAmp = mix(10.0, 22.0, 1.0 - zDepth) * mix(0.65, 1.0, 1.0 - uIsMobile);
-  float swayX = (
-    sin(s * (6.2 + 4.0 * random(fid * 23u + 5u)) + float(fid) * 1.7) * flutterAmp +
-    cos(s * 11.4 + float(fid) * 3.1) * (flutterAmp * 0.32)
-  ) * sin(s * 3.14159265);
-  float swayY = sin(s * 8.0 + float(fid)) * 3.0;
-  float scrollBoost = smoothstep(0.0, 0.2, uT) * 0.38;
-  vec2 pos = vec2(
-    mix(spawn.x, destX, min(1.15, xFrac + scrollBoost)) + swayX,
-    spawn.y + dropSpan * min(1.22, yFrac + scrollBoost) + swayY
-  );
-
-  float birthFade = smoothstep(0.0, 0.14, s);
-  float deathFade = (1.0 - smoothstep(0.74, 0.98, s)) * (1.0 - smoothstep(uHeroBottom - 34.0, uHeroBottom - 4.0, pos.y));
-  float balance = uIsMobile < 0.5 ? mix(0.68, 1.0, smoothstep(uViewport.x * 0.14, uViewport.x * 0.52, pos.x)) : 1.0;
-  float env = birthFade * deathFade * balance * heroFlakeFade * uCascadePresence;
-  if (env <= 0.002 || pos.y < -24.0 || pos.y > uViewport.y + 24.0) { hide(); return; }
-
-  vec3 color = mix(uTones[tone], uGoldTones[tone], smoothstep(0.08, 0.76, s));
-  float size = aSeed.x * uPointScale * (0.48 + 0.72 * life) * depthSize;
-  vec2 clip = (pos / uViewport) * 2.0 - 1.0;
-  gl_Position = vec4(clip.x, -clip.y, 0.0, 1.0);
-  float px = size * uDpr;
-  gl_PointSize = px + 1.8;
-  vSize = px;
-  vColor = color * alpha * mix(0.65, 1.0, fade) * twinkle * depthLight * env * uEncode;
-}
-`;
-
 /** Spring simulation: the pointer pushes particles away; they ease back to their drift path. */
 export const stirFragment = /* glsl */ `#version 300 es
 precision highp float;
@@ -603,7 +575,8 @@ uniform sampler2D tHome;
 uniform sampler2D tOffset;
 out float vDisp;
 void main() {
-  ivec2 cell = ivec2(gl_VertexID % ${STATE_WIDTH}, gl_VertexID / ${STATE_WIDTH});
+  int index = gl_VertexID - ${HERO_FLAKES};
+  ivec2 cell = ivec2(index % ${STATE_WIDTH}, index / ${STATE_WIDTH});
   vec4 home = texelFetch(tHome, cell, 0);
   vec3 o = texelFetch(tOffset, cell, 0).xyz;
   vDisp = smoothstep(0.022, 0.20, length(o.xy));
@@ -649,6 +622,8 @@ void main() {
   float heroMask = 1.0 - smoothstep(0.0, 0.14, uT);
   if (heroMask <= 0.002) discard;
   vec2 q = (gl_FragCoord.xy / uDpr - uCenterGl) / uRadius;
+  // The rim only exists on the mark. Skip the perimeter solve for the rest of the viewport.
+  if (dot(q, q) > 1.44) discard;
   vec2 qRot = rotPivot(q, uSpin);
   float perimFrac;
   float dPx = sdNexusLogoPerim(qRot, perimFrac) * uRadius;

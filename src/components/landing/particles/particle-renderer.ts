@@ -1,7 +1,6 @@
 import type { BranchNetworkLayout } from "@/components/dashboard/network-topology";
 import {
   FLOATS_PER_PARTICLE,
-  HERO_FLAKES,
   buildFlakes,
   buildLogoPose,
   buildNetworkTargets,
@@ -9,13 +8,14 @@ import {
   writeNetworkPose,
   type LogoPose,
 } from "./poses";
+import { GalleryLayer, type GalleryFrame, type GallerySpec } from "./gallery-layer";
 import {
   DISP_MAP_SIZE,
+  HERO_FLAKES,
   STATE_WIDTH,
   compositeFragment,
   dispMapFragment,
   dispMapVertex,
-  flakeVertex,
   outlineFragment,
   particleFragment,
   particleVertex,
@@ -83,7 +83,7 @@ export interface ParticleRenderer {
   resize(width: number, height: number): void;
   stir(frame: FieldFrame, input: StirInput): void;
   resetStir(): void;
-  render(frame: FieldFrame, stirred: boolean): void;
+  render(frame: FieldFrame, stirred: boolean, underlay?: () => void): void;
   clear(): void;
   dispose(): void;
 }
@@ -117,6 +117,8 @@ function goldPalette(hex = "#ffc100") {
 const SILVER = silverPalette();
 const GOLD = goldPalette();
 
+const SCENE_ENCODE = 1 / 3;
+
 function densityCompensation(maxCount: number, count: number) {
   const ratio = Math.max(1, maxCount / Math.max(1, count));
   return { size: Math.pow(ratio, 0.22), alpha: Math.pow(ratio, 0.38) };
@@ -141,14 +143,12 @@ export class WebGLParticleField implements ParticleRenderer {
   private data: Float32Array;
   private particleVao: WebGLVertexArrayObject;
   private particleVbo: WebGLBuffer;
-  private flakeVao: WebGLVertexArrayObject;
   private quadVao: WebGLVertexArrayObject;
   private buffers: WebGLBuffer[] = [];
   private homeTex: WebGLTexture;
   private seedTex: WebGLTexture;
   private blank: WebGLTexture;
   private particleProg: Program;
-  private flakeProg: Program;
   private compositeProg: Program;
   private stirProg: Program | null = null;
   private dispProg: Program | null = null;
@@ -161,6 +161,7 @@ export class WebGLParticleField implements ParticleRenderer {
   private encode: number;
   private width = 1;
   private height = 1;
+  private gallery: GalleryLayer | null = null;
 
   static create(canvas: HTMLCanvasElement, maxCount: number, tier: number): WebGLParticleField | null {
     const gl = canvas.getContext("webgl2", {
@@ -186,11 +187,10 @@ export class WebGLParticleField implements ParticleRenderer {
     this.tier = tier;
     this.activeCount = Math.round(maxCount * QUALITY_TIERS[tier]!.share);
     this.floatTargets = Boolean(gl.getExtension("EXT_color_buffer_float"));
-    this.encode = this.floatTargets ? 1 : 0.25;
+    this.encode = SCENE_ENCODE;
     this.canStir = this.floatTargets;
 
     this.particleProg = this.program(particleVertex, particleFragment);
-    this.flakeProg = this.program(flakeVertex, particleFragment);
     this.compositeProg = this.program(passVertex, compositeFragment);
     if (this.canStir) {
       this.stirProg = this.program(passVertex, stirFragment);
@@ -210,27 +210,15 @@ export class WebGLParticleField implements ParticleRenderer {
     this.particleVao = gl.createVertexArray()!;
     gl.bindVertexArray(this.particleVao);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.particleVbo);
-    gl.bufferData(gl.ARRAY_BUFFER, this.data, gl.STATIC_DRAW);
     const stride = FLOATS_PER_PARTICLE * 4;
+    gl.bufferData(gl.ARRAY_BUFFER, (HERO_FLAKES + maxCount) * stride, gl.STATIC_DRAW);
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, buildFlakes());
+    gl.bufferSubData(gl.ARRAY_BUFFER, HERO_FLAKES * stride, this.data);
     ["aCurveA", "aCurveB", "aMeta", "aMeta2"].forEach((name, i) => {
       const at = gl.getAttribLocation(this.particleProg.program, name);
       if (at < 0) return;
       gl.enableVertexAttribArray(at);
       gl.vertexAttribPointer(at, 4, gl.FLOAT, false, stride, (i + 1) * 16);
-    });
-
-    const flakes = buildFlakes();
-    const flakeVbo = gl.createBuffer()!;
-    this.buffers.push(flakeVbo);
-    this.flakeVao = gl.createVertexArray()!;
-    gl.bindVertexArray(this.flakeVao);
-    gl.bindBuffer(gl.ARRAY_BUFFER, flakeVbo);
-    gl.bufferData(gl.ARRAY_BUFFER, flakes, gl.STATIC_DRAW);
-    ["aHome", "aSeed"].forEach((name, i) => {
-      const at = gl.getAttribLocation(this.flakeProg.program, name);
-      if (at < 0) return;
-      gl.enableVertexAttribArray(at);
-      gl.vertexAttribPointer(at, 4, gl.FLOAT, false, 32, i * 16);
     });
 
     const quadVbo = gl.createBuffer()!;
@@ -315,6 +303,33 @@ export class WebGLParticleField implements ParticleRenderer {
     return { fb, tex, w, h };
   }
 
+  /**
+   * Light accumulates in RGB10_A2 scaled by SCENE_ENCODE: 10-bit steps of 0.0029 are finer than
+   * the 8-bit output, the range reaches 3.0 where the tone curve has already saturated, and
+   * fixed-point blending stays on the fast path where half-float blending is slow. Falls back
+   * to half float, then 8-bit, if the format is not renderable.
+   */
+  private sceneTarget(w: number, h: number): Target {
+    const gl = this.gl;
+    const formats: Array<[number, number, number]> = [
+      [gl.RGB10_A2, gl.UNSIGNED_INT_2_10_10_10_REV, SCENE_ENCODE],
+      ...(this.floatTargets ? ([[gl.RGBA16F, gl.HALF_FLOAT, 1]] as Array<[number, number, number]>) : []),
+      [gl.RGBA8, gl.UNSIGNED_BYTE, 0.25],
+    ];
+    for (const [internal, type, encode] of formats) {
+      const t = this.target(w, h, 1, internal, type, gl.NEAREST);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, t.fb);
+      const ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      if (ok) {
+        this.encode = encode;
+        return t;
+      }
+      this.freeTarget(t);
+    }
+    throw new Error("No renderable scene format");
+  }
+
   private freeTarget(t: Target | null) {
     if (!t) return;
     this.gl.deleteFramebuffer(t.fb);
@@ -331,7 +346,7 @@ export class WebGLParticleField implements ParticleRenderer {
     writeNetworkPose(this.data, this.logo, buildNetworkTargets(layout, this.maxCount));
     const gl = this.gl;
     gl.bindBuffer(gl.ARRAY_BUFFER, this.particleVbo);
-    gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.data);
+    gl.bufferSubData(gl.ARRAY_BUFFER, HERO_FLAKES * FLOATS_PER_PARTICLE * 4, this.data);
   }
 
   setTier(tier: number) {
@@ -356,9 +371,7 @@ export class WebGLParticleField implements ParticleRenderer {
     }
     if (!this.scene || this.scene.w !== w || this.scene.h !== h) {
       this.freeTarget(this.scene);
-      this.scene = this.floatTargets
-        ? this.target(w, h, 1, gl.RGBA16F, gl.HALF_FLOAT, gl.NEAREST)
-        : this.target(w, h, 1, gl.RGBA8, gl.UNSIGNED_BYTE, gl.NEAREST);
+      this.scene = this.sceneTarget(w, h);
     }
   }
 
@@ -422,14 +435,30 @@ export class WebGLParticleField implements ParticleRenderer {
     gl.clear(gl.COLOR_BUFFER_BIT);
   }
 
-  render(f: FieldFrame, stirred: boolean) {
+  get galleryReady() {
+    return this.gallery?.ready ?? false;
+  }
+
+  setGallery(spec: GallerySpec | null) {
+    if (!this.gallery) this.gallery = new GalleryLayer(this.gl);
+    this.gallery.setSpec(spec);
+  }
+
+  /** Draws the hero wall behind the particles already on the canvas. */
+  drawGallery(frame: GalleryFrame) {
+    this.bindTarget(null);
+    this.gallery?.render(frame);
+  }
+
+  render(f: FieldFrame, stirred: boolean, underlay?: () => void) {
     const gl = this.gl;
+    const P = (globalThis as unknown as { __prof?: Record<string, number> }).__prof ?? {};
     if (!this.scene) this.resize(f.width, f.height);
     const comp = densityCompensation(this.maxCount, this.activeCount);
     const pointScale = Math.max(1.38, f.radius / 225) * comp.size;
     const offsetTex = stirred && this.stateRead ? this.stateRead.tex[0]! : this.blank;
 
-    this.bindTarget(this.scene);
+    this.bindTarget(P.direct ? null : this.scene);
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.enable(gl.BLEND);
@@ -444,7 +473,7 @@ export class WebGLParticleField implements ParticleRenderer {
       this.bindTex(d, "tHome", 0, this.homeTex);
       this.bindTex(d, "tOffset", 1, offsetTex);
       gl.bindVertexArray(this.particleVao);
-      gl.drawArrays(gl.POINTS, 0, this.activeCount);
+      gl.drawArrays(gl.POINTS, HERO_FLAKES, this.activeCount);
 
       this.bindTarget(this.scene);
       const o = this.outlineProg;
@@ -482,7 +511,8 @@ export class WebGLParticleField implements ParticleRenderer {
     gl.uniform1f(this.u(p, "uReveal"), f.reveal);
     gl.uniform1f(this.u(p, "uDepth"), 0.7);
     gl.uniform1f(this.u(p, "uTwinkle"), f.motion ? 0.72 : 0);
-    gl.uniform1f(this.u(p, "uPointScale"), pointScale);
+    gl.uniform1f(this.u(p, "uPointScale"), P.tiny ? 0.2 : pointScale);
+    gl.uniform1f(this.u(p, "uNoDrift"), P.nodrift ?? 0);
     gl.uniform1f(this.u(p, "uEncode"), this.encode);
     gl.uniform3fv(this.u(p, "uTones"), SILVER.tones);
     gl.uniform3fv(this.u(p, "uGoldTones"), GOLD);
@@ -490,46 +520,40 @@ export class WebGLParticleField implements ParticleRenderer {
     gl.uniform2f(this.u(p, "uActiveLink"), f.activeLinkA, f.activeLinkB);
     gl.uniform1f(this.u(p, "uPulse"), f.pulse);
     gl.uniform1f(this.u(p, "uAlphaScale"), comp.alpha);
+    gl.uniform1f(this.u(p, "uHeroBottom"), f.heroBottom);
+    gl.uniform1f(this.u(p, "uIsMobile"), f.isMobile ? 1 : 0);
+    gl.uniform1f(this.u(p, "uCascadeTime"), f.cascadeTime);
+    gl.uniform1f(this.u(p, "uSpinRate"), 0.042);
+    gl.uniform1f(this.u(p, "uCascadePresence"), f.cascadePresence);
+    gl.uniform1f(this.u(p, "uFlakeCount"), HERO_FLAKES);
     gl.bindVertexArray(this.particleVao);
-    const draw = (pose: number, alpha: number) => {
+    const flakesOn = !P.noflakes && !f.crossfade && f.t < 0.2 && f.cascadePresence > 0.002;
+    const draw = (pose: number, alpha: number, withFlakes: boolean) => {
       gl.uniform1i(this.u(p, "uPose"), pose);
       gl.uniform1f(this.u(p, "uPoseAlpha"), alpha);
-      gl.drawArrays(gl.POINTS, 0, this.activeCount);
+      const count = P.count ?? this.activeCount;
+      if (withFlakes) gl.drawArrays(gl.POINTS, 0, HERO_FLAKES + count);
+      else gl.drawArrays(gl.POINTS, HERO_FLAKES, count);
     };
-    if (f.crossfade) {
-      if (f.t < 0.999) draw(1, 1 - f.t);
-      if (f.t > 0.001) draw(2, f.t);
+    if (P.nodraw) {
+      // profiling: skip particle draw
+    } else if (f.crossfade) {
+      if (f.t < 0.999) draw(1, 1 - f.t, false);
+      if (f.t > 0.001) draw(2, f.t, false);
     } else {
-      draw(0, 1);
-    }
-
-    if (f.t < 0.2 && f.cascadePresence > 0.002) {
-      const fl = this.flakeProg;
-      gl.useProgram(fl.program);
-      this.setDust(fl, f);
-      gl.uniform2f(this.u(fl, "uViewport"), f.width, f.height);
-      gl.uniform1f(this.u(fl, "uDpr"), this.dpr);
-      gl.uniform2f(this.u(fl, "uCenter"), f.centerX, f.centerY);
-      gl.uniform1f(this.u(fl, "uRadius"), f.radius);
-      gl.uniform1f(this.u(fl, "uHeroBottom"), f.heroBottom);
-      gl.uniform1f(this.u(fl, "uIsMobile"), f.isMobile ? 1 : 0);
-      gl.uniform1f(this.u(fl, "uCascadeTime"), f.cascadeTime);
-      gl.uniform1f(this.u(fl, "uSpinRate"), 0.042);
-      gl.uniform1f(this.u(fl, "uCascadePresence"), f.cascadePresence);
-      gl.uniform1f(this.u(fl, "uT"), f.t);
-      gl.uniform1f(this.u(fl, "uDepth"), 0.7);
-      gl.uniform1f(this.u(fl, "uTwinkle"), 0.72);
-      gl.uniform1f(this.u(fl, "uPointScale"), pointScale);
-      gl.uniform1f(this.u(fl, "uEncode"), this.encode);
-      gl.uniform1f(this.u(fl, "uFlakeCount"), HERO_FLAKES);
-      gl.uniform3fv(this.u(fl, "uTones"), SILVER.tones);
-      gl.uniform3fv(this.u(fl, "uGoldTones"), GOLD);
-      gl.bindVertexArray(this.flakeVao);
-      gl.drawArrays(gl.POINTS, 0, HERO_FLAKES);
+      draw(0, 1, flakesOn);
     }
 
     gl.disable(gl.BLEND);
+    if (P.direct) return;
+    // Clear, paint the hero wall, then lay the particles over it. Source-over onto a
+    // cleared canvas matches the old replace composite wherever the wall did not draw.
     this.bindTarget(null);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    underlay?.();
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     const c = this.compositeProg;
     gl.useProgram(c.program);
     this.bindTex(c, "tScene", 0, this.scene!.tex[0]!);
@@ -537,15 +561,18 @@ export class WebGLParticleField implements ParticleRenderer {
     gl.bindVertexArray(this.quadVao);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.bindVertexArray(null);
+    gl.disable(gl.BLEND);
   }
 
   dispose() {
     const gl = this.gl;
+    this.gallery?.dispose();
+    this.gallery = null;
     [this.scene, this.stateRead, this.stateWrite, this.dispTarget].forEach((t) => this.freeTarget(t));
     [this.homeTex, this.seedTex, this.blank].forEach((t) => gl.deleteTexture(t));
     [this.particleVbo, ...this.buffers].forEach((b) => gl.deleteBuffer(b));
-    [this.particleVao, this.flakeVao, this.quadVao].forEach((v) => gl.deleteVertexArray(v));
-    [this.particleProg, this.flakeProg, this.compositeProg, this.stirProg, this.dispProg, this.outlineProg].forEach(
+    [this.particleVao, this.quadVao].forEach((v) => gl.deleteVertexArray(v));
+    [this.particleProg, this.compositeProg, this.stirProg, this.dispProg, this.outlineProg].forEach(
       (p) => p && gl.deleteProgram(p.program),
     );
     this.clear();

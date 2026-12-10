@@ -1,6 +1,6 @@
 import type { BranchNetworkLayout } from "@/components/dashboard/network-topology";
 import { mulberry32, type Vec } from "@/lib/network/geometry";
-import { STATE_WIDTH } from "./particle-shaders";
+import { HERO_FLAKES, STATE_WIDTH } from "./particle-shaders";
 
 /**
  * Particle data. The mark lives in two float textures indexed by buffer slot (home, seed),
@@ -17,7 +17,6 @@ import { STATE_WIDTH } from "./particle-shaders";
  * Seed texture: (size, blade + phase, life period, travel).
  */
 export const FLOATS_PER_PARTICLE = 20;
-export const HERO_FLAKES = 640;
 
 export const NetKind = {
   Filament: 0,
@@ -157,17 +156,20 @@ export function buildLogoPose(count: number): LogoPose {
   return { count, rows, home, seed, slot, delay, netSeed };
 }
 
-/** Flake spawn points: blade samples whose lowest rotated copy marks where each flake peels off. */
+/**
+ * Flake records in the particle buffer layout: home in aCurveA, seed in aCurveB. Each spawn point
+ * is a blade sample whose lowest rotated copy marks where the flake peels off.
+ */
 export function buildFlakes(count = HERO_FLAKES): Float32Array {
   const sample = sampler(7331);
-  const out = new Float32Array(count * 8);
+  const out = new Float32Array(count * FLOATS_PER_PARTICLE);
   let n = 0;
   let guard = 0;
   while (n < count && guard < count * 80) {
     guard++;
     const s = sample(n % 3);
     if (!s) continue;
-    out.set([s.x, s.y, s.z, s.w, s.s0, s.s1, s.s2, s.s3], n * 8);
+    out.set([s.x, s.y, s.z, s.w, s.s0, s.s1, s.s2, s.s3], n * FLOATS_PER_PARTICLE + 4);
     n++;
   }
   return out;

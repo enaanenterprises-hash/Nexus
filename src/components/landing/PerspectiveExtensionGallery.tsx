@@ -318,11 +318,11 @@ export function PerspectiveExtensionGallery({ paused = false }: { paused?: boole
     >
       {/* 3D perspective stage angled toward the right particle canvas */}
       <div
-        className="absolute inset-0 flex items-start justify-start"
+        className="ls-g-persp absolute inset-0 flex items-start justify-start"
         style={{ perspective: "1150px", perspectiveOrigin: "84% 48%" }}
       >
         <div
-          className="-mt-1 -ml-10 flex w-full shrink-0 flex-col gap-3 pt-0 sm:-mt-[28px] sm:-ml-8 sm:gap-4 lg:-mt-[52px]"
+          className="ls-g-inner -mt-1 -ml-10 flex w-full shrink-0 flex-col gap-3 pt-0 sm:-mt-[28px] sm:-ml-8 sm:gap-4 lg:-mt-[52px]"
           style={{
             transform: "rotateY(18deg) rotateX(1deg)",
             transformOrigin: "left center",
