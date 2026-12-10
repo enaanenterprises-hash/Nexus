@@ -3,9 +3,10 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { ArrowRight, Check } from "lucide-react";
 import { MultilingualWelcome } from "./MultilingualWelcome";
-import { NetworkPreviewSection } from "./NetworkPreviewSection";
+import { NetworkPreview } from "./NetworkPreview";
 import { NexusParticleLogo } from "./NexusParticleLogo";
 import { PerspectiveExtensionGallery } from "./PerspectiveExtensionGallery";
+import "./landing-stage.css";
 
 export function HeroStage() {
   const [heroRevealed, setHeroRevealed] = useState(false);
@@ -16,7 +17,6 @@ export function HeroStage() {
   const heroAnchorRef = useRef<HTMLDivElement | null>(null);
   const stageWrapperRef = useRef<HTMLDivElement | null>(null);
   const networkStageRef = useRef<HTMLDivElement | null>(null);
-  const networkWrapperRef = useRef<HTMLDivElement | null>(null);
 
   const handleIntroStart = useCallback(() => {
     setHeroRevealed(true);
@@ -170,18 +170,14 @@ export function HeroStage() {
         </div>
       </section>
 
-      {/* Rebuilt Dark #11100F Dashboard Network Preview directly beneath Hero */}
-      <NetworkPreviewSection
-        networkStageRef={networkStageRef}
-        networkWrapperRef={networkWrapperRef}
-      />
+      {/* New particle dashboard. The hero mark scrolls here and stays the hero mark. */}
+      <NetworkPreview stageRef={networkStageRef} />
 
-      {/* Viewport-Fixed WebGL2 Particle Stage: Spinning Logo -> Diagonal Lightfall -> Network Filaments */}
+      {/* Viewport-fixed WebGL2 hero mark: spin, scatter and trails. It does not draw the network. */}
       <NexusParticleLogo
         heroAnchorRef={heroAnchorRef}
         stageWrapperRef={stageWrapperRef}
         networkStageRef={networkStageRef}
-        networkWrapperRef={networkWrapperRef}
         color="#c4c6ce"
         particleCount={30000}
         particleShape="round"

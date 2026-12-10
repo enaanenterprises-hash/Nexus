@@ -40,6 +40,14 @@ colors:
   burnished-gold: "#9a6910"
   sculptural-gold: "#c88d18"
   gallery-success: "#15803d"
+  landing-ground: "#11100f"
+  landing-surface: "#161513"
+  landing-raised: "#1a1917"
+  landing-ink: "#edeae4"
+  landing-ink-secondary: "#a9a49b"
+  landing-ink-muted: "#8c877e"
+  landing-hairline: "rgba(237, 234, 228, 0.1)"
+  landing-gold: "#e9b04c"
 typography:
   display:
     fontFamily: "'Cabinet Grotesk', -apple-system, 'SF Pro Display', sans-serif"
@@ -90,6 +98,18 @@ typography:
     lineHeight: 1.35
     letterSpacing: "0em"
     fontFeature: "\"tnum\" 1"
+  landing-headline:
+    fontFamily: "'Gambetta', 'New York', Georgia, serif"
+    fontSize: "clamp(44px, 4.45vw, 72px)"
+    fontWeight: 400
+    lineHeight: 1.06
+    letterSpacing: "-0.02em"
+  landing-lede:
+    fontFamily: "'General Sans', -apple-system, 'SF Pro Text', 'Helvetica Neue', sans-serif"
+    fontSize: "18px"
+    fontWeight: 400
+    lineHeight: 1.56
+    letterSpacing: "0em"
   mono:
     fontFamily: "'Commit Mono', ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Monaco, Consolas, monospace"
     fontSize: "0.75rem"
@@ -164,6 +184,30 @@ components:
     textColor: "{colors.chalk-ink}"
     rounded: "{rounded.md}"
     padding: "16px"
+  landing-button-primary:
+    backgroundColor: "{colors.landing-ink}"
+    textColor: "{colors.landing-ground}"
+    typography: "{typography.body}"
+    rounded: "{rounded.sm}"
+    height: "40px"
+    padding: "0 16px"
+  landing-input:
+    backgroundColor: "{colors.landing-surface}"
+    textColor: "{colors.landing-ink}"
+    rounded: "12px"
+    height: "52px"
+    padding: "6px 6px 6px 16px"
+  landing-extension-card:
+    backgroundColor: "#111114"
+    textColor: "{colors.landing-ink}"
+    rounded: "{rounded.xl}"
+    width: "304px"
+  landing-chip:
+    backgroundColor: "rgba(17, 16, 15, 0.6)"
+    textColor: "{colors.landing-ink-secondary}"
+    rounded: "{rounded.md}"
+    height: "40px"
+    padding: "0 16px"
   command-tab-active:
     backgroundColor: "{colors.chrome-primary}"
     textColor: "{colors.obsidian-on-light}"
@@ -180,7 +224,7 @@ components:
 **Creative North Star: "Gallery Light Precision & The Obsidian Observatory"**
 
 Nexus spans two complementary visual polarities built on one architectural grammar:
-- **Public Landing Surface (`/` — Dual-Polarity Gallery Light -> Golden Lightfall -> Obsidian Observatory -> Gallery Light Colophon):** Opens in luminous Gallery Light (`#ffffff` ground, `#0e0f12` obsidian ink, `Cabinet Grotesk` display headlines paired with `Gambetta` literary prose, flat 2D Nexus mark, living sunlit gold neural network, and inline-medallion editorial manifesto), transitions seamlessly into pitch black (`#000000`) through a full-bleed WebGL2 golden `<Lightfall />` curtain (`#eab308` falling warp streaks), presents Workspace, Philosophy, Roadmap, Integrations, Security, and Waitlist in deep Obsidian Observatory (`#000000` / `#050507`, `#f5f5f7` chalk ink, molten 24k gold `#f0b54a` optics) with adaptive Light/Dark Apple Liquid Glass floating chrome, and closes by returning to pure Gallery Light (`#ffffff`) for the centered editorial footer navigation, monumental `Nexus` wordmark, and `Nexus Atelier · Designed & Engineered in Toronto` colophon.
+- **Public Landing Surface (`/`):** Opens on warm black (`#11100f`) with bone ink (`#edeae4`). The first two sections, the hero and the dashboard preview, share one WebGL2 particle field (`src/components/landing/particles/`). The hero keeps the original composition: a receding 3D wall of extension previews fills the left two thirds in five rows sliding in alternate directions, with quiet gold traces between linked extensions, and the Gambetta headline, one supporting line and the waitlist field sit over its lower fade. On the right, the three-blade mark is drawn in chrome-silver particles that drift, twinkle, trail behind the spin and scatter from the pointer, with silver flakes falling to the bottom of the hero and turning gold as the scroll cue; the multilingual welcome is a quiet caption under it. The first scroll plays a pre-made 3.2 s transition (1.95 s in reverse): the blades peel tip-first into ribbons that warm from silver to gold and braid into the dashboard network on a still frame. The network is drawn by the same particles under a quiet DOM layer: the ember menu orb, a date title, the Ask Nexus input and three suggestions. Later bands (`LandingScenes`) continue on the obsidian ramp.
 - **Authenticated Operating Environment & Auxiliary Routes (`/dashboard`, `/waitlist`, `/signup`, `/about`, `/security` — Dual-Mode Atelier: Obsidian Observatory & Gallery Light):** Unified across Network, Command, Studio, and Nodes in both **Obsidian Dark** (`#070709` neural stage, `#0c0c0f` Command & Nodes canvas, `#131317` surfaces, `#f0b54a` molten 24k gold optics) and **Gallery Light** (`#ffffff` neural paper, `#f7f6f2` Command & Nodes canvas, `#ffffff` crisp cards, `#0e0f12` obsidian ink, `#c88d18` / `#a67412` radiant 24k gold optics). Floating chrome (flat 2D geometric blade menu, Spotlight `⌘K` Quick Bar, Focus Session Popover, voice bar, node panels) uses Apple Liquid Glass strictly over moving content. The Network stage runs a single analytical WebGL2 Singularity Canopy engine (`NeuralThreadsWebGL`, inspired by `<WebThreads />`'s sinusoidal braiding, nested taper, 3D depth twist, and optical pulses, recreated natively around Nexus's compact pearl-gold Singularity Core, 5 C1-smooth S-curved orbital socket arms, and whispered basal horizon cradle with filmic tone-mapping, fluid silk pointer deflection, click/transfer surges, and native Dark/Light ink rendering) synced sub-pixel to concentric SVG optical node reticles; Command elevates into a 3-tab hub (`Overview | Automations | Connections`) with Live Focus timer ring, `⌘K` Quick Bar, 1-click 4×2 Board Presets, and visual automation signal conduits; Nodes expands into a full-screen Spatial Nodes Studio with an interactive 5-socket SVG constellation, live Signal Router, plain-English capability matrix, and real-time `nexusBus` stream.
 
 Across both the public landing experience and the authenticated operating environment, information density is disciplined rather than decorative. Editorial bands use asymmetric two-column splits, generous pitch-black breathing room, and hairline-divided ledgers; interactive workspaces compress cleanly into nested obsidian containers with tabular alignment and zero gratuitous chrome. Authenticated dashboard and onboarding flows also carry a Gallery Light counterpart built on warm stone surfaces and charcoal ink with muted bronze-gold accents, preserving identical monochrome restraint in daylight.
@@ -246,7 +290,7 @@ A disciplined pitch-black and neutral obsidian palette accented by one rationed 
 **Character:** Bespoke foundry editorial precision. Sculpted `Cabinet Grotesk` (`500`) headlines paired with warm `Gambetta` prose accents give marketing and reading surfaces quiet editorial authority, while `General Sans` (`400–500`) and `Commit Mono` keep dense workstation readouts razor-aligned without visual bulk.
 
 ### Hierarchy
-- **Display** (`Cabinet Grotesk`, `500`, `clamp(2.25rem, 4.4vw, 4.5rem)`, `1.06` line-height, `-0.035em` tracking): Reserved for the full-viewport hero statement (`max-w-[18ch]`, `text-wrap: balance`).
+- **Display** (`Cabinet Grotesk`, `500`, `clamp(2.25rem, 4.4vw, 4.5rem)`, `1.06` line-height, `-0.035em` tracking): Statements on auxiliary pages and later landing bands (`text-wrap: balance`); the landing hero uses Landing Headline below.
 - **Editorial Display** (`Cabinet Grotesk`, `500`, `clamp(1.9rem, 3.2vw, 2.3rem)`, `1.08` line-height, `-0.02em` tracking): Ceremonial onboarding prompt (`"Press to get Started"`) and sequential setup step titles inside the authenticated first-run flow.
 - **Headline** (`Cabinet Grotesk`, `500`, `clamp(2rem, 3.6vw, 3rem)` to `clamp(2.25rem, 4.4vw, 3.5rem)`, `1.06–1.08` line-height, `-0.03em` to `-0.035em` tracking): Primary section headings across the landing page (`text-wrap: balance`).
 - **Title** (`400–500`, `20px–22px`, `1.25` line-height, `-0.02em` tracking): Interactive desktop layer selector labels (`21px`), expandable roadmap step titles (`20px–22px`), and dashboard panel headings (`22px`).
@@ -255,10 +299,16 @@ A disciplined pitch-black and neutral obsidian palette accented by one rationed 
 - **Label** (`General Sans`, `500`, `11px–12px`, `1.35` line-height, `tabular-nums`): Calendar weekday columns (`11px`), weather hour slots, Formula 1 timing headers, Command date stamp, and status counts.
 - **Mono** (`Commit Mono`, `400`, `11.5px–12px`, `1.6–1.7` line-height): Timecodes, EXIF/EV telemetry, inline documentation code, and developer capability diagnostics.
 
+- **Landing Headline** (`Gambetta`, `400`, `clamp(44px, 4.45vw, 72px)`, `1.06` line-height, `-0.02em` tracking, `text-wrap: balance`): The hero statement only. Phones use `clamp(32px, 9vw, 48px)` at `1.1`.
+- **Landing Lede** (`General Sans`, `400`, `18px / 28px`, `#a9a49b`, `520px` max): The one supporting sentence under the hero headline (`16px / 24px` on phones).
+- **Landing Caption** (`Gambetta`, `400`, `20px / 28px`, `#8c877e`): The rotating welcome under the mark. It is deliberately the quietest type in the hero.
+
 ### Named Rules
 **The Architectural Display Rule.** Set display and section headlines in `Cabinet Grotesk` Medium (`500`) with tight negative tracking (`-0.03em` to `-0.035em`) and `text-wrap: balance`; convey hierarchy through scale and negative space rather than heavy bolding.
 
 **The Tabular Telemetry Rule.** Apply `font-variant-numeric: tabular-nums` to every timestamp, calendar grid, weather readout, audio timecode, and race timing column so live numbers never jitter horizontally.
+
+**The Landing Voice Rule.** On the landing hero and dashboard preview, headlines and titles use `Gambetta` 400 and every control, label and paragraph uses `General Sans` 400–500. `Commit Mono` appears only for status and position meta (`Live`, `Planned`, `2 of 6`, `sample data`).
 
 **The No-Eyebrow Rule.** Open every band directly with its balanced headline rather than an uppercase tracked eyebrow or category kicker.
 
@@ -266,7 +316,7 @@ A disciplined pitch-black and neutral obsidian palette accented by one rationed 
 
 Nexus anchors its public architecture around a `1280px` centered frame (`max-w-[1280px]`) wrapped in responsive page gutters: `24px` on mobile (`px-6`), `40px` from `640px` (`sm:px-10`), and `56px` from `1024px` (`lg:px-14`). Closing conversion sections narrow to a `600px` focal column with a `460px` waitlist capsule, while long-form prose pages (`.site-document`) hold a `46rem` (`736px`) reading column.
 
-Every landing band connects along a single centered `1px` vertical golden spine descending directly from the `100svh` hero singularity, bridging bands with `48px–56px` hairline connectors (`h-12` / `h-14`), and terminating cleanly in a `6px` Singularity Gold dot above the closing open-beta call to action.
+The landing hero follows the original stage: the gallery wall spans the left `64%` (`67%` from `1280px`) at full viewport height with a `46%` lower fade, the copy sits bottom-left over that fade (`clamp(20px, 5.56vw, 80px)` side margin), and the mark (`min(38vw, 520px, 72svh)`) is centred in the right `42%` with its caption below. The particle canvas paints above the gallery and below the copy and captions. Under `1024px` the wall takes the top `50svh` with the copy over its fade and the mark below. The dashboard preview is one `100svh` stage with the core at the `47%` optical centre and a `640px` UI column below it.
 
 Below the hero, layouts deliberately avoid symmetric 3-column card grids in favor of purposeful asymmetry and dense editorial directories:
 - **Workstation Stage:** Asymmetric `232px` left layer-selector rail beside a fluid `1fr` obsidian cockpit frame (`lg:grid-cols-[232px_minmax(0,1fr)]`, `40px` column gutter); collapses on mobile (`< 1024px`) to a 3-column segmented obsidian bar above the stage.
@@ -338,8 +388,13 @@ Interactive surfaces feel calm, matte, and precision-machined—quiet at rest, i
 - **Command Segmented View Switcher:** Centered `28px`-tall pill track (`border-border/65 bg-card/75 p-0.5`) holding `24px`-tall pill tabs (`12px` Medium). Active tab flips to Chrome Primary (`#f4f4f6`) with Obsidian-on-Light (`#09090b`) ink; inactive tabs stay Ash Muted (`#a1a1a6`).
 - **Site Header & Footer:** Hero header floats cleanly with the Nexus wordmark, `in beta` capsule, and frosted `Join waitlist` pill (`px-6 pt-6` scaling to `lg:px-14 sm:pt-8`). Inner documentation pages use a sticky `rgba(0, 0, 0, 0.78)` header with `blur(18px)`. Footer pairs the wordmark and 7 compact links (`14px` `#a1a1a6`, hover `#ffd99a`) above a `1px` hairline (`rgba(255, 255, 255, 0.09)`) and `#8e8e95` sign-off with a Singularity Gold heart icon.
 
-### Singularity Spine
-A continuous `1px` vertical axis hairline (`w-px`) descending from the preserved hero singularity straight through the center of the landing composition (`bg-gradient-to-b from-[#f0b54a]/60 via-[#f0b54a]/28 to-white/[0.15]`), reappearing as `48px–56px` quiet bridges between sections, and terminating in an `80px` vertical drop capped by a `6px` Singularity Gold dot (`h-1.5 w-1.5 rounded-full bg-[#f0b54a]`) centered above the closing open-beta heading.
+### Particle Field (landing signature)
+One WebGL2 canvas, fixed behind the landing stage, draws every particle in the hero and the dashboard preview. The mark keeps the original particle model and look: samples inside the three blades weighted by a sheen field, five silver tones, crisp anti-aliased dots that drift along their blade and twinkle through a life cycle, trailing particles that lag behind the slow spin, an intro that assembles the mark from a cloud, and a pointer scatter (a spring simulation in floating-point state textures, with rim light along the disturbed edges) that eases back when the pointer stops. Light accumulates in a half-float scene target and a final pass applies a soft highlight shoulder and dithering. The network pose is sampled along the shared `computeBranchNetworkLayout` topology (trunks, bridges, tails, node clusters and the core) and evaluated statelessly from the transition time.
+- **Colour:** chrome-silver at rest; particles warm to gold as they become the network, and flakes turn gold as they fall. Gold means *connected*: the network, the gallery traces, active links and keyboard focus.
+- **Motion:** spin with trails, drift, twinkle and flakes in the hero; network particles drift along their filaments toward the core, and a prompt brightens the links it uses for about 1.2 s.
+- **Transition:** first scroll intent plays 3.2 s forward (anticipate, release from 3%, camera from 18% to 66%, braid on a still frame, nodes ignite, UI in from 86%) and 1.95 s back. The page is held with `overflow: hidden` and cancelled input; the camera is a transform; scroll is committed once, invisibly, on landing. The triggering gesture is absorbed until its event stream pauses for `160ms` plus any frame stall, so momentum, held keys and input coalesced behind slow frames cannot overshoot.
+- **Gallery:** five marquee rows of live mini-UI cards in a `rotateY(18deg)` perspective wall, transform-only, paused whenever the hero is not on screen. A linked pair carries a 1px gold trace above the row with a pulse every 4.8 s.
+- **Quality:** particle budget `30k` desktop and `18k` phone, stepped down in tiers (`100/72/52/38%`, pixel density capped `2/1.75/1.5/1.25`) only when frames run long, with density compensation. Only the pose on screen is evaluated. Reduced motion crossfades still poses in `240ms`; without WebGL2 a Canvas2D fallback draws the same poses as stills.
 
 ## Do's and Don'ts
 
@@ -349,6 +404,7 @@ A continuous `1px` vertical axis hairline (`w-px`) descending from the preserved
 - **Do** keep primary conversion buttons and active segmented tabs in monochrome chalk-on-obsidian contrast (`#f5f5f7` / `#f4f4f6` with `#09090b` ink).
 - **Do** set section headlines in `Cabinet Grotesk` Medium (`500`) with `-0.03em` to `-0.035em` tracking and `text-wrap: balance`, and apply `tabular-nums` to all clocks, dates, temperatures, and timing tables.
 - **Do** use asymmetric split grids (`232px / 1fr`, `0.82fr / 1.18fr`, `0.72fr / 1.28fr`) and hairline-divided rows for editorial and specification sections.
+- **Do** keep landing gold to connection: the network, the gallery traces between linked extensions, active links and focus rings. The mark itself stays chrome-silver until it becomes the network.
 - **Do** maintain Pewter Meta (`#8e8e95`) as the darkest readable metadata ink on black/obsidian surfaces and honor `prefers-reduced-motion: reduce` on every transition or entrance animation.
 
 ### Don't:

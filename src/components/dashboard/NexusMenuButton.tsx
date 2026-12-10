@@ -26,12 +26,16 @@ export const NexusMenuButton = memo(function NexusMenuButton({
   controlsId,
   buttonRef,
   onClick,
+  paused = false,
+  particleCount = 12000,
 }: {
   open: boolean;
   hasActivePanel?: boolean;
   controlsId: string;
   buttonRef?: RefObject<HTMLButtonElement | null>;
   onClick: () => void;
+  paused?: boolean;
+  particleCount?: number;
 }) {
   const localBtnRef = useRef<HTMLButtonElement | null>(null);
   const stageRef = useRef<HTMLSpanElement | null>(null);
@@ -145,7 +149,8 @@ export const NexusMenuButton = memo(function NexusMenuButton({
           flares={0.85}
           glow={1}
           sparks={0.8}
-          particleCount={12000}
+          particleCount={particleCount}
+          paused={paused}
           motion="drift"
           particleShape="round"
           depth={0.7}

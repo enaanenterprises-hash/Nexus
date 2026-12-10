@@ -6,7 +6,7 @@ import { WorkflowsShowcase } from "./WorkflowsShowcase";
 
 export function LandingScenes() {
   return (
-    <div id="dark-realm" data-obsidian-band="true" className="landing-obsidian">
+    <div id="dark-realm" data-obsidian-band="true" className="landing-obsidian relative z-[5]">
       <IntegrationsAtlas />
       <NodePlatformSection />
       <WorkflowsShowcase />

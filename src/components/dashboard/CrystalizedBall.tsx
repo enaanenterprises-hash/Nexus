@@ -576,6 +576,8 @@ void main() {
   vec2 p = screenPos - uCenter;
   float r = length(p);
   float R = uRadius;
+  // Closed orb: the corners of its box never light up. Discard before the strand loops.
+  if (uMorph < 0.001 && r > R * 2.6 + 36.0) discard;
   float theta = atan(p.y, p.x);
   float lift = p.y / max(r, 1e-3);
   float topDim = 1.0 - 0.35 * pow(max(lift, 0.0), 1.5);
@@ -1112,6 +1114,9 @@ vec3 soften(vec3 x) {
 }
 
 void main() {
+  vec2 screenPos = gl_FragCoord.xy / uDpr;
+  // Closed orb: the tall stage is almost empty. Leave before the tone map.
+  if (uMorph < 0.001 && length(screenPos - uCenter) > uRadius * 2.6 + 36.0) discard;
   vec4 scene = texture(tScene, vUv) * uDecode;
   vec3 light = max(scene.rgb, 0.0);
   float peak = max(light.r, max(light.g, light.b));
@@ -1125,7 +1130,6 @@ void main() {
     return;
   }
 
-  vec2 screenPos = gl_FragCoord.xy / uDpr;
   float R = uRadius;
   vec2 crownPos = uMenuBox.z > 4.0 ? vec2(uMenuBox.x, uMenuBox.y + uMenuBox.w) : vec2(uCenter.x, uCenter.y - 28.0);
   float dropPhase = smoothstep(0.0, 0.32, uMorph);
@@ -1289,21 +1293,56 @@ const CrystalizedBall = ({
 
     const fullFloat = !!gl.getExtension('EXT_color_buffer_float');
     const halfFloat = fullFloat || !!gl.getExtension('EXT_color_buffer_half_float');
-    const encode = halfFloat ? 1 : 0.25;
+    const gl2 = gl as WebGL2RenderingContext;
     const geometry = new Triangle(gl);
     const blank = new Texture(gl);
     const strandData = buildStrands();
 
-    const sceneTarget = new RenderTarget(gl, {
-      width: 1,
-      height: 1,
-      depth: false,
-      type: halfFloat ? (gl as WebGL2RenderingContext).HALF_FLOAT : gl.UNSIGNED_BYTE,
-      format: gl.RGBA,
-      internalFormat: halfFloat ? (gl as WebGL2RenderingContext).RGBA16F : gl.RGBA,
-      minFilter: gl.NEAREST,
-      magFilter: gl.NEAREST
-    });
+    // Dark theme stores the glow in RGB and ignores alpha, so the scene can accumulate in
+    // RGB10_A2. Fixed-point blending of the overlapping dust is much cheaper than half-float,
+    // and 10-bit steps stay finer than the tone curve. Light theme still needs the alpha
+    // channel, so it keeps a float target.
+    const floatScene = () =>
+      new RenderTarget(gl, {
+        width: 1,
+        height: 1,
+        depth: false,
+        type: halfFloat ? gl2.HALF_FLOAT : gl.UNSIGNED_BYTE,
+        format: gl.RGBA,
+        internalFormat: halfFloat ? gl2.RGBA16F : gl.RGBA,
+        minFilter: gl.NEAREST,
+        magFilter: gl.NEAREST
+      });
+    const dropTarget = (target: RenderTarget) => {
+      if (target.buffer) gl.deleteFramebuffer(target.buffer);
+      target.textures.forEach(texture => {
+        if (texture.texture) gl.deleteTexture(texture.texture);
+      });
+    };
+    let encode = halfFloat ? 1 : 0.25;
+    let sceneTarget = floatScene();
+    if (theme !== 'light') {
+      const packed = new RenderTarget(gl, {
+        width: 1,
+        height: 1,
+        depth: false,
+        type: gl2.UNSIGNED_INT_2_10_10_10_REV,
+        format: gl.RGBA,
+        internalFormat: gl2.RGB10_A2,
+        minFilter: gl.NEAREST,
+        magFilter: gl.NEAREST
+      });
+      renderer.bindFramebuffer(packed);
+      const packedOk = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+      renderer.bindFramebuffer();
+      if (packedOk) {
+        dropTarget(sceneTarget);
+        sceneTarget = packed;
+        encode = 1 / 3;
+      } else {
+        dropTarget(packed);
+      }
+    }
 
     const arcData = new Array<number>(MAX_ARCS * 4).fill(0);
     const fieldUniforms = {
@@ -1579,13 +1618,16 @@ const CrystalizedBall = ({
     const look = { x: 0, y: 0, vx: 0, vy: 0 };
 
     let resizePending = false;
+    let restScale = false;
     const applyResize = () => {
       width = Math.max(1, container.clientWidth);
       height = Math.max(1, container.clientHeight);
       // Always render at >= 2x DPR when within the pixel budget so compact orbs
-      // stay razor-sharp and never stair-step on 1x desktop monitors.
+      // stay razor-sharp and never stair-step on 1x desktop monitors. A closed orb
+      // is a soft glow on a tall stage, so 1x keeps the same silhouette for far less fill.
       const desiredDpr = Math.max(2, window.devicePixelRatio || 1);
-      renderer.dpr = Math.min(desiredDpr, 2.5, Math.sqrt(PIXEL_BUDGET / (width * height)));
+      const sharp = Math.min(desiredDpr, 2.5, Math.sqrt(PIXEL_BUDGET / (width * height)));
+      renderer.dpr = restScale ? Math.min(1, sharp) : sharp;
       renderer.setSize(width, height);
       sceneTarget.setSize(gl.canvas.width, gl.canvas.height);
     };
@@ -1836,11 +1878,21 @@ const CrystalizedBall = ({
       dustUniforms.uStirred.value = stirred ? 1 : 0;
       dustUniforms.tOffset.value = layer && layer.read ? layer.read.textures[0]! : blank;
 
+      const resting = morphClock <= 0.0001 && !s.morphOpen;
+      if (resting !== restScale) {
+        restScale = resting;
+        applyResize();
+      }
       gl.clearColor(0, 0, 0, 0);
       renderer.render({ scene: fieldMesh, target: sceneTarget, clear: true });
       if (dust) renderer.render({ scene: dust.mesh, target: sceneTarget, clear: false });
 
       compositeUniforms.uLight.value = s.light ? 1 : 0;
+      // The closed orb discards every fragment outside its halo, so wipe the canvas first or a
+      // closing menu would leave its glow behind.
+      gl.clearColor(0, 0, 0, 0);
+      renderer.bindFramebuffer();
+      gl.clear(gl.COLOR_BUFFER_BIT);
       renderer.render({ scene: compositeMesh, clear: false });
 
       const settling =
@@ -1850,7 +1902,8 @@ const CrystalizedBall = ({
         stirring > 0 ||
         Math.abs(heat.velocity) > 0.01 ||
         Math.hypot(look.vx, look.vy, look.x - lookX, look.y - lookY) > 0.001;
-      if (visible && (moving || introClock < 1 || settling)) raf = requestAnimationFrame(frame);
+      // Paused orbs finish their intro, then hold the last frame until they are resumed.
+      if (visible && (moving || introClock < 1 || (settling && !s.paused))) raf = requestAnimationFrame(frame);
     };
 
     const start = () => {

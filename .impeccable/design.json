@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-19T21:31:00Z",
+  "generatedAt": "2026-12-10T23:40:00Z",
   "title": "Design System: Nexus",
   "extensions": {
     "colorMeta": {
@@ -573,6 +573,126 @@
           "#dcfce7",
           "#f0fdf4"
         ]
+      },
+      "landing-ground": {
+        "role": "neutral",
+        "displayName": "Landing Ground",
+        "canonical": "#11100f",
+        "tonalRamp": [
+          "oklch(16% 0.002 70)",
+          "oklch(24% 0.003 70)",
+          "oklch(34% 0.005 70)",
+          "oklch(48% 0.005 70)",
+          "oklch(62% 0.006 70)",
+          "oklch(74% 0.005 70)",
+          "oklch(86% 0.004 70)",
+          "oklch(95% 0.002 70)"
+        ]
+      },
+      "landing-surface": {
+        "role": "neutral",
+        "displayName": "Landing Surface",
+        "canonical": "#161513",
+        "tonalRamp": [
+          "oklch(16% 0.002 70)",
+          "oklch(24% 0.003 70)",
+          "oklch(34% 0.005 70)",
+          "oklch(48% 0.005 70)",
+          "oklch(62% 0.006 70)",
+          "oklch(74% 0.005 70)",
+          "oklch(86% 0.004 70)",
+          "oklch(95% 0.002 70)"
+        ]
+      },
+      "landing-raised": {
+        "role": "neutral",
+        "displayName": "Landing Raised",
+        "canonical": "#1a1917",
+        "tonalRamp": [
+          "oklch(16% 0.002 70)",
+          "oklch(24% 0.003 70)",
+          "oklch(34% 0.005 70)",
+          "oklch(48% 0.005 70)",
+          "oklch(62% 0.006 70)",
+          "oklch(74% 0.005 70)",
+          "oklch(86% 0.004 70)",
+          "oklch(95% 0.002 70)"
+        ]
+      },
+      "landing-ink": {
+        "role": "neutral",
+        "displayName": "Landing Ink (bone)",
+        "canonical": "#edeae4",
+        "tonalRamp": [
+          "oklch(16% 0.003 85)",
+          "oklch(24% 0.006 85)",
+          "oklch(34% 0.007 85)",
+          "oklch(48% 0.009 85)",
+          "oklch(62% 0.010 85)",
+          "oklch(74% 0.009 85)",
+          "oklch(86% 0.006 85)",
+          "oklch(95% 0.003 85)"
+        ]
+      },
+      "landing-ink-secondary": {
+        "role": "neutral",
+        "displayName": "Landing Ink Secondary",
+        "canonical": "#a9a49b",
+        "tonalRamp": [
+          "oklch(16% 0.004 85)",
+          "oklch(24% 0.007 85)",
+          "oklch(34% 0.009 85)",
+          "oklch(48% 0.011 85)",
+          "oklch(62% 0.012 85)",
+          "oklch(74% 0.011 85)",
+          "oklch(86% 0.007 85)",
+          "oklch(95% 0.003 85)"
+        ]
+      },
+      "landing-ink-muted": {
+        "role": "neutral",
+        "displayName": "Landing Ink Muted",
+        "canonical": "#8c877e",
+        "tonalRamp": [
+          "oklch(16% 0.004 85)",
+          "oklch(24% 0.007 85)",
+          "oklch(34% 0.009 85)",
+          "oklch(48% 0.011 85)",
+          "oklch(62% 0.012 85)",
+          "oklch(74% 0.011 85)",
+          "oklch(86% 0.007 85)",
+          "oklch(95% 0.003 85)"
+        ]
+      },
+      "landing-hairline": {
+        "role": "neutral",
+        "displayName": "Landing Hairline",
+        "canonical": "rgba(237, 234, 228, 0.1)",
+        "tonalRamp": [
+          "oklch(16% 0.003 85)",
+          "oklch(24% 0.006 85)",
+          "oklch(34% 0.007 85)",
+          "oklch(48% 0.009 85)",
+          "oklch(62% 0.010 85)",
+          "oklch(74% 0.009 85)",
+          "oklch(86% 0.006 85)",
+          "oklch(95% 0.003 85)"
+        ]
+      },
+      "landing-gold": {
+        "role": "primary",
+        "displayName": "Landing Link Gold",
+        "canonical": "#e9b04c",
+        "tonalRamp": [
+          "oklch(16% 0.045 78)",
+          "oklch(24% 0.072 78)",
+          "oklch(34% 0.098 78)",
+          "oklch(48% 0.117 78)",
+          "oklch(62% 0.130 78)",
+          "oklch(74% 0.117 78)",
+          "oklch(86% 0.078 78)",
+          "oklch(95% 0.033 78)"
+        ]
       }
     },
     "typographyMeta": {
@@ -607,6 +727,14 @@
       "mono": {
         "displayName": "Mono",
         "purpose": "Inline documentation code snippets and extension capability scope diagnostics."
+      },
+      "landing-headline": {
+        "displayName": "Landing Headline",
+        "role": "display"
+      },
+      "landing-lede": {
+        "displayName": "Landing Lede",
+        "role": "body"
       }
     },
     "shadows": [
@@ -730,15 +858,58 @@
         "name": "reduced-motion",
         "value": "@media (prefers-reduced-motion: reduce) { animation: none; }",
         "purpose": "Disables stage entrance motion and shortens onboarding finale reveals for vestibular accessibility."
+      },
+      {
+        "name": "landing-transition-forward",
+        "value": "3200ms",
+        "purpose": "Pre-made hero-to-network particle timeline: anticipate, release from 3%, camera 18–66%, braid on a still frame, nodes ignite, UI in from 86%."
+      },
+      {
+        "name": "landing-transition-reverse",
+        "value": "1950ms",
+        "purpose": "The same timeline played backwards on scroll-up from the dashboard preview, at the same ratio."
+      },
+      {
+        "name": "landing-gesture-quiet",
+        "value": "160ms",
+        "purpose": "Gap between input events that ends the gesture absorbed after a transition, widened by any frame stall since the previous event."
+      },
+      {
+        "name": "landing-gallery-marquee",
+        "value": "96–114s linear per row, 4.8s trace pulse",
+        "purpose": "Five gallery rows slide in alternate directions (transform only); a gold pulse crosses each trace between linked extensions. Paused off screen and under reduced motion."
+      },
+      {
+        "name": "landing-reduced-crossfade",
+        "value": "240ms",
+        "purpose": "Reduced-motion replacement for the transition: still poses crossfade when the dashboard enters view."
       }
     ],
     "breakpoints": [
-      { "name": "capsule", "value": "540px" },
-      { "name": "sm", "value": "640px" },
-      { "name": "md", "value": "768px" },
-      { "name": "wide", "value": "900px" },
-      { "name": "lg", "value": "1024px" },
-      { "name": "xl", "value": "1280px" }
+      {
+        "name": "capsule",
+        "value": "540px"
+      },
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "wide",
+        "value": "900px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      },
+      {
+        "name": "xl",
+        "value": "1280px"
+      }
     ]
   },
   "components": [
@@ -805,11 +976,43 @@
       "description": "Centered 1px vertical golden axis terminating in a 6px Singularity Gold focal dot.",
       "html": "<div class=\"ds-spine\" aria-hidden=\"true\"><span class=\"ds-spine-line\"></span><span class=\"ds-spine-dot\"></span></div>",
       "css": ".ds-spine { display: flex; flex-direction: column; align-items: center; } .ds-spine-line { width: 1px; height: 80px; background: linear-gradient(to bottom, rgba(255, 255, 255, 0.11), rgba(240, 181, 74, 0.55)); } .ds-spine-dot { width: 6px; height: 6px; border-radius: 999px; background: var(--land-gold, #f0b54a); }"
+    },
+    {
+      "name": "Landing Join Button",
+      "kind": "button",
+      "refersTo": "landing-button-primary",
+      "description": "Bone-on-black primary action inside the hero waitlist field; radius 8 nests inside the field's 12.",
+      "html": "<button type=\"button\" class=\"ds-ls-btn\">Join waitlist</button>",
+      "css": ".ds-ls-btn { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; border: 0; border-radius: 8px; background: #edeae4; color: #11100f; font: 500 15px/20px var(--font-general-sans, sans-serif); cursor: pointer; transition: background-color 150ms ease, transform 150ms ease; } .ds-ls-btn:hover { background: #ffffff; } .ds-ls-btn:active { transform: scale(0.98); } .ds-ls-btn:focus-visible { outline: 2px solid #e9b04c; outline-offset: 2px; }"
+    },
+    {
+      "name": "Landing Waitlist Field",
+      "kind": "input",
+      "refersTo": "landing-input",
+      "description": "The hero's one working action: email field with the join button docked inside.",
+      "html": "<form class=\"ds-ls-form\"><input type=\"email\" placeholder=\"Email address\" /><button type=\"button\" class=\"ds-ls-btn\">Join waitlist</button></form>",
+      "css": ".ds-ls-form { display: flex; align-items: center; gap: 8px; width: 440px; height: 52px; padding: 6px 6px 6px 16px; border: 1px solid rgba(237,234,228,0.14); border-radius: 12px; background: #161513; } .ds-ls-form:focus-within { border-color: rgba(237,234,228,0.36); } .ds-ls-form input { flex: 1; min-width: 0; border: 0; background: transparent; color: #edeae4; font: 400 16px/24px var(--font-general-sans, sans-serif); outline: none; caret-color: #e9b04c; } .ds-ls-form input::placeholder { color: #8c877e; }"
+    },
+    {
+      "name": "Landing Extension Card",
+      "kind": "card",
+      "refersTo": "landing-extension-card",
+      "description": "Gallery card: a live mini UI of the extension (waveforms, timeline, reader, darkroom, ledger chart, recall deck) with name, subtitle and a Live or Planned pill, in a receding 3D row.",
+      "html": "<div class=\"ds-ls-card\"><div class=\"ds-ls-plate\"></div><div class=\"ds-ls-cap\"><span>Studio</span><span class=\"ds-ls-meta\">Live</span></div></div>",
+      "css": ".ds-ls-card { position: relative; width: 312px; height: 236px; overflow: hidden; border: 1px solid rgba(237,234,228,0.1); border-radius: 16px; background: #161513; } .ds-ls-plate { position: absolute; inset: 0 0 56px 0; background: #191816; } .ds-ls-cap { position: absolute; left: 16px; right: 16px; bottom: 0; height: 56px; display: flex; align-items: center; justify-content: space-between; color: #edeae4; font: 500 15px/20px var(--font-general-sans, sans-serif); } .ds-ls-meta { color: #8c877e; font: 400 12px/16px var(--font-commit-mono, monospace); }"
+    },
+    {
+      "name": "Landing Suggestion Chip",
+      "kind": "chip",
+      "refersTo": "landing-chip",
+      "description": "Dashboard preview suggestion: 40px tall (44px on touch), radius 10, hairline border.",
+      "html": "<button type=\"button\" class=\"ds-ls-chip\">Brief my morning</button>",
+      "css": ".ds-ls-chip { height: 40px; padding: 0 16px; border: 1px solid rgba(237,234,228,0.14); border-radius: 10px; background: rgba(17,16,15,0.6); color: #a9a49b; font: 500 14px/20px var(--font-general-sans, sans-serif); cursor: pointer; transition: border-color 150ms ease, color 150ms ease; } .ds-ls-chip:hover { border-color: rgba(237,234,228,0.3); color: #edeae4; }"
     }
   ],
   "narrative": {
     "northStar": "Gallery Light Precision & The Obsidian Observatory",
-    "overview": "Nexus spans two complementary visual polarities built on one architectural grammar:\n- Public Landing Surface (`/` — Dual-Polarity Gallery Light -> Golden Lightfall -> Obsidian Observatory -> Gallery Light Colophon): Opens in luminous Gallery Light (`#ffffff` ground, `#0e0f12` obsidian ink, `Source Serif 4` editorial display, flat 2D Nexus mark, living sunlit gold neural network, and inline-medallion editorial manifesto), transitions seamlessly into pitch black (`#000000`) through a full-bleed WebGL2 golden `<Lightfall />` curtain (`#eab308` falling warp streaks), presents Workspace, Philosophy, Roadmap, Integrations, Security, and Waitlist in deep Obsidian Observatory (`#000000` / `#050507`, `#f5f5f7` chalk ink, molten 24k gold `#f0b54a` optics) with adaptive Light/Dark Apple Liquid Glass floating chrome, and closes by returning to pure Gallery Light (`#ffffff`) for the centered editorial footer navigation, monumental `Nexus` wordmark, and `Nexus Atelier · Designed & Engineered in Toronto` colophon.\n- Authenticated Operating Environment & Auxiliary Routes (`/dashboard`, `/waitlist`, `/signup`, `/about`, `/security` — Dual-Mode Atelier: Obsidian Observatory & Gallery Light): Unified across Network, Command, Studio, and Nodes in both Obsidian Dark (`#070709` neural stage, `#0c0c0f` Command & Nodes canvas, `#131317` surfaces, `#f0b54a` molten 24k gold optics) and Gallery Light (`#ffffff` neural paper, `#f7f6f2` Command & Nodes canvas, `#ffffff` crisp cards, `#0e0f12` obsidian ink, `#c88d18` / `#a67412` radiant 24k gold optics).\n\nAcross both the public landing experience and the authenticated operating environment, information density is disciplined rather than decorative. Editorial bands use asymmetric two-column splits, generous pitch-black breathing room, and hairline-divided ledgers; interactive workspaces compress cleanly into nested obsidian containers with tabular alignment and zero gratuitous chrome. Authenticated dashboard and onboarding flows also carry a Gallery Light counterpart built on warm stone surfaces and charcoal ink with muted bronze-gold accents, preserving identical monochrome restraint in daylight.\n\nConfirmed visual rejections shape every surface: Nexus refuses stacked glowing feature-card showcases, uppercase tracked eyebrow kickers, decorative starbursts or radial halos behind copy, and symmetric three-column icon-heading-paragraph grids.",
+    "overview": "Nexus spans two complementary visual polarities built on one architectural grammar:\n- Public Landing Surface (`/`): warm black (`#11100f`) with bone ink (`#edeae4`). The hero and the dashboard preview share one WebGL2 particle field: a receding 3D wall of extension previews with gold traces between linked extensions, the Gambetta headline and waitlist field over its fade, and a chrome-silver particle mark that scatters from the pointer and sheds flakes that turn gold. A pre-made 3.2 s transition turns the mark's particles into the dashboard network, warming silver to gold.\n- Authenticated Operating Environment & Auxiliary Routes (`/dashboard`, `/waitlist`, `/signup`, `/about`, `/security` — Dual-Mode Atelier: Obsidian Observatory & Gallery Light): Unified across Network, Command, Studio, and Nodes in both Obsidian Dark (`#070709` neural stage, `#0c0c0f` Command & Nodes canvas, `#131317` surfaces, `#f0b54a` molten 24k gold optics) and Gallery Light (`#ffffff` neural paper, `#f7f6f2` Command & Nodes canvas, `#ffffff` crisp cards, `#0e0f12` obsidian ink, `#c88d18` / `#a67412` radiant 24k gold optics).\n\nAcross both the public landing experience and the authenticated operating environment, information density is disciplined rather than decorative. Editorial bands use asymmetric two-column splits, generous pitch-black breathing room, and hairline-divided ledgers; interactive workspaces compress cleanly into nested obsidian containers with tabular alignment and zero gratuitous chrome. Authenticated dashboard and onboarding flows also carry a Gallery Light counterpart built on warm stone surfaces and charcoal ink with muted bronze-gold accents, preserving identical monochrome restraint in daylight.\n\nConfirmed visual rejections shape every surface: Nexus refuses stacked glowing feature-card showcases, uppercase tracked eyebrow kickers, decorative starbursts or radial halos behind copy, and symmetric three-column icon-heading-paragraph grids.",
     "keyCharacteristics": [
       "Neutral obsidian luminance ladder stepping cleanly from pitch black (`#000000`) through matte obsidian (`#0a0a0c`), canvas (`#0f0f12`), surface (`#16161a`), elevated (`#1c1c21`), and active selection (`#24242b`).",
       "Monochrome chalk-on-obsidian controls paired with strictly rationed Singularity Gold (`#f0b54a`) reserved for the vertical spine hairline, active selection ticks, live status dots, text caret, and focus rings.",
@@ -857,6 +1060,11 @@
         "name": "The Hairline Over Glow Rule",
         "body": "Mark structure and boundaries with `1px` translucent white borders (`rgba(255, 255, 255, 0.08–0.16)`) instead of colored ambient halos or outer card glows.",
         "section": "elevation"
+      },
+      {
+        "name": "The Gold Means Connected Rule",
+        "body": "On the landing, gold appears where something connects: the network, the gallery traces between linked extensions, active links and focus rings. The mark stays chrome-silver until it becomes the network.",
+        "section": "Colors"
       }
     ],
     "dos": [

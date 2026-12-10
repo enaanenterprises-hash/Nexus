@@ -1,7 +1,7 @@
 import { FloatingWaitlistPill } from "./FloatingWaitlistPill";
 import { GalleryFooter } from "./GalleryFooter";
-import { HeroStage } from "./HeroStage";
 import { LandingScenes } from "./LandingScenes";
+import { HeroStage } from "./HeroStage";
 
 export function LandingPage() {
   return (

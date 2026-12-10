@@ -1300,6 +1300,23 @@ export function NexusParticleLogo({
         setTransitioningAttr(false);
       }
 
+      // Once the hero has left the screen, this fixed canvas would only cover the dashboard.
+      // The dashboard draws its own network. A short scroll that has not cleared the hero keeps the mark.
+      const heroGone =
+        phase === 'NETWORK' && activeScrollY >= Math.max(120, cachedTargets.heroSectionH * 0.85);
+      if (heroGone) {
+        if (container.style.visibility !== 'hidden') {
+          container.style.visibility = 'hidden';
+          renderer.bindFramebuffer({ buffer: null });
+          renderer.setViewport(gl.canvas.width, gl.canvas.height);
+          gl.clearColor(0, 0, 0, 0);
+          gl.clear(gl.COLOR_BUFFER_BIT);
+        }
+        wasStageVisible = false;
+        return;
+      }
+      if (container.style.visibility === 'hidden') container.style.visibility = '';
+
       const stageTop = cachedTargets.stageDocTop - activeScrollY;
       const stageBottom = stageTop + cachedTargets.stageHeight;
       if (stageBottom < -40 || stageTop > height + 40) {
@@ -1382,9 +1399,7 @@ export function NexusParticleLogo({
 
       dustShared.uDustTime.value = dustTime;
       dustShared.uSpin.value = phase === 'HERO' ? spinClock : releaseSpin;
-      dustShared.uLagStrength.value = moving
-        ? smooth(0.55, 1.0, introClock) * (1.0 - smooth(0.0, 0.25, storyClock))
-        : 0;
+      dustShared.uLagStrength.value = moving ? smooth(0.55, 1.0, introClock) : 0;
 
       const gaze = pointer.inside && nearActive ? strength * presence : 0;
       const lookX = clamp(bx, -1.2, 1.2) * gaze;
@@ -1394,7 +1409,7 @@ export function NexusParticleLogo({
       look.x += look.vx * dt;
       look.y += look.vy * dt;
       const swing = clamp(s.sway, 0, 1);
-      const turnScale = 1.0 - smooth(0.0, 0.25, storyClock);
+      const turnScale = 1;
       dustShared.uTurn.value[0] = (swing * 0.34 * Math.sin(swayClock * 0.23) + look.x * 0.135) * turnScale;
       dustShared.uTurn.value[1] = (swing * 0.1 * Math.sin(swayClock * 0.17 + 1.3) - look.y * 0.085) * turnScale;
 
@@ -1407,7 +1422,8 @@ export function NexusParticleLogo({
       sharedStageTop.value = stageTop;
       sharedRadius.value = heroR;
       sharedDpr.value = renderer.dpr;
-      sharedStory.value = storyClock;
+      // Scroll still glides to the dashboard, but the mark stays the hero mark. It does not dissolve into filaments.
+      sharedStory.value = 0;
       sharedHeroBottomDoc.value = heroBottomDom;
       sharedIsMobile.value = width < 1024 ? 1 : 0;
       sharedCascadeTime.value = cascadeClock;
@@ -1468,9 +1484,7 @@ export function NexusParticleLogo({
       }
 
       // 2. Thresholded optical starlight sheen strictly on brightest mid-flight tips
-      const flightBloom = !reducedMotion
-        ? smooth(0.02, 0.16, storyClock) * (1 - smooth(0.82, 0.99, storyClock))
-        : 0;
+      const flightBloom = 0;
       if (flightBloom > 0.005) {
         renderer.render({ scene: bloomExtractMesh, target: bloomB, clear: true });
 
