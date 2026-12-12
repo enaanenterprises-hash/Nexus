@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type FormEvent, type MouseEvent } from "react";
 import Link from "next/link";
-import { ArrowRight, Check } from "lucide-react";
+import { ArrowRight, Blocks, Check, Cpu, Layers, Network, Shield, Workflow } from "lucide-react";
 import GlassSurface from "./GlassSurface";
 import { MultilingualWelcome } from "./MultilingualWelcome";
 import { NetworkPreviewSection } from "./NetworkPreviewSection";
@@ -11,19 +11,21 @@ import { NexusParticleLogo } from "./NexusParticleLogo";
 import { PerspectiveExtensionGallery } from "./PerspectiveExtensionGallery";
 
 const MENU_SECTIONS = [
-  { id: "workspace", label: "Network" },
-  { id: "integrations", label: "Integrations" },
-  { id: "platform", label: "Nodes" },
-  { id: "workflows", label: "Workflows" },
-  { id: "architecture", label: "Architecture" },
-  { id: "security", label: "Security" },
+  { id: "workspace", label: "Network", Icon: Network },
+  { id: "integrations", label: "Integrations", Icon: Blocks },
+  { id: "platform", label: "Nodes", Icon: Cpu },
+  { id: "workflows", label: "Workflows", Icon: Workflow },
+  { id: "architecture", label: "Architecture", Icon: Layers },
+  { id: "security", label: "Security", Icon: Shield },
 ] as const;
+
+type NavTooltip = { id: string; label: string; centerX: number; visible: boolean; glide: boolean };
 
 export function HeroStage() {
   const [heroRevealed, setHeroRevealed] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
   const [overLight, setOverLight] = useState(false);
-  const [activeNavId, setActiveNavId] = useState<string | null>(null);
+  const [navTooltip, setNavTooltip] = useState<NavTooltip | null>(null);
   const [email, setEmail] = useState("");
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
   const [message, setMessage] = useState<string | null>(null);
@@ -50,39 +52,6 @@ export function HeroStage() {
   useEffect(() => {
     const timer = window.setTimeout(() => setHeroRevealed(true), 500);
     return () => window.clearTimeout(timer);
-  }, []);
-
-  useEffect(() => {
-    const elements = MENU_SECTIONS.map((item) => document.getElementById(item.id)).filter(
-      (el): el is HTMLElement => Boolean(el),
-    );
-    if (elements.length === 0) return;
-
-    const visibleMap = new Map<string, number>();
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) {
-            visibleMap.set(entry.target.id, entry.intersectionRatio);
-          } else {
-            visibleMap.delete(entry.target.id);
-          }
-        }
-        let bestId: string | null = null;
-        let bestRatio = 0;
-        for (const [id, ratio] of visibleMap) {
-          if (ratio > bestRatio) {
-            bestRatio = ratio;
-            bestId = id;
-          }
-        }
-        setActiveNavId(bestId);
-      },
-      { threshold: [0.15, 0.35, 0.6], rootMargin: "-15% 0px -35% 0px" },
-    );
-
-    elements.forEach((el) => observer.observe(el));
-    return () => observer.disconnect();
   }, []);
 
   useEffect(() => {
@@ -119,8 +88,22 @@ export function HeroStage() {
     };
   }, []);
 
+  function showNavTooltip(id: string, label: string, target: HTMLElement) {
+    const header = headerRef.current;
+    if (!header) return;
+    const headerRect = header.getBoundingClientRect();
+    const rect = target.getBoundingClientRect();
+    const centerX = rect.left + rect.width / 2 - headerRect.left;
+    setNavTooltip((prev) => ({ id, label, centerX, visible: true, glide: Boolean(prev?.visible) }));
+  }
+
+  function hideNavTooltip() {
+    setNavTooltip((prev) => (prev ? { ...prev, visible: false, glide: false } : prev));
+  }
+
   function handleMenuJump(e: MouseEvent<HTMLAnchorElement>, id: string) {
     e.preventDefault();
+    hideNavTooltip();
     if (id === "workspace") {
       if (window.scrollY <= 120) {
         window.dispatchEvent(new CustomEvent("nexus:trigger-network"));
@@ -217,33 +200,30 @@ export function HeroStage() {
                 {/* Centered Desktop Site Section Links */}
                 <nav
                   aria-label="Site sections"
-                  className="hidden items-center gap-0.5 justify-self-center md:flex lg:gap-1"
+                  onMouseLeave={hideNavTooltip}
+                  className="hidden items-center gap-2 justify-self-center md:flex lg:gap-3"
                 >
-                  {MENU_SECTIONS.map((item) => {
-                    const isActive = isScrolled && activeNavId === item.id;
-                    return (
-                      <a
-                        key={item.id}
-                        href={`#${item.id}`}
-                        onClick={(e) => handleMenuJump(e, item.id)}
-                        data-active={isActive ? "true" : "false"}
-                        className={`landing-glass-text--dark inline-flex h-8 items-center rounded-full px-2 text-[12px] font-medium whitespace-nowrap transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F4ECDC]/75 lg:px-3 lg:text-[13.5px] ${
-                          isActive
-                            ? "bg-[#F4ECDC]/[0.13] text-[#F4ECDC] ring-1 ring-inset ring-[#F4ECDC]/[0.20]"
-                            : "text-[#DCD0BD] hover:bg-[#F4ECDC]/[0.09] hover:text-[#F4ECDC]"
-                        }`}
-                      >
-                        {item.label}
-                      </a>
-                    );
-                  })}
+                  {MENU_SECTIONS.map(({ id, label, Icon }) => (
+                    <a
+                      key={id}
+                      href={`#${id}`}
+                      aria-label={label}
+                      onClick={(e) => handleMenuJump(e, id)}
+                      onMouseEnter={(e) => showNavTooltip(id, label, e.currentTarget)}
+                      onFocus={(e) => showNavTooltip(id, label, e.currentTarget)}
+                      onBlur={hideNavTooltip}
+                      className="inline-flex h-9 w-10 items-center justify-center rounded-full text-white transition-all duration-200 hover:text-[#f0b54a] hover:drop-shadow-[0_0_8px_rgba(240,181,74,0.45)] focus-visible:text-[#f0b54a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f0b54a]/80 active:scale-95"
+                    >
+                      <Icon className="h-[18px] w-[18px]" strokeWidth={1.75} aria-hidden="true" />
+                    </a>
+                  ))}
                 </nav>
 
                 {/* Top-right Sign in action linking to /signup */}
                 <div className="shrink-0 justify-self-end">
                   <Link
                     href="/signup"
-                    className="landing-glass-text--dark inline-flex h-8 items-center justify-center rounded-full bg-[#F4ECDC]/[0.09] px-3.5 text-[12.5px] font-medium whitespace-nowrap text-[#F4ECDC] ring-1 ring-inset ring-[#F4ECDC]/[0.20] transition-all duration-150 hover:bg-[#F4ECDC]/[0.16] hover:ring-[#F4ECDC]/[0.34] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F4ECDC]/75 sm:h-9 sm:px-4 sm:text-[13px]"
+                    className="gal-btn-tactile inline-flex h-8 items-center justify-center rounded-full bg-gradient-to-b from-[#F8F2E4] via-[#EFE4CE] to-[#D2C09E] px-4 text-[12.5px] font-medium whitespace-nowrap text-[#120A00] ring-1 ring-[#120A00]/15 shadow-[0_8px_22px_-6px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(248,242,228,1)] transition-all duration-200 hover:brightness-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F4ECDC]/75 sm:h-9 sm:px-[18px] sm:text-[13px]"
                   >
                     Sign in
                   </Link>
@@ -253,21 +233,39 @@ export function HeroStage() {
               {/* Mobile Centered Site Section Bar */}
               <nav
                 aria-label="Site sections"
-                className="flex w-full items-center justify-center gap-2 overflow-x-auto border-t border-[#F4ECDC]/[0.09] px-4 py-1.5 text-[10.5px] font-medium whitespace-nowrap text-[#DCD0BD] [scrollbar-width:none] sm:gap-3 sm:text-[11.5px] md:hidden [&::-webkit-scrollbar]:hidden"
+                onMouseLeave={hideNavTooltip}
+                className="flex w-full items-center justify-center gap-3 border-t border-[#F4ECDC]/[0.09] px-4 py-1 sm:gap-5 md:hidden"
               >
-                {MENU_SECTIONS.map((item) => (
+                {MENU_SECTIONS.map(({ id, label, Icon }) => (
                   <a
-                    key={item.id}
-                    href={`#${item.id}`}
-                    onClick={(e) => handleMenuJump(e, item.id)}
-                    className="landing-glass-text--dark transition-colors duration-150 hover:text-[#F4ECDC]"
+                    key={id}
+                    href={`#${id}`}
+                    aria-label={label}
+                    onClick={(e) => handleMenuJump(e, id)}
+                    onMouseEnter={(e) => showNavTooltip(id, label, e.currentTarget)}
+                    onFocus={(e) => showNavTooltip(id, label, e.currentTarget)}
+                    onBlur={hideNavTooltip}
+                    className="inline-flex h-8 w-10 items-center justify-center rounded-full text-white transition-all duration-200 hover:text-[#f0b54a] focus-visible:text-[#f0b54a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f0b54a]/80 active:scale-95"
                   >
-                    {item.label}
+                    <Icon className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                   </a>
                 ))}
               </nav>
             </div>
           </GlassSurface>
+
+          {navTooltip ? (
+            <div
+              role="tooltip"
+              aria-hidden={!navTooltip.visible}
+              data-visible={navTooltip.visible ? "true" : "false"}
+              data-glide={navTooltip.glide ? "true" : "false"}
+              style={{ left: `${navTooltip.centerX}px` }}
+              className="nav-symbol-tooltip pointer-events-none absolute top-[calc(100%+8px)] z-50 whitespace-nowrap rounded-full bg-[#000000] px-3 py-1 text-[11.5px] font-medium tracking-[0.01em] text-[#F4ECDC] shadow-[0_0_2px_1px_rgba(244,236,220,0.34)_inset,0_0_10px_2px_rgba(244,236,220,0.12)_inset,0_10px_24px_-6px_rgba(0,0,0,0.82)]"
+            >
+              {navTooltip.label}
+            </div>
+          ) : null}
         </header>
 
         {/* Middle Composite (Mobile) / Left Column (Desktop): Compact High 2-Row 5:4 Black Gallery + Generous Coffee Negative Space */}
