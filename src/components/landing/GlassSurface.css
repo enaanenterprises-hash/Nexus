@@ -290,40 +290,6 @@
     0 14px 36px -10px rgba(0, 0, 0, 0.78);
 }
 
-.nav-symbol-tooltip {
-  opacity: 0;
-  transform: translate3d(-50%, -6px, 0) scale(0.92);
-  filter: blur(2px);
-  pointer-events: none;
-  transition:
-    opacity 200ms cubic-bezier(0.22, 1, 0.36, 1),
-    transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
-    filter 200ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.nav-symbol-tooltip[data-visible="true"] {
-  opacity: 1;
-  transform: translate3d(-50%, 0, 0) scale(1);
-  filter: blur(0);
-}
-
-.nav-symbol-tooltip[data-glide="true"] {
-  transition:
-    opacity 200ms cubic-bezier(0.22, 1, 0.36, 1),
-    transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
-    filter 200ms cubic-bezier(0.22, 1, 0.36, 1),
-    left 180ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .nav-symbol-tooltip,
-  .nav-symbol-tooltip[data-glide="true"] {
-    transform: translate3d(-50%, 0, 0);
-    filter: none;
-    transition: opacity 150ms linear;
-  }
-}
-
 .landing-glass-pill--success.landing-glass-nav--coffee {
   box-shadow:
     0 0 2px 1px rgba(74, 222, 128, 0.48) inset,
