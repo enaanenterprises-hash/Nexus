@@ -1,11 +1,12 @@
 "use client";
 
 import { useId, type CSSProperties, type ReactNode } from "react";
-import { GALLERY_NODE_META, type GalleryNodeId, type TileActivityState } from "./hero-gallery-data";
+import { Check } from "lucide-react";
+import { GALLERY_NODE_META, type GalleryNodeId, type WorkStage } from "./hero-gallery-data";
 
 export interface ActiveTileProps {
   kind: GalleryNodeId;
-  tileState: TileActivityState;
+  workStage: WorkStage;
   onSelect?: () => void;
 }
 
@@ -14,8 +15,6 @@ const STUDIO_LANES: ReadonlyArray<{ label: string; heights: readonly number[] }>
   { label: "SCR", heights: [40, 66, 54, 78, 86, 48, 72, 60, 84, 58, 64, 42] },
   { label: "AMB", heights: [24, 42, 58, 76, 68, 52, 40, 64, 74, 56, 42, 26] },
 ];
-
-const OPTICS_HISTOGRAM = [28, 52, 78, 92, 74, 58, 72, 44, 24] as const;
 
 const REVEAL_STYLE: CSSProperties = {
   clipPath: "inset(0 calc((1 - var(--work-p, 0)) * 100%) 0 0)",
@@ -26,33 +25,43 @@ const SCALE_X_STYLE: CSSProperties = {
   transformOrigin: "left center",
 };
 
+const PLAYHEAD_STYLE: CSSProperties = {
+  left: "calc(var(--work-p, 0) * 100%)",
+};
+
 function ExtensionTileShell({
   kind,
-  tileState,
+  workStage,
   onSelect,
   children,
 }: {
   kind: GalleryNodeId;
-  tileState: TileActivityState;
+  workStage: WorkStage;
   onSelect?: () => void;
   children: ReactNode;
 }) {
   const meta = GALLERY_NODE_META[kind];
-  const isActive = tileState === "active";
+  const isActive = workStage > 0;
 
-  const stateClass =
-    tileState === "dimmed"
-      ? "opacity-[0.32] sm:opacity-[0.30] brightness-[0.78] saturate-[0.75] scale-[0.99] border-[#F4ECDC]/[0.07] bg-[#08080A] shadow-[0_16px_34px_-18px_rgba(0,0,0,0.85)]"
-      : tileState === "warming"
-        ? "opacity-[0.66] brightness-95 scale-100 border-[#F4ECDC]/[0.15] bg-[#09090C] shadow-[0_18px_40px_-16px_rgba(0,0,0,0.88)]"
-        : "opacity-100 brightness-100 scale-[1.008] border-[#F4ECDC]/[0.24] bg-[#0A0A0D] shadow-[0_22px_48px_-16px_rgba(0,0,0,0.94),inset_0_1px_0_rgba(244,236,220,0.10)]";
+  const statusText =
+    workStage === 0
+      ? meta.idleMetric
+      : workStage === 1
+        ? `← ${meta.incomingArtifact}`
+        : workStage === 2
+          ? meta.workingStatus
+          : `${meta.outgoingArtifact} →`;
+
+  const stateClass = isActive
+    ? "opacity-100 brightness-100 scale-[1.006] border-[#F4ECDC]/[0.26] bg-[#0A0A0D] shadow-[0_22px_48px_-16px_rgba(0,0,0,0.94),inset_0_1px_0_rgba(244,236,220,0.12)]"
+    : "opacity-[0.28] sm:opacity-[0.26] brightness-[0.76] saturate-[0.72] scale-[0.99] border-[#F4ECDC]/[0.07] bg-[#08080A] shadow-[0_14px_30px_-18px_rgba(0,0,0,0.85)]";
 
   return (
     <div
       data-tile-active={isActive ? "true" : "false"}
-      data-tile-state={tileState}
+      data-tile-stage={workStage}
       onClick={onSelect}
-      className={`relative flex aspect-[5/4] w-full flex-col justify-between overflow-hidden rounded-[14px] border p-2.5 transition-[opacity,filter,transform,border-color,box-shadow,background-color] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] sm:p-3.5 lg:rounded-[18px] lg:p-4 ${stateClass}`}
+      className={`relative flex aspect-[5/4] w-full flex-col justify-between overflow-hidden rounded-[14px] border p-2.5 transition-[opacity,filter,transform,border-color,box-shadow,background-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] sm:p-3.5 lg:rounded-[18px] lg:p-4 ${stateClass}`}
     >
       {/* Clean single-line window header */}
       <div className="flex items-center justify-between gap-2">
@@ -60,59 +69,54 @@ function ExtensionTileShell({
           {meta.title}
         </span>
         <span
-          className={`hidden shrink-0 font-mono text-[8.5px] tabular-nums transition-colors duration-500 sm:inline lg:text-[9.5px] ${
-            isActive ? "text-[#BEB2A0]" : "text-[#787066]"
+          className={`hidden max-w-[140px] shrink-0 truncate font-mono text-[8.5px] tabular-nums transition-colors duration-200 sm:inline lg:text-[9.5px] ${
+            isActive ? "text-[#EFE6D4]" : "text-[#787066]"
           }`}
         >
-          {isActive ? meta.metricActive : meta.metricIdle}
+          {statusText}
         </span>
       </div>
 
-      {/* Main monochrome interactive work canvas driven by --work-p */}
-      <div className="relative my-1 flex min-h-0 flex-1 flex-col justify-center sm:my-1.5">
+      {/* Interactive domain operation workspace */}
+      <div className="relative mt-1.5 flex min-h-0 flex-1 flex-col justify-between gap-1.5 sm:mt-2">
         {children}
-      </div>
-
-      {/* Whisper-quiet single micro-caption on sm+ */}
-      <div className="hidden items-center justify-between gap-2 sm:flex">
-        <span
-          className={`truncate font-mono text-[8.5px] tracking-[0.01em] transition-colors duration-500 lg:text-[9.5px] ${
-            isActive ? "text-[#968A79]" : "text-[#635B52]"
-          }`}
-        >
-          {meta.caption}
-        </span>
-        <span
-          className={`h-1 w-1 shrink-0 rounded-full transition-colors duration-500 ${
-            isActive ? "bg-[#F4ECDC]/75" : "bg-[#F4ECDC]/20"
-          }`}
-          aria-hidden="true"
-        />
       </div>
     </div>
   );
 }
 
-function StudioTile({ kind, tileState, onSelect }: ActiveTileProps) {
+function StudioTile({ kind, workStage, onSelect }: ActiveTileProps) {
+  const armed = workStage >= 1;
+  const packaged = workStage === 3;
+
   return (
-    <ExtensionTileShell kind={kind} tileState={tileState} onSelect={onSelect}>
-      <div className="flex flex-col gap-1 sm:gap-1.5">
-        {STUDIO_LANES.map((lane) => (
+    <ExtensionTileShell kind={kind} workStage={workStage} onSelect={onSelect}>
+      <div className="relative my-auto flex flex-col gap-1 sm:gap-1.5">
+        {workStage === 2 ? (
+          <div className="pointer-events-none absolute inset-y-0 right-1.5 left-7 z-10 sm:right-2 sm:left-9" aria-hidden="true">
+            <span
+              className="absolute inset-y-0 w-[1.5px] -translate-x-1/2 bg-[#F4ECDC] shadow-[0_0_8px_rgba(244,236,220,0.65)]"
+              style={PLAYHEAD_STYLE}
+            />
+          </div>
+        ) : null}
+
+        {STUDIO_LANES.map((lane, idx) => (
           <div
             key={lane.label}
-            className="flex h-3.5 items-center gap-1.5 rounded-[4px] border border-[#F4ECDC]/[0.07] bg-[#101014] px-1.5 sm:h-5 sm:gap-2 sm:px-2 lg:h-6"
+            className={`flex h-3.5 items-center gap-1.5 rounded-[4px] border bg-[#101014] px-1.5 transition-colors duration-200 sm:h-5 sm:gap-2 sm:px-2 lg:h-6 ${
+              armed && idx < 2 ? "border-[#F4ECDC]/[0.16]" : "border-[#F4ECDC]/[0.07]"
+            }`}
           >
-            <span className="w-5 shrink-0 font-mono text-[6.5px] text-[#7D756A] sm:w-6 sm:text-[8px]">
+            <span className="w-5 shrink-0 font-mono text-[6.5px] text-[#847C70] sm:w-6 sm:text-[8px]">
               {lane.label}
             </span>
             <div className="relative h-2 flex-1 sm:h-3">
-              {/* Dim base waveform */}
               <div className="absolute inset-0 flex items-center gap-[2px] opacity-25">
                 {lane.heights.map((pct, i) => (
                   <span key={i} className="flex-1 rounded-full bg-[#F4ECDC]" style={{ height: `${pct}%` }} />
                 ))}
               </div>
-              {/* Illuminated waveform revealed smoothly behind the traveling particle */}
               <div className="absolute inset-0 flex items-center gap-[2px]" style={REVEAL_STYLE}>
                 {lane.heights.map((pct, i) => (
                   <span key={i} className="flex-1 rounded-full bg-[#F4ECDC]" style={{ height: `${pct}%` }} />
@@ -122,28 +126,51 @@ function StudioTile({ kind, tileState, onSelect }: ActiveTileProps) {
           </div>
         ))}
       </div>
+
+      <div className="hidden items-center justify-between gap-2 font-mono text-[8.5px] sm:flex">
+        <span
+          className={`truncate rounded-full border px-2 py-0.5 transition-all duration-200 ${
+            packaged
+              ? "border-[#F4ECDC]/35 bg-[#F4ECDC]/12 text-[#F4ECDC]"
+              : armed
+                ? "border-[#F4ECDC]/15 bg-[#121216] text-[#BEB2A0]"
+                : "border-transparent text-[#6E665C]"
+          }`}
+        >
+          {packaged ? "Take_03_Master.wav · 48kHz" : armed ? "Cue_Sheet_05 · Armed" : "Idle · 3 tracks"}
+        </span>
+      </div>
     </ExtensionTileShell>
   );
 }
 
-function CinemaTile({ kind, tileState, onSelect }: ActiveTileProps) {
-  const isActive = tileState === "active";
+function CinemaTile({ kind, workStage, onSelect }: ActiveTileProps) {
   const uid = useId().replace(/:/g, "");
   const skyId = `cinema-mono-${uid}`;
+  const isActive = workStage > 0;
+  const packaged = workStage === 3;
+
+  // Switch mountain camera composition cleanly across stages 1 -> 2 -> 3
+  const ridgeTransform =
+    workStage <= 1
+      ? "scale(1) translate(0, 0)"
+      : workStage === 2
+        ? "scale(1.16) translate(-16, -6)"
+        : "scale(1.24) translate(-28, -9)";
 
   return (
-    <ExtensionTileShell kind={kind} tileState={tileState} onSelect={onSelect}>
-      <div className="flex h-full flex-col justify-between gap-1.5">
-        <div className="relative min-h-0 flex-1 overflow-hidden rounded-[7px] border border-[#F4ECDC]/[0.10] bg-[#0B0C10]">
-          <svg viewBox="0 0 240 96" preserveAspectRatio="none" className="h-full w-full" aria-hidden="true">
-            <defs>
-              <linearGradient id={skyId} x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#0D0F14" />
-                <stop offset="68%" stopColor={isActive ? "#1D1B18" : "#141312"} />
-                <stop offset="100%" stopColor="#08080A" />
-              </linearGradient>
-            </defs>
-            <rect width="240" height="96" fill={`url(#${skyId})`} />
+    <ExtensionTileShell kind={kind} workStage={workStage} onSelect={onSelect}>
+      <div className="relative min-h-0 flex-1 overflow-hidden rounded-[7px] border border-[#F4ECDC]/[0.11] bg-[#0B0C10]">
+        <svg viewBox="0 0 240 96" preserveAspectRatio="none" className="h-full w-full" aria-hidden="true">
+          <defs>
+            <linearGradient id={skyId} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#0C0E14" />
+              <stop offset="68%" stopColor={isActive ? "#1E1C19" : "#141312"} />
+              <stop offset="100%" stopColor="#08080A" />
+            </linearGradient>
+          </defs>
+          <rect width="240" height="96" fill={`url(#${skyId})`} />
+          <g style={{ transform: ridgeTransform, transformOrigin: "center", transition: "transform 480ms cubic-bezier(0.22,1,0.36,1)" }}>
             <path
               d="M0 78 L38 46 L72 58 L112 24 L152 50 L186 30 L218 52 L240 42 L240 96 L0 96 Z"
               fill="#141419"
@@ -151,25 +178,43 @@ function CinemaTile({ kind, tileState, onSelect }: ActiveTileProps) {
             <path
               d="M0 78 L38 46 L72 58 L112 24 L152 50 L186 30 L218 52 L240 42"
               fill="none"
-              stroke={isActive ? "rgba(244,236,220,0.42)" : "rgba(244,236,220,0.16)"}
-              strokeWidth="1.1"
+              stroke={isActive ? "rgba(244,236,220,0.46)" : "rgba(244,236,220,0.16)"}
+              strokeWidth="1.15"
             />
             <path d="M0 96 L0 74 L48 64 L96 76 L144 58 L194 74 L240 62 L240 96 Z" fill="#09090C" />
-          </svg>
+          </g>
+        </svg>
+        <div className="pointer-events-none absolute right-1.5 bottom-1 font-mono text-[7px] text-[#BEB2A0] sm:text-[8px]">
+          {workStage <= 1 ? "Wide Ridge" : workStage === 2 ? "Peak Cut" : "Frame_0412.raw"}
         </div>
+      </div>
 
-        {/* Monochrome V1 + progressive A1 sync track */}
-        <div className="flex flex-col gap-1">
-          <div className="flex h-1 items-center gap-1 sm:h-1.5">
-            <span className="w-[14px] font-mono text-[6px] text-[#7D756A] sm:text-[7px]">V1</span>
-            <span className="h-full w-[40%] rounded-full bg-[#F4ECDC]/55" />
-            <span className="h-full w-[32%] rounded-full bg-[#BEB2A0]/35" />
-          </div>
-          <div className="flex h-1 items-center gap-1 sm:h-1.5">
-            <span className="w-[14px] font-mono text-[6px] text-[#7D756A] sm:text-[7px]">A1</span>
-            <div className="relative h-full flex-1 overflow-hidden rounded-full bg-[#F4ECDC]/[0.10]">
-              <div className="h-full w-full rounded-full bg-[#F4ECDC]/85" style={SCALE_X_STYLE} />
+      {/* Synced V1 + A1 NLE timeline tracks */}
+      <div className="flex flex-col gap-1">
+        <div className="flex h-1.5 items-center gap-1">
+          <span className="w-[14px] font-mono text-[6px] text-[#7D756A] sm:text-[7px]">V1</span>
+          <div className="relative flex h-full flex-1 gap-1 overflow-hidden">
+            <div className="flex h-full w-full gap-1 opacity-25">
+              <span className="h-full w-[34%] rounded-full bg-[#F4ECDC]" />
+              <span className="h-full w-[30%] rounded-full bg-[#F4ECDC]" />
+              <span className="h-full w-[28%] rounded-full bg-[#F4ECDC]" />
             </div>
+            <div className="pointer-events-none absolute inset-0 flex gap-1" style={REVEAL_STYLE}>
+              <span className="h-full w-[34%] rounded-full bg-[#F4ECDC]" />
+              <span className="h-full w-[30%] rounded-full bg-[#F4ECDC]" />
+              <span className="h-full w-[28%] rounded-full bg-[#F4ECDC]" />
+            </div>
+          </div>
+        </div>
+        <div className="flex h-1.5 items-center gap-1">
+          <span className="w-[14px] font-mono text-[6px] text-[#7D756A] sm:text-[7px]">A1</span>
+          <div className="relative h-full flex-1 overflow-hidden rounded-full bg-[#F4ECDC]/[0.10]">
+            <div
+              className={`h-full w-full rounded-full transition-opacity duration-200 ${
+                packaged ? "bg-[#F4ECDC]" : isActive ? "bg-[#F4ECDC]/80" : "bg-[#F4ECDC]/30"
+              }`}
+              style={isActive ? { transform: workStage === 1 ? "scaleX(0.45)" : "scaleX(1)", transformOrigin: "left", transition: "transform 280ms ease-out" } : undefined}
+            />
           </div>
         </div>
       </div>
@@ -177,182 +222,271 @@ function CinemaTile({ kind, tileState, onSelect }: ActiveTileProps) {
   );
 }
 
-function OpticsTile({ kind, tileState, onSelect }: ActiveTileProps) {
+function OpticsTile({ kind, workStage, onSelect }: ActiveTileProps) {
   const uid = useId().replace(/:/g, "");
   const flatSkyId = `optics-flat-${uid}`;
   const devSkyId = `optics-dev-${uid}`;
+  const graded = workStage >= 2;
 
   return (
-    <ExtensionTileShell kind={kind} tileState={tileState} onSelect={onSelect}>
-      <div className="relative h-full w-full overflow-hidden rounded-[7px] border border-[#F4ECDC]/[0.10] bg-[#0B0C10]">
-        {/* Ungraded matte RAW plate (base) */}
+    <ExtensionTileShell kind={kind} workStage={workStage} onSelect={onSelect}>
+      <div className="relative min-h-0 flex-1 overflow-hidden rounded-[7px] border border-[#F4ECDC]/[0.11] bg-[#0B0C10]">
+        {/* Ungraded matte RAW plate */}
         <svg viewBox="0 0 240 120" preserveAspectRatio="none" className="h-full w-full" aria-hidden="true">
           <defs>
             <linearGradient id={flatSkyId} x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="#121317" />
-              <stop offset="62%" stopColor="#191817" />
+              <stop offset="62%" stopColor="#1A1918" />
               <stop offset="100%" stopColor="#0C0C0E" />
             </linearGradient>
           </defs>
           <rect width="240" height="120" fill={`url(#${flatSkyId})`} />
-          <circle cx="132" cy="60" r="20" fill="rgba(244,236,220,0.06)" />
-          <path d="M0 120 L0 68 Q62 92 126 68 T240 60 L240 120 Z" fill="#16161B" />
+          <path d="M0 120 L0 68 Q62 92 126 68 T240 60 L240 120 Z" fill="#17171C" />
           <path d="M0 120 L0 88 Q74 96 140 82 T240 88 L240 120 Z" fill="#101014" />
         </svg>
 
-        {/* Developed high-contrast monochrome plate revealed by --work-p */}
+        {/* Developed contrast plate swept left-to-right via --work-p */}
         <div className="pointer-events-none absolute inset-0" style={REVEAL_STYLE}>
           <svg viewBox="0 0 240 120" preserveAspectRatio="none" className="h-full w-full" aria-hidden="true">
             <defs>
               <linearGradient id={devSkyId} x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0%" stopColor="#090A0D" />
-                <stop offset="56%" stopColor="#262420" />
-                <stop offset="100%" stopColor="#08080A" />
+                <stop offset="56%" stopColor="#312D27" />
+                <stop offset="100%" stopColor="#070709" />
               </linearGradient>
             </defs>
             <rect width="240" height="120" fill={`url(#${devSkyId})`} />
-            <circle cx="132" cy="60" r="24" fill="rgba(244,236,220,0.18)" />
-            <path d="M0 120 L0 68 Q62 92 126 68 T240 60 L240 120 Z" fill="#121216" />
-            <path
-              d="M0 68 Q62 92 126 68 T240 60"
-              fill="none"
-              stroke="rgba(244,236,220,0.34)"
-              strokeWidth="1"
-            />
-            <path d="M0 120 L0 88 Q74 96 140 82 T240 88 L240 120 Z" fill="#070709" />
+            <circle cx="132" cy="56" r="24" fill="rgba(244,236,220,0.24)" />
+            <path d="M0 120 L0 68 Q62 92 126 68 T240 60 L240 120 Z" fill="#131318" />
+            <path d="M0 68 Q62 92 126 68 T240 60" fill="none" stroke="rgba(244,236,220,0.48)" strokeWidth="1.1" />
+            <path d="M0 120 L0 88 Q74 96 140 82 T240 88 L240 120 Z" fill="#060608" />
           </svg>
         </div>
 
-        {/* Minimal corner luminance histogram */}
-        <div className="pointer-events-none absolute top-1.5 right-1.5 flex h-4 w-10 items-end gap-[2px] rounded-[4px] border border-[#F4ECDC]/12 bg-[#08080A]/85 px-1 py-0.5 sm:h-5 sm:w-12">
-          {OPTICS_HISTOGRAM.map((h, i) => (
-            <span key={i} className="flex-1 rounded-t-[1px] bg-[#F4ECDC]/75" style={{ height: `${h}%` }} />
-          ))}
-        </div>
-      </div>
-    </ExtensionTileShell>
-  );
-}
-
-function CommandTile({ kind, tileState, onSelect }: ActiveTileProps) {
-  return (
-    <ExtensionTileShell kind={kind} tileState={tileState} onSelect={onSelect}>
-      <div className="space-y-2 sm:space-y-2.5">
-        <div className="relative flex items-center justify-between gap-1 font-mono text-[7px] sm:text-[8.5px]">
-          <div className="pointer-events-none absolute inset-x-3 top-1/2 h-[1.5px] -translate-y-1/2 bg-[#F4ECDC]/12">
-            <div className="h-full w-full bg-[#F4ECDC]/80" style={SCALE_X_STYLE} />
-          </div>
-          {["Audio", "Cut", "Publish"].map((step, i) => (
-            <span
-              key={step}
-              className={`relative z-10 rounded-full border px-1.5 py-0.5 sm:px-2 ${
-                i === 0
-                  ? "border-[#F4ECDC]/35 bg-[#151519] text-[#F4ECDC]"
-                  : "border-[#F4ECDC]/14 bg-[#101014] text-[#BEB2A0]"
-              }`}
-            >
-              {step}
-            </span>
-          ))}
-        </div>
-
-        <div className="flex items-center justify-between rounded-[6px] border border-[#F4ECDC]/[0.08] bg-[#101014] px-2 py-1 font-mono text-[7.5px] text-[#968A79] sm:text-[8.5px]">
-          <span className="truncate">14:00 · Release Review</span>
-          <span className="shrink-0 text-[#BEB2A0]">Auto</span>
-        </div>
-      </div>
-    </ExtensionTileShell>
-  );
-}
-
-function ResearchTile({ kind, tileState, onSelect }: ActiveTileProps) {
-  const lines = ["w-[92%]", "w-[78%]", "w-[86%]", "w-[64%]"] as const;
-  return (
-    <ExtensionTileShell kind={kind} tileState={tileState} onSelect={onSelect}>
-      <div className="space-y-1.5 sm:space-y-2">
-        {lines.map((wClass, idx) => (
-          <div key={idx} className={`relative h-1.5 ${wClass} overflow-hidden rounded-full bg-[#F4ECDC]/12 sm:h-2`}>
-            {idx === 1 || idx === 2 ? (
-              <div className="h-full w-full rounded-full bg-[#F4ECDC]/80" style={REVEAL_STYLE} />
-            ) : null}
-          </div>
-        ))}
-        <p className="hidden pt-0.5 font-mono text-[8px] text-[#8A8073] sm:block">3 citations · verified</p>
-      </div>
-    </ExtensionTileShell>
-  );
-}
-
-function VaultTile({ kind, tileState, onSelect }: ActiveTileProps) {
-  return (
-    <ExtensionTileShell kind={kind} tileState={tileState} onSelect={onSelect}>
-      <div className="space-y-1 sm:space-y-1.5">
-        <div className="rounded-[5px] border border-[#F4ECDC]/[0.12] bg-[#101014] px-2 py-1 font-mono text-[7.5px] sm:py-1.5 sm:text-[8.5px]">
-          <div className="flex items-center justify-between gap-2 text-[#F4ECDC]">
-            <span className="truncate">Alpine_Cut.mp4</span>
-            <span className="shrink-0 text-[#968A79]">E2EE</span>
-          </div>
-          <div className="mt-1 h-1 w-full overflow-hidden rounded-full bg-[#F4ECDC]/12">
-            <div className="h-full w-full rounded-full bg-[#F4ECDC]/85" style={SCALE_X_STYLE} />
-          </div>
-        </div>
-        <div className="flex items-center justify-between rounded-[5px] border border-[#F4ECDC]/[0.07] bg-[#0D0D11] px-2 py-1 font-mono text-[7.5px] text-[#7D756A] sm:text-[8.5px]">
-          <span className="truncate">Take_03.wav</span>
-          <span className="shrink-0">48 kHz</span>
-        </div>
-      </div>
-    </ExtensionTileShell>
-  );
-}
-
-function LedgerTile({ kind, tileState, onSelect }: ActiveTileProps) {
-  return (
-    <ExtensionTileShell kind={kind} tileState={tileState} onSelect={onSelect}>
-      <div className="relative flex h-full items-center">
-        <svg viewBox="0 0 180 86" className="h-12 w-full sm:h-18 lg:h-20" fill="none" aria-hidden="true">
-          <path
-            d="M8 68 C 36 64, 52 50, 78 50 C 106 50, 124 30, 172 16"
-            stroke="rgba(244,236,220,0.22)"
-            strokeWidth="2"
-            strokeLinecap="round"
-          />
-        </svg>
+        {/* Mini tonal S-curve transforming from linear to curved when grading */}
         <svg
-          viewBox="0 0 180 86"
-          className="pointer-events-none absolute inset-y-0 left-0 h-12 w-full sm:h-18 lg:h-20"
+          viewBox="0 0 36 28"
+          className="pointer-events-none absolute right-1.5 bottom-1.5 h-5 w-7 rounded-[4px] border border-[#F4ECDC]/16 bg-[#08080A]/85 p-1 sm:h-6 sm:w-8"
           fill="none"
-          style={REVEAL_STYLE}
           aria-hidden="true"
         >
           <path
-            d="M8 68 C 36 64, 52 50, 78 50 C 106 50, 124 30, 172 16"
+            d={graded ? "M3 24 C 12 23, 18 7, 33 4" : "M3 24 L 33 4"}
             stroke="#F4ECDC"
-            strokeWidth="2.1"
+            strokeWidth="1.5"
             strokeLinecap="round"
           />
-          <path
-            d="M8 68 C 36 64, 52 50, 78 50 C 106 50, 124 30, 172 16 L172 80 L8 80 Z"
-            fill="rgba(244,236,220,0.10)"
-          />
         </svg>
+      </div>
+
+      {/* Live darkroom Exp & Tone sliders moving into calibrated position */}
+      <div className="grid grid-cols-2 gap-2 font-mono text-[6.5px] text-[#8A8276] sm:text-[8px]">
+        <div className="flex items-center gap-1.5">
+          <span>Exp</span>
+          <div className="relative h-1 flex-1 rounded-full bg-[#F4ECDC]/15">
+            <span
+              className="absolute top-1/2 h-2 w-2 -translate-y-1/2 rounded-full bg-[#F4ECDC] transition-all duration-500 ease-out"
+              style={{ left: graded ? "68%" : "22%" }}
+            />
+          </div>
+        </div>
+        <div className="flex items-center gap-1.5">
+          <span>Tone</span>
+          <div className="relative h-1 flex-1 rounded-full bg-[#F4ECDC]/15">
+            <span
+              className="absolute top-1/2 h-2 w-2 -translate-y-1/2 rounded-full bg-[#F4ECDC] transition-all duration-500 ease-out"
+              style={{ left: graded ? "76%" : "28%" }}
+            />
+          </div>
+        </div>
       </div>
     </ExtensionTileShell>
   );
 }
 
-function ForgeTile({ kind, tileState, onSelect }: ActiveTileProps) {
+function VaultTile({ kind, workStage, onSelect }: ActiveTileProps) {
+  const sealed = workStage === 3;
+  const rows = [
+    { name: "Alpine_Cut_04.mp4", meta: sealed ? "412 MB" : "Queue" },
+    { name: "Alpine_Grade.cube", meta: sealed ? "Verified" : "Queue" },
+  ] as const;
+
   return (
-    <ExtensionTileShell kind={kind} tileState={tileState} onSelect={onSelect}>
-      <div className="space-y-0.5 rounded-[7px] border border-[#F4ECDC]/[0.08] bg-[#060608] px-2 py-1.5 font-mono text-[7px] text-[#8F8578] sm:px-2.5 sm:py-2 sm:text-[8.5px]">
-        <p className="truncate text-[#BEB2A0]">+ scope(&quot;optics:read&quot;)</p>
-        <div className="relative overflow-hidden">
-          <p className="truncate text-[#787066]">emit(&quot;cinema:sync&quot;, stem)</p>
-          <p className="pointer-events-none absolute inset-0 truncate text-[#F4ECDC]" style={REVEAL_STYLE}>
-            emit(&quot;cinema:sync&quot;, stem)
-          </p>
+    <ExtensionTileShell kind={kind} workStage={workStage} onSelect={onSelect}>
+      <div className="my-auto space-y-1.5">
+        {rows.map((row) => (
+          <div
+            key={row.name}
+            className="flex items-center justify-between gap-1.5 rounded-[5px] border border-[#F4ECDC]/[0.10] bg-[#101014] px-2 py-1 font-mono text-[7px] sm:py-1.5 sm:text-[8.5px]"
+          >
+            <div className="flex min-w-0 items-center gap-1.5">
+              <span
+                className={`flex h-3 w-3 shrink-0 items-center justify-center rounded-full border transition-colors duration-200 ${
+                  sealed
+                    ? "border-[#F4ECDC] bg-[#F4ECDC] text-[#0A0A0D]"
+                    : "border-[#F4ECDC]/35 bg-transparent text-transparent"
+                }`}
+              >
+                <Check className="h-2 w-2" strokeWidth={3} aria-hidden="true" />
+              </span>
+              <span className="truncate text-[#F4ECDC]">{row.name}</span>
+            </div>
+            <span className="hidden shrink-0 text-[#968A79] sm:inline">{row.meta}</span>
+          </div>
+        ))}
+      </div>
+
+      {/* E2EE sealing bar driven by --work-p */}
+      <div className="space-y-1">
+        <div className="h-1 w-full overflow-hidden rounded-full bg-[#F4ECDC]/12">
+          <div className="h-full w-full rounded-full bg-[#F4ECDC]/90" style={SCALE_X_STYLE} />
         </div>
-        <p className="truncate text-[#787066]">- legacySync()</p>
-        <p className="hidden truncate text-[#BEB2A0] sm:block">+ verifyCapability(node)</p>
+        <div className="hidden justify-between font-mono text-[7.5px] text-[#8A8276] sm:flex">
+          <span>E2EE Archive</span>
+          <span className="text-[#BEB2A0]">{sealed ? "Sealed · Ready" : workStage === 2 ? "Encrypting" : "Queued"}</span>
+        </div>
+      </div>
+    </ExtensionTileShell>
+  );
+}
+
+function CommandTile({ kind, workStage, onSelect }: ActiveTileProps) {
+  const actions = [
+    { label: "Drive /Releases", minStage: 1 },
+    { label: "Email → Elena", minStage: 2 },
+    { label: "Invoice · $180", minStage: 3 },
+  ] as const;
+
+  return (
+    <ExtensionTileShell kind={kind} workStage={workStage} onSelect={onSelect}>
+      <div className="my-auto space-y-1 sm:space-y-1.5">
+        {actions.map((act) => {
+          const done = workStage >= act.minStage;
+          return (
+            <div
+              key={act.label}
+              className={`flex items-center justify-between gap-1.5 rounded-[5px] border px-2 py-0.5 font-mono text-[7px] transition-all duration-200 sm:py-1 sm:text-[8.5px] ${
+                done
+                  ? "border-[#F4ECDC]/[0.20] bg-[#141418] text-[#F4ECDC]"
+                  : "border-[#F4ECDC]/[0.07] bg-[#0D0D11] text-[#7D756A]"
+              }`}
+            >
+              <div className="flex min-w-0 items-center gap-1.5">
+                <span
+                  className={`flex h-2.5 w-2.5 shrink-0 items-center justify-center rounded-full border transition-colors duration-200 sm:h-3 sm:w-3 ${
+                    done ? "border-[#F4ECDC] bg-[#F4ECDC] text-[#0A0A0D]" : "border-[#F4ECDC]/30"
+                  }`}
+                >
+                  {done ? <Check className="h-2 w-2" strokeWidth={3} aria-hidden="true" /> : null}
+                </span>
+                <span className="truncate">{act.label}</span>
+              </div>
+              <span className="hidden shrink-0 text-[7.5px] text-[#968A79] sm:inline">
+                {done ? "Done" : "Wait"}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+    </ExtensionTileShell>
+  );
+}
+
+function LedgerTile({ kind, workStage, onSelect }: ActiveTileProps) {
+  const posted = workStage >= 2;
+  const visibleEntry = workStage >= 1;
+
+  return (
+    <ExtensionTileShell kind={kind} workStage={workStage} onSelect={onSelect}>
+      <div className="flex items-baseline justify-between font-mono text-[8px] sm:text-[9.5px]">
+        <span className="text-[#8A8276]">Net</span>
+        <span className="font-medium tabular-nums text-[#F4ECDC]">{posted ? "$4,020" : "$4,200"}</span>
+      </div>
+
+      <div className="relative my-auto min-h-0 flex-1">
+        <svg viewBox="0 0 180 68" className="h-full w-full" fill="none" aria-hidden="true">
+          <path
+            d="M8 52 C 40 48, 66 36, 98 34 C 128 32, 150 22, 172 16"
+            stroke="rgba(244,236,220,0.22)"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+          />
+          <g style={REVEAL_STYLE}>
+            <path
+              d="M8 52 C 40 48, 66 36, 98 34 C 128 32, 150 22, 172 16"
+              stroke="#F4ECDC"
+              strokeWidth="2"
+              strokeLinecap="round"
+            />
+          </g>
+        </svg>
+      </div>
+
+      <div
+        className={`flex items-center justify-between rounded-[5px] border px-2 py-0.5 font-mono text-[7px] transition-all duration-200 sm:text-[8px] ${
+          visibleEntry
+            ? "border-[#F4ECDC]/[0.18] bg-[#121216] text-[#F4ECDC] opacity-100"
+            : "border-transparent text-[#6E665C] opacity-60"
+        }`}
+      >
+        <span className="truncate">Render &amp; Mix</span>
+        <span className="shrink-0 tabular-nums">-$180</span>
+      </div>
+    </ExtensionTileShell>
+  );
+}
+
+function ResearchTile({ kind, workStage, onSelect }: ActiveTileProps) {
+  const packaged = workStage === 3;
+  const bars = ["w-[92%]", "w-[78%]", "w-[86%]", "w-[68%]"] as const;
+
+  return (
+    <ExtensionTileShell kind={kind} workStage={workStage} onSelect={onSelect}>
+      <div className="my-auto space-y-1.5 sm:space-y-2">
+        {bars.map((wClass, idx) => (
+          <div key={idx} className={`relative h-1.5 ${wClass} overflow-hidden rounded-full bg-[#F4ECDC]/12 sm:h-2`}>
+            {idx === 1 || idx === 2 ? (
+              <div className="h-full w-full rounded-full bg-[#F4ECDC]/85" style={REVEAL_STYLE} />
+            ) : null}
+          </div>
+        ))}
+      </div>
+
+      <div className="flex items-center justify-between font-mono text-[7px] sm:text-[8.5px]">
+        <span className={`truncate ${workStage >= 2 ? "text-[#F4ECDC]" : "text-[#787066]"}`}>
+          {packaged ? "Ep05_Brief.md" : "Dolomites · 06:14 light"}
+        </span>
+      </div>
+    </ExtensionTileShell>
+  );
+}
+
+function ScriptTile({ kind, workStage, onSelect }: ActiveTileProps) {
+  const beats = [
+    { tc: "00:00", cue: "Open ridge", minStage: 1 },
+    { tc: "00:04", cue: "VOX intro", minStage: 2 },
+    { tc: "00:08", cue: "Score drop", minStage: 3 },
+  ] as const;
+
+  return (
+    <ExtensionTileShell kind={kind} workStage={workStage} onSelect={onSelect}>
+      <div className="my-auto space-y-1 sm:space-y-1.5">
+        {beats.map((b) => {
+          const lit = workStage >= b.minStage;
+          return (
+            <div
+              key={b.tc}
+              className={`flex items-center justify-between gap-2 rounded-[5px] border px-2 py-0.5 font-mono text-[7px] transition-all duration-200 sm:py-1 sm:text-[8.5px] ${
+                lit
+                  ? "border-[#F4ECDC]/[0.20] bg-[#141418] text-[#F4ECDC]"
+                  : "border-[#F4ECDC]/[0.07] bg-[#0D0D11] text-[#7D756A]"
+              }`}
+            >
+              <span className="tabular-nums">{b.tc}</span>
+              <span className="truncate">{b.cue}</span>
+            </div>
+          );
+        })}
       </div>
     </ExtensionTileShell>
   );
@@ -366,15 +500,15 @@ export function ActiveExtensionTile(props: ActiveTileProps) {
       return <CinemaTile {...props} />;
     case "optics":
       return <OpticsTile {...props} />;
+    case "vault":
+      return <VaultTile {...props} />;
     case "command":
       return <CommandTile {...props} />;
-    case "research":
-      return <ResearchTile {...props} />;
-    case "storage":
-      return <VaultTile {...props} />;
     case "ledger":
       return <LedgerTile {...props} />;
-    case "forge":
-      return <ForgeTile {...props} />;
+    case "research":
+      return <ResearchTile {...props} />;
+    case "script":
+      return <ScriptTile {...props} />;
   }
 }

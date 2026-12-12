@@ -1,21 +1,20 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { bezier, clamp, fitCanvas, observeCanvasActivity, radialGlow, type Vec } from "@/lib/network/geometry";
+import { bezier, clamp, fitCanvas, observeCanvasActivity, type Vec } from "@/lib/network/geometry";
 import { ActiveExtensionTile } from "./ActiveExtensionTiles";
 import {
-  GALLERY_NODE_META,
   GALLERY_ROWS,
-  PREFERRED_TARGETS,
+  WORKFLOW_NEXT,
   type GalleryNodeId,
-  type TileActivityState,
+  type WorkStage,
 } from "./hero-gallery-data";
 
 const COPIES = [0, 1, 2] as const;
 const CARD_SLOT_CLASS = "w-[122px] shrink-0 sm:w-[186px] lg:w-[248px] xl:w-[288px]";
 
-const WORK_SECONDS = 2.25;
-const TRANSFER_SECONDS = 1.25;
+const WORK_SECONDS = 2.65;
+const BRANCH_SECONDS = 1.05;
 
 type RegisteredCard = {
   el: HTMLDivElement;
@@ -37,33 +36,45 @@ type MeasuredCard = {
 };
 
 type UiRelayState = {
+  initialized: boolean;
   activeKey: string | null;
-  warmingKey: string | null;
+  workStage: WorkStage;
 };
 
-type TrailSample = {
-  x: number;
-  y: number;
+type EdgePorts = {
+  p0: Vec;
+  cp1: Vec;
+  cp2: Vec;
+  p3: Vec;
+  perp: Vec;
+};
+
+type BranchState = {
+  fromKey: string;
+  toKey: string;
   seed: number;
+  activatedTarget: boolean;
 };
 
 type DirectorState = {
   initialized: boolean;
   activeKey: string | null;
-  targetKey: string | null;
-  warmingKey: string | null;
+  lastKey: string | null;
   queuedTargetKey: string | null;
-  phase: "working" | "transferring";
+  phase: "working" | "branching";
   phaseElapsed: number;
   totalTime: number;
+  workStage: WorkStage;
+  branch: BranchState | null;
   recentKinds: GalleryNodeId[];
-  workDot: Vec | null;
-  trail: TrailSample[];
 };
 
-const smoothstep = (edge0: number, edge1: number, x: number) => {
-  const t = clamp((x - edge0) / (edge1 - edge0), 0, 1);
-  return t * t * (3 - 2 * t);
+const easeOutCubic = (t: number) => 1 - Math.pow(1 - t, 3);
+const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+
+const hashUnit = (n: number) => {
+  const x = Math.sin(n * 12.9898 + 78.233) * 43758.5453;
+  return x - Math.floor(x);
 };
 
 function measureCards(
@@ -103,7 +114,7 @@ function pickInitialCard(cards: MeasuredCard[], width: number): MeasuredCard | n
   const [minX, maxX] = getPrimeWindow(width);
   const prime = cards.filter((c) => c.cx >= minX && c.cx <= maxX);
   const pool = prime.length > 0 ? prime : cards;
-  const targetX = width * 0.24;
+  const targetX = width * 0.22;
   const studioCards = pool.filter((c) => c.kind === "studio");
   const candidates = studioCards.length > 0 ? studioCards : pool;
   let best: MeasuredCard | null = null;
@@ -118,7 +129,7 @@ function pickInitialCard(cards: MeasuredCard[], width: number): MeasuredCard | n
   return best;
 }
 
-function pickNextTarget(
+function pickWorkflowTarget(
   source: MeasuredCard,
   cards: MeasuredCard[],
   width: number,
@@ -127,36 +138,41 @@ function pickNextTarget(
 ): MeasuredCard | null {
   const [minX, maxX] = getPrimeWindow(width);
   const prime = cards.filter((c) => c.key !== source.key && c.kind !== source.kind && c.cx >= minX && c.cx <= maxX);
-  const fallbackPool =
+  const pool =
     prime.length > 0
       ? prime
       : cards.filter(
           (c) => c.key !== source.key && c.kind !== source.kind && c.right > 0 && c.left < width * 0.94,
         );
-  if (fallbackPool.length === 0) return null;
+  if (pool.length === 0) return null;
 
   if (queuedTargetKey) {
-    const queued = fallbackPool.find((c) => c.key === queuedTargetKey);
+    const queued = pool.find((c) => c.key === queuedTargetKey);
     if (queued) return queued;
   }
 
-  const prefs = PREFERRED_TARGETS[source.kind];
+  const prefs = WORKFLOW_NEXT[source.kind];
   let best: MeasuredCard | null = null;
   let bestScore = -Infinity;
 
-  for (const cand of fallbackPool) {
+  for (const cand of pool) {
     const dist = Math.hypot(cand.cx - source.cx, cand.cy - source.cy);
-    if (dist > 540) continue;
+    if (dist > 520) continue;
 
     let score = 0;
     const prefIdx = prefs.indexOf(cand.kind);
-    if (prefIdx !== -1) score += 40 - prefIdx * 10;
-    if (dist >= 90 && dist <= 420) score += 22;
-    else if (dist < 90) score += 8;
-    else score -= (dist - 420) * 0.1;
-    if (cand.row !== source.row) score += 12;
+    if (prefIdx !== -1) {
+      score += 56 - prefIdx * 16;
+    }
+    if (dist >= 60 && dist <= 380) {
+      score += 24;
+    } else if (dist > 380) {
+      score -= (dist - 380) * 0.14;
+    }
     const recentIdx = recentKinds.lastIndexOf(cand.kind);
-    if (recentIdx !== -1) score -= (recentIdx + 1) * 9;
+    if (recentIdx !== -1) {
+      score -= (recentIdx + 1) * 14;
+    }
 
     if (score > bestScore) {
       bestScore = score;
@@ -164,123 +180,308 @@ function pickNextTarget(
     }
   }
 
-  return best ?? fallbackPool[0]!;
-}
-
-function getCardWorkPoint(card: MeasuredCard, wp: number): Vec {
-  const meta = GALLERY_NODE_META[card.kind];
-  const w = card.right - card.left;
-  const h = card.bottom - card.top;
-  const ew = clamp(wp, 0, 1);
-  const nx = meta.workStart[0] + (meta.workEnd[0] - meta.workStart[0]) * ew;
-  const ny =
-    meta.workStart[1] +
-    (meta.workEnd[1] - meta.workStart[1]) * ew +
-    meta.workArcY * Math.sin(Math.PI * ew);
-  return {
-    x: card.left + nx * w,
-    y: card.top + ny * h,
-  };
-}
-
-function buildTransferCurve(
-  p0: Vec,
-  p3: Vec,
-): { p0: Vec; cp1: Vec; cp2: Vec; p3: Vec } {
-  const dx = p3.x - p0.x;
-  const dy = p3.y - p0.y;
-  const dist = Math.hypot(dx, dy) || 1;
-  const nx = -dy / dist;
-  const ny = dx / dist;
-  const bow = clamp(dist * 0.16, 12, 42) * (dy >= 0 ? -1 : 1);
-  return {
-    p0,
-    cp1: { x: p0.x + dx * 0.32 + nx * bow, y: p0.y + dy * 0.32 + ny * bow },
-    cp2: { x: p0.x + dx * 0.68 + nx * bow, y: p0.y + dy * 0.68 + ny * bow },
-    p3,
-  };
-}
-
-function resolveAmbientEdge(
-  a: MeasuredCard,
-  b: MeasuredCard,
-  horizontal: boolean,
-): { p0: Vec; cp1: Vec; cp2: Vec; p3: Vec } {
-  if (horizontal) {
-    const p0 = { x: a.right - 2, y: a.cy };
-    const p3 = { x: b.left + 2, y: b.cy };
-    const dx = Math.max(24, p3.x - p0.x);
-    return {
-      p0,
-      cp1: { x: p0.x + dx * 0.38, y: p0.y - 4 },
-      cp2: { x: p3.x - dx * 0.38, y: p3.y + 4 },
-      p3,
-    };
-  }
-  const dx = b.cx - a.cx;
-  const p0 = { x: a.cx + clamp(dx * 0.22, -26, 26), y: a.bottom - 2 };
-  const p3 = { x: b.cx - clamp(dx * 0.22, -26, 26), y: b.top + 2 };
-  const dy = Math.max(18, p3.y - p0.y);
-  return {
-    p0,
-    cp1: { x: p0.x + clamp(dx * 0.16, -24, 24), y: p0.y + dy * 0.45 },
-    cp2: { x: p3.x - clamp(dx * 0.16, -24, 24), y: p3.y - dy * 0.45 },
-    p3,
-  };
+  return best ?? pool[0]!;
 }
 
 /**
- * Draws a whisper-light flowing string of individual golden dust particles along a cubic Bézier.
- * Zero solid stroke lines are used; particles shimmer, drift with silk wave, and brighten near the work dot.
+ * Resolves perimeter border ports recessed -4px behind the opaque `#120A00` card backplates
+ * so neural branches physically sprout out from underneath sender borders into receiver edges.
  */
-function drawParticleFlowString(
+function resolveFacingEdgePorts(a: MeasuredCard, b: MeasuredCard): EdgePorts {
+  const dx = b.cx - a.cx;
+  const dy = b.cy - a.cy;
+  const dist = Math.hypot(dx, dy) || 1;
+
+  if (Math.abs(dx) > Math.abs(dy) * 1.15) {
+    const dir = dx >= 0 ? 1 : -1;
+    const x0 = dir > 0 ? a.right - 4 : a.left + 4;
+    const x3 = dir > 0 ? b.left + 4 : b.right - 4;
+    const y0 = a.cy + clamp(dy * 0.14, -18, 18);
+    const y3 = b.cy - clamp(dy * 0.14, -18, 18);
+    const cpLen = clamp(dist * 0.42, 26, 120);
+    return {
+      p0: { x: x0, y: y0 },
+      cp1: { x: x0 + dir * cpLen, y: y0 + clamp(dy * 0.1, -14, 14) },
+      cp2: { x: x3 - dir * cpLen, y: y3 - clamp(dy * 0.1, -14, 14) },
+      p3: { x: x3, y: y3 },
+      perp: { x: 0, y: 1 },
+    };
+  }
+
+  const dir = dy >= 0 ? 1 : -1;
+  const y0 = dir > 0 ? a.bottom - 4 : a.top + 4;
+  const y3 = dir > 0 ? b.top + 4 : b.bottom - 4;
+  const x0 = a.cx + clamp(dx * 0.18, -28, 28);
+  const x3 = b.cx - clamp(dx * 0.18, -28, 28);
+  const cpLen = clamp(dist * 0.44, 24, 105);
+  return {
+    p0: { x: x0, y: y0 },
+    cp1: { x: x0 + clamp(dx * 0.14, -20, 20), y: y0 + dir * cpLen },
+    cp2: { x: x3 - clamp(dx * 0.14, -20, 20), y: y3 - dir * cpLen },
+    p3: { x: x3, y: y3 },
+    perp: { x: 1, y: 0 },
+  };
+}
+
+function renderParticleFilament(
   ctx: CanvasRenderingContext2D,
-  curve: { p0: Vec; cp1: Vec; cp2: Vec; p3: Vec },
+  p0: Vec,
+  cp1: Vec,
+  cp2: Vec,
+  p3: Vec,
   count: number,
-  speed: number,
-  baseAlpha: number,
-  waveAmp: number,
-  seedOffset: number,
+  seed: number,
+  tailS: number,
+  headS: number,
   time: number,
-  workDot: Vec | null,
+  spreadPx: number,
+  minRad: number,
+  maxRad: number,
+  alphaScale: number,
+  taperTip = false,
 ) {
-  const { p0, cp1, cp2, p3 } = curve;
   for (let i = 0; i < count; i++) {
-    const u = (i / count + time * speed + seedOffset * 0.13) % 1;
-    const pt = bezier(p0, cp1, cp2, p3, u);
-    const ptNext = bezier(p0, cp1, cp2, p3, clamp(u + 0.02, 0, 1));
-    const tx = ptNext.x - pt.x;
-    const ty = ptNext.y - pt.y;
-    const tLen = Math.hypot(tx, ty) || 1;
-    const nx = -ty / tLen;
-    const ny = tx / tLen;
+    const baseS = i / Math.max(1, count - 1);
+    // Particles flow smoothly along the branch inside [tailS, headS]
+    const flowOffset = (time * 0.42 + hashUnit(seed + i * 3.1)) % 1;
+    const s = clamp(baseS * 0.88 + flowOffset * 0.12, 0, 1);
 
-    const env = Math.sin(Math.PI * u);
-    const sway = Math.sin(u * Math.PI * 2 - time * 1.9 + i * 0.72 + seedOffset) * waveAmp * env;
-    const px = pt.x + nx * sway;
-    const py = pt.y + ny * sway;
+    if (s < tailS || s > headS) continue;
 
-    const twinkle = 0.68 + 0.32 * Math.sin(time * 2.6 + i * 1.9 + seedOffset);
-    let wakeBoost = 0;
-    if (workDot) {
-      const distToHead = Math.hypot(px - workDot.x, py - workDot.y);
-      if (distToHead < 64) {
-        wakeBoost = (1 - smoothstep(0, 64, distToHead)) * 0.34;
-      }
+    const headFade = s > headS - 0.08 ? clamp((headS - s) / 0.08, 0, 1) : 1;
+    const tailFade = tailS > 0.01 && s < tailS + 0.1 ? clamp((s - tailS) / 0.1, 0, 1) : 1;
+    const tipFade = taperTip ? 1 - Math.pow(s, 1.5) * 0.92 : 1;
+    const env = headFade * tailFade * tipFade;
+    if (env <= 0.03) continue;
+
+    const pt = bezier(p0, cp1, cp2, p3, s);
+    const nextPt = bezier(p0, cp1, cp2, p3, clamp(s + 0.02, 0, 1));
+    const tx = nextPt.x - pt.x;
+    const ty = nextPt.y - pt.y;
+    const len = Math.hypot(tx, ty) || 1;
+    const nx = -ty / len;
+    const ny = tx / len;
+
+    const jitter = (hashUnit(seed * 7.3 + i * 11.7) - 0.5) * 2 * spreadPx * Math.sin(Math.PI * s);
+    const wave = Math.sin(s * 7 - time * 3.8 + i) * (spreadPx * 0.45) * Math.sin(Math.PI * s);
+    const px = pt.x + nx * (jitter + wave);
+    const py = pt.y + ny * (jitter + wave);
+
+    const toneRoll = hashUnit(seed * 13.1 + i * 5.9);
+    const twinkle = 0.72 + 0.28 * Math.sin(time * 4.5 + i * 2.1);
+    const alpha = clamp(alphaScale * env * twinkle, 0, 0.96);
+    const rad = minRad + hashUnit(seed * 17 + i) * (maxRad - minRad);
+
+    if (toneRoll > 0.86) {
+      ctx.fillStyle = `rgba(255, 245, 214, ${alpha})`;
+    } else if (toneRoll > 0.42) {
+      ctx.fillStyle = `rgba(255, 217, 112, ${alpha})`;
+    } else if (toneRoll > 0.12) {
+      ctx.fillStyle = `rgba(255, 193, 0, ${alpha})`;
+    } else {
+      ctx.fillStyle = `rgba(201, 129, 16, ${alpha * 0.85})`;
     }
 
-    const alpha = clamp(baseAlpha * env * twinkle + wakeBoost, 0, 0.75);
-    if (alpha <= 0.015) continue;
-
-    const radius = 0.62 + ((i * 7 + Math.round(seedOffset * 13)) % 5) * 0.12 + wakeBoost * 0.65;
-    ctx.fillStyle = wakeBoost > 0.16 ? `rgba(255, 226, 138, ${alpha})` : `rgba(255, 193, 0, ${alpha})`;
     ctx.beginPath();
-    ctx.arc(px, py, radius, 0, Math.PI * 2);
+    ctx.arc(px, py, rad, 0, Math.PI * 2);
     ctx.fill();
   }
 }
 
-function drawNeuralParticleCanvas(
+/**
+ * Draws an organic multi-branch neural dendritic arbor made strictly of sparkling golden dust particles
+ * growing from source border -> docking & splitting into receiver border -> draining smoothly.
+ */
+function drawNeuralBranch(
+  ctx: CanvasRenderingContext2D,
+  source: MeasuredCard,
+  target: MeasuredCard,
+  branch: BranchState,
+  headS: number,
+  tailS: number,
+  time: number,
+  mobile: boolean,
+) {
+  const { p0, cp1, cp2, p3, perp } = resolveFacingEdgePorts(source, target);
+  const spread = mobile ? 1.8 : 2.5;
+
+  // 1. Primary golden neural trunk (~120 particles)
+  renderParticleFilament(
+    ctx,
+    p0,
+    cp1,
+    cp2,
+    p3,
+    120,
+    branch.seed,
+    tailS,
+    headS,
+    time,
+    spread,
+    mobile ? 0.72 : 0.85,
+    mobile ? 1.55 : 2.0,
+    0.96,
+  );
+
+  // 2. Two forking dendritic sub-branches (s = 0.24 & 0.48) docking into target edge delta
+  const branchOffsets = [mobile ? 11 : 16, mobile ? -12 : -18] as const;
+  const splitParams = [0.24, 0.48] as const;
+
+  for (let b = 0; b < 2; b++) {
+    const splitS = splitParams[b]!;
+    if (headS <= splitS) continue;
+
+    const forkOrigin = bezier(p0, cp1, cp2, p3, splitS);
+    const bowAmp = (mobile ? 14 : 22) * (b === 0 ? 1 : -1);
+    const deltaOffset = branchOffsets[b]!;
+    const subEnd = {
+      x: p3.x + perp.x * deltaOffset,
+      y: p3.y + perp.y * deltaOffset,
+    };
+    const subCp1 = {
+      x: forkOrigin.x + (subEnd.x - forkOrigin.x) * 0.38 + perp.x * bowAmp,
+      y: forkOrigin.y + (subEnd.y - forkOrigin.y) * 0.38 + perp.y * bowAmp,
+    };
+    const subCp2 = {
+      x: forkOrigin.x + (subEnd.x - forkOrigin.x) * 0.74 + perp.x * (bowAmp * 0.55),
+      y: forkOrigin.y + (subEnd.y - forkOrigin.y) * 0.74 + perp.y * (bowAmp * 0.55),
+    };
+
+    const subHead = clamp((headS - splitS) / (1 - splitS), 0, 1);
+    const subTail = clamp((tailS - splitS) / (1 - splitS), 0, 1);
+
+    renderParticleFilament(
+      ctx,
+      forkOrigin,
+      subCp1,
+      subCp2,
+      subEnd,
+      24,
+      branch.seed + (b + 1) * 31,
+      subTail,
+      subHead,
+      time,
+      mobile ? 1.2 : 1.7,
+      0.55,
+      mobile ? 1.0 : 1.2,
+      0.72,
+    );
+  }
+
+  // 3. Delicate open-ended tapering neural root forking outward into the corridor
+  const rootSplit = 0.46;
+  if (headS > rootSplit) {
+    const rootOrigin = bezier(p0, cp1, cp2, p3, rootSplit);
+    const rootSign = hashUnit(branch.seed + 9) > 0.5 ? 1 : -1;
+    const dx = p3.x - p0.x;
+    const dy = p3.y - p0.y;
+    const rootEnd = {
+      x: rootOrigin.x + dx * 0.24 + perp.x * (mobile ? 16 : 24) * rootSign,
+      y: rootOrigin.y + dy * 0.24 + perp.y * (mobile ? 16 : 24) * rootSign,
+    };
+    const rootCp1 = {
+      x: rootOrigin.x + (rootEnd.x - rootOrigin.x) * 0.4 + perp.x * 8 * rootSign,
+      y: rootOrigin.y + (rootEnd.y - rootOrigin.y) * 0.4 + perp.y * 8 * rootSign,
+    };
+    const rootCp2 = {
+      x: rootOrigin.x + (rootEnd.x - rootOrigin.x) * 0.8,
+      y: rootOrigin.y + (rootEnd.y - rootOrigin.y) * 0.8,
+    };
+
+    const rHead = clamp((headS - rootSplit) / 0.34, 0, 1);
+    const rTail = clamp((tailS - rootSplit) / 0.38, 0, 1);
+    renderParticleFilament(
+      ctx,
+      rootOrigin,
+      rootCp1,
+      rootCp2,
+      rootEnd,
+      14,
+      branch.seed + 97,
+      rTail,
+      rHead,
+      time,
+      1.2,
+      0.5,
+      1.0,
+      0.56,
+      true,
+    );
+  }
+
+  // 4. Tight shimmering wavefront cluster leading the growing branch tip (no isolated cartoon orb)
+  if (headS > 0.04 && headS < 0.99) {
+    const tip = bezier(p0, cp1, cp2, p3, headS);
+    for (let k = 0; k < 14; k++) {
+      const ang = k * 2.39996 + time * 4.2;
+      const dist = (1 + (k % 5) * 1.1) * (mobile ? 0.7 : 1);
+      const sx = tip.x + Math.cos(ang) * dist;
+      const sy = tip.y + Math.sin(ang) * dist;
+      const a = 0.92 * (1 - k / 15);
+      ctx.fillStyle = k < 4 ? `rgba(255, 248, 224, ${a})` : `rgba(255, 193, 0, ${a})`;
+      ctx.beginPath();
+      ctx.arc(sx, sy, k < 4 ? 1.45 : 0.95, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+}
+
+function drawDormantMeshParticles(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  cards: MeasuredCard[],
+  time: number,
+) {
+  const visible = cards.filter((c) => c.right > -48 && c.left < width * 0.96);
+  const row1 = visible.filter((c) => c.row === 1).sort((a, b) => a.cx - b.cx);
+  const row2 = visible.filter((c) => c.row === 2).sort((a, b) => a.cx - b.cx);
+
+  // Subtle horizontal dormant particle threads
+  for (let r = 0; r < 2; r++) {
+    const rowCards = r === 0 ? row1 : row2;
+    for (let i = 0; i < rowCards.length - 1; i++) {
+      const a = rowCards[i]!;
+      const b = rowCards[i + 1]!;
+      if (b.left - a.right > 160) continue;
+      const { p0, cp1, cp2, p3 } = resolveFacingEdgePorts(a, b);
+      for (let k = 0; k < 8; k++) {
+        const u = (k / 8 + time * 0.1 + r * 0.25 + i * 0.17) % 1;
+        const pt = bezier(p0, cp1, cp2, p3, u);
+        const env = Math.sin(Math.PI * u);
+        const alpha = 0.24 * env * (0.7 + 0.3 * Math.sin(time * 2 + k));
+        ctx.fillStyle = `rgba(255, 193, 0, ${alpha})`;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y + Math.sin(u * 6 - time + k) * 1.4, 0.8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
+
+  // Subtle cross-row dormant dust motes between vertical neighbors
+  const maxD = width < 640 ? 185 : 310;
+  for (let i = 0; i < row1.length; i++) {
+    const a = row1[i]!;
+    for (let j = 0; j < row2.length; j++) {
+      const b = row2[j]!;
+      const d = Math.hypot(b.cx - a.cx, b.cy - a.cy);
+      if (d >= maxD) continue;
+      const { p0, cp1, cp2, p3 } = resolveFacingEdgePorts(a, b);
+      const weight = clamp((maxD - d) / (maxD * 0.55), 0, 1);
+      for (let k = 0; k < 6; k++) {
+        const u = (k / 6 + time * 0.08 + i * 0.19 + j * 0.29) % 1;
+        const pt = bezier(p0, cp1, cp2, p3, u);
+        const env = Math.sin(Math.PI * u);
+        const alpha = 0.13 * weight * env;
+        ctx.fillStyle = `rgba(255, 193, 0, ${alpha})`;
+        ctx.beginPath();
+        ctx.arc(pt.x + Math.sin(u * 5 + time + k) * 1.5, pt.y, 0.68, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
+}
+
+function drawNeuralStageCanvas(
   ctx: CanvasRenderingContext2D,
   width: number,
   height: number,
@@ -290,122 +491,34 @@ function drawNeuralParticleCanvas(
   ctx.clearRect(0, 0, width, height);
   if (cards.length === 0) return;
 
+  const mobile = width < 640;
   const byKey = new Map<string, MeasuredCard>();
   for (const c of cards) byKey.set(c.key, c);
-
-  const visible = cards.filter((c) => c.right > -48 && c.left < width * 0.96);
-  const row1 = visible.filter((c) => c.row === 1).sort((a, b) => a.cx - b.cx);
-  const row2 = visible.filter((c) => c.row === 2).sort((a, b) => a.cx - b.cx);
 
   ctx.save();
   ctx.globalCompositeOperation = "lighter";
 
-  // 1. Always-present slight same-row flowing golden particle strings
-  for (let r = 0; r < 2; r++) {
-    const rowCards = r === 0 ? row1 : row2;
-    for (let i = 0; i < rowCards.length - 1; i++) {
-      const a = rowCards[i]!;
-      const b = rowCards[i + 1]!;
-      if (b.left - a.right > 160) continue;
-      drawParticleFlowString(
-        ctx,
-        resolveAmbientEdge(a, b, true),
-        16,
-        0.16,
-        0.34,
-        width < 640 ? 1.8 : 2.5,
-        r * 3.1 + i * 1.7,
-        director.totalTime,
-        director.workDot,
-      );
-    }
-  }
+  drawDormantMeshParticles(ctx, width, cards, director.totalTime);
 
-  // 2. Smooth proximity cross-row flowing golden particle strings (never pop abruptly)
-  const crossMaxDist = width < 640 ? 185 : 320;
-  for (let i = 0; i < row1.length; i++) {
-    const a = row1[i]!;
-    for (let j = 0; j < row2.length; j++) {
-      const b = row2[j]!;
-      const dist = Math.hypot(b.cx - a.cx, b.cy - a.cy);
-      if (dist >= crossMaxDist) continue;
-      const prox = 1 - smoothstep(crossMaxDist * 0.46, crossMaxDist, dist);
-      if (prox <= 0.03) continue;
-      drawParticleFlowString(
-        ctx,
-        resolveAmbientEdge(a, b, false),
-        14,
-        0.14,
-        0.28 * prox,
-        width < 640 ? 2.0 : 2.9,
-        i * 2.3 + j * 1.1,
-        director.totalTime,
-        director.workDot,
-      );
-    }
-  }
-
-  // 3. Subtle heightened golden particle stream along the active handoff route during transfer
-  if (director.phase === "transferring" && director.activeKey && director.targetKey) {
-    const src = byKey.get(director.activeKey);
-    const dst = byKey.get(director.targetKey);
+  if (director.branch) {
+    const src = byKey.get(director.branch.fromKey);
+    const dst = byKey.get(director.branch.toKey);
     if (src && dst) {
-      const p0 = getCardWorkPoint(src, 1);
-      const p3 = getCardWorkPoint(dst, 0);
-      const curve = buildTransferCurve(p0, p3);
-      const env = Math.sin(Math.PI * clamp(director.phaseElapsed / TRANSFER_SECONDS, 0, 1));
-      drawParticleFlowString(
-        ctx,
-        curve,
-        20,
-        0.38,
-        0.32 + 0.22 * env,
-        width < 640 ? 2.2 : 3.2,
-        5.5,
-        director.totalTime,
-        director.workDot,
-      );
+      const rawB = clamp(director.phaseElapsed / BRANCH_SECONDS, 0, 1);
+      const headS = clamp(easeOutCubic(clamp(rawB / 0.58, 0, 1)), 0, 1);
+      const tailS = clamp(easeInOut(clamp((rawB - 0.52) / 0.48, 0, 1)), 0, 1);
+      drawNeuralBranch(ctx, src, dst, director.branch, headS, tailS, director.totalTime, mobile);
     }
-  }
-
-  // 4. The ONE single shared Golden Work-Particle + organic trailing stardust comet
-  if (director.workDot) {
-    const trail = director.trail;
-    for (let i = 0; i < trail.length - 1; i++) {
-      const sample = trail[i]!;
-      const progress = i / Math.max(1, trail.length - 1);
-      const driftX = Math.sin(director.totalTime * 6.5 + sample.seed) * (1 - progress) * 2.4;
-      const driftY = Math.cos(director.totalTime * 5.8 + sample.seed * 1.3) * (1 - progress) * 2.4;
-      const alpha = progress * progress * 0.72;
-      const rad = 0.55 + progress * 1.05;
-      ctx.fillStyle = progress > 0.65 ? `rgba(255, 240, 198, ${alpha})` : `rgba(255, 193, 0, ${alpha})`;
-      ctx.beginPath();
-      ctx.arc(sample.x + driftX, sample.y + driftY, rad, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    const glowRadius = width < 640 ? 11 : 16;
-    radialGlow(ctx, director.workDot, glowRadius, [
-      [0, "rgba(255, 250, 232, 0.96)"],
-      [0.24, "rgba(255, 193, 0, 0.76)"],
-      [0.58, "rgba(240, 181, 74, 0.20)"],
-      [1, "rgba(240, 181, 74, 0)"],
-    ]);
-    ctx.fillStyle = "rgba(255, 253, 245, 0.98)";
-    ctx.beginPath();
-    ctx.arc(director.workDot.x, director.workDot.y, width < 640 ? 2.0 : 2.6, 0, Math.PI * 2);
-    ctx.fill();
   }
 
   ctx.restore();
 }
 
 /**
- * Living Neural Extension Showcase:
- * minimal monochrome workspaces lit cleanly when in use and dimmed when idle,
- * connected continuously by whisper-light flowing strings of tiny golden particles,
- * sharing ONE luminous golden work-particle that visibly completes work inside each
- * extension before gliding gracefully along the particle flow to the next.
+ * Alpine Reel Workflow Showcase:
+ * Living zero-JPEG extension tiles driven through a real multi-step workflow (`Research ->
+ * Script -> Studio -> Cinema -> Optics -> Vault -> Command -> Ledger`), connected beneath
+ * opaque card borders by organic multi-branch golden particle arbors.
  */
 export function PerspectiveExtensionGallery() {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -414,20 +527,20 @@ export function PerspectiveExtensionGallery() {
   const directorRef = useRef<DirectorState>({
     initialized: false,
     activeKey: null,
-    targetKey: null,
-    warmingKey: null,
+    lastKey: null,
     queuedTargetKey: null,
     phase: "working",
     phaseElapsed: 0,
     totalTime: 0,
+    workStage: 1,
+    branch: null,
     recentKinds: ["studio"],
-    workDot: null,
-    trail: [],
   });
 
   const [uiRelay, setUiRelay] = useState<UiRelayState>({
+    initialized: false,
     activeKey: null,
-    warmingKey: null,
+    workStage: 0,
   });
 
   const registerCard = useCallback(
@@ -444,11 +557,11 @@ export function PerspectiveExtensionGallery() {
 
   const handleCardSelect = useCallback((cardKey: string) => {
     const d = directorRef.current;
-    if (d.phase === "transferring" && d.targetKey === cardKey) return;
+    if (d.phase === "branching" && d.branch?.toKey === cardKey) return;
     if (d.phase === "working" && d.activeKey === cardKey) return;
     d.queuedTargetKey = cardKey;
     if (d.phase === "working") {
-      d.phaseElapsed = Math.max(d.phaseElapsed, WORK_SECONDS - 0.16);
+      d.phaseElapsed = Math.max(d.phaseElapsed, WORK_SECONDS - 0.12);
     }
   }, []);
 
@@ -480,20 +593,23 @@ export function PerspectiveExtensionGallery() {
 
       if (reduceMotion) {
         if (!d.initialized && cards.length > 0) {
-          const initial = pickInitialCard(cards, dims.width);
-          const next = initial
-            ? pickNextTarget(initial, cards, dims.width, null, d.recentKinds)
+          const startCard = pickInitialCard(cards, dims.width);
+          const nextCard = startCard
+            ? pickWorkflowTarget(startCard, cards, dims.width, null, d.recentKinds)
             : null;
-          if (initial) {
+          if (startCard) {
             d.initialized = true;
-            d.activeKey = initial.key;
-            d.warmingKey = next?.key ?? null;
-            initial.el.style.setProperty("--work-p", "0.72");
-            d.workDot = getCardWorkPoint(initial, 0.72);
-            setUiRelay({ activeKey: d.activeKey, warmingKey: d.warmingKey });
+            d.activeKey = startCard.key;
+            d.workStage = 2;
+            startCard.el.style.setProperty("--work-p", "0.72");
+            if (nextCard) {
+              d.branch = { fromKey: startCard.key, toKey: nextCard.key, seed: 11, activatedTarget: true };
+              d.phaseElapsed = BRANCH_SECONDS * 0.55;
+            }
+            setUiRelay({ initialized: true, activeKey: d.activeKey, workStage: 2 });
           }
         }
-        drawNeuralParticleCanvas(ctx, dims.width, dims.height, cards, d);
+        drawNeuralStageCanvas(ctx, dims.width, dims.height, cards, d);
         rafId = 0;
         return;
       }
@@ -506,93 +622,120 @@ export function PerspectiveExtensionGallery() {
         if (initial) {
           d.initialized = true;
           d.activeKey = initial.key;
-          d.warmingKey = null;
+          d.lastKey = null;
           d.phase = "working";
           d.phaseElapsed = 0;
+          d.workStage = 1;
           d.recentKinds = [initial.kind];
           initial.el.style.setProperty("--work-p", "0");
-          d.workDot = getCardWorkPoint(initial, 0);
-          setUiRelay({ activeKey: d.activeKey, warmingKey: null });
+          setUiRelay({ initialized: true, activeKey: d.activeKey, workStage: 1 });
         }
       } else if (d.initialized && cards.length > 0) {
         const [, maxVisibleX] = getPrimeWindow(dims.width);
-        let source = d.activeKey ? cards.find((c) => c.key === d.activeKey) ?? null : null;
 
-        // Re-anchor smoothly onto a visible card only if active card scrolled off-stage
-        if (!source || source.cx < dims.width * 0.02 || source.cx > maxVisibleX + 56) {
-          const fallback = pickInitialCard(cards, dims.width);
-          if (fallback) {
-            if (source) source.el.style.setProperty("--work-p", "0");
-            d.activeKey = fallback.key;
-            d.targetKey = null;
-            d.warmingKey = null;
-            d.phase = "working";
-            d.phaseElapsed = 0;
-            d.trail = [];
-            d.recentKinds = [...d.recentKinds.slice(-2), fallback.kind];
-            source = fallback;
-            setUiRelay({ activeKey: d.activeKey, warmingKey: null });
-          }
-        }
+        if (d.phase === "working") {
+          let source = d.activeKey ? cards.find((c) => c.key === d.activeKey) ?? null : null;
 
-        if (source && d.phase === "working") {
-          const rawW = clamp(d.phaseElapsed / WORK_SECONDS, 0, 1);
-          const ew = rawW * rawW * (3 - 2 * rawW);
-          source.el.style.setProperty("--work-p", ew.toFixed(4));
-          d.workDot = getCardWorkPoint(source, ew);
-
-          if (d.phaseElapsed >= WORK_SECONDS) {
-            const next = pickNextTarget(source, cards, dims.width, d.queuedTargetKey, d.recentKinds);
-            d.queuedTargetKey = null;
-            if (next) {
-              d.targetKey = next.key;
-              d.warmingKey = null;
-              d.phase = "transferring";
-              d.phaseElapsed = 0;
-            } else {
-              d.phaseElapsed = 0;
-            }
-          }
-        } else if (d.phase === "transferring") {
-          const dst = d.targetKey ? cards.find((c) => c.key === d.targetKey) ?? null : null;
-          if (!source || !dst) {
-            d.phase = "working";
-            d.phaseElapsed = 0;
-            d.targetKey = null;
-            d.warmingKey = null;
-          } else {
-            const rawU = clamp(d.phaseElapsed / TRANSFER_SECONDS, 0, 1);
-            const u = rawU * rawU * (3 - 2 * rawU);
-            const curve = buildTransferCurve(getCardWorkPoint(source, 1), getCardWorkPoint(dst, 0));
-            d.workDot = bezier(curve.p0, curve.cp1, curve.cp2, curve.p3, u);
-
-            if (rawU >= 0.65 && d.warmingKey !== dst.key) {
-              d.warmingKey = dst.key;
-              setUiRelay({ activeKey: d.activeKey, warmingKey: dst.key });
-            }
-
-            if (d.phaseElapsed >= TRANSFER_SECONDS) {
-              source.el.style.setProperty("--work-p", "0");
-              dst.el.style.setProperty("--work-p", "0");
-              d.activeKey = dst.key;
-              d.targetKey = null;
-              d.warmingKey = null;
+          // If current card scrolled near edge cleanly re-anchor to center of visible workflow
+          if (!source || source.cx < dims.width * 0.02 || source.cx > maxVisibleX + 56) {
+            const fallback = pickInitialCard(cards, dims.width);
+            if (fallback) {
+              if (source) source.el.style.setProperty("--work-p", "0");
+              d.activeKey = fallback.key;
               d.phase = "working";
               d.phaseElapsed = 0;
-              d.recentKinds = [...d.recentKinds.slice(-2), dst.kind];
-              d.workDot = getCardWorkPoint(dst, 0);
-              setUiRelay({ activeKey: dst.key, warmingKey: null });
+              d.workStage = 1;
+              d.branch = null;
+              d.recentKinds = [...d.recentKinds.slice(-3), fallback.kind];
+              source = fallback;
+              fallback.el.style.setProperty("--work-p", "0");
+              setUiRelay({ initialized: true, activeKey: d.activeKey, workStage: 1 });
+            }
+          }
+
+          if (source) {
+            const rawP = clamp(d.phaseElapsed / WORK_SECONDS, 0, 1);
+            const nextStage: WorkStage = rawP < 0.24 ? 1 : rawP < 0.78 ? 2 : 3;
+
+            if (nextStage === 1) {
+              source.el.style.setProperty("--work-p", "0");
+            } else if (nextStage === 2) {
+              const innerP = easeInOut(clamp((rawP - 0.24) / 0.54, 0, 1));
+              source.el.style.setProperty("--work-p", innerP.toFixed(4));
+            } else {
+              source.el.style.setProperty("--work-p", "1");
+            }
+
+            if (nextStage !== d.workStage) {
+              d.workStage = nextStage;
+              setUiRelay({ initialized: true, activeKey: d.activeKey, workStage: nextStage });
+            }
+
+            // Launch neural branch & IMMEDIATELY dim old card right as work finishes
+            if (d.phaseElapsed >= WORK_SECONDS) {
+              const target = pickWorkflowTarget(source, cards, dims.width, d.queuedTargetKey, d.recentKinds);
+              d.queuedTargetKey = null;
+
+              if (target) {
+                d.lastKey = source.key;
+                d.activeKey = null;
+                d.workStage = 0;
+                d.phase = "branching";
+                d.phaseElapsed = 0;
+                d.branch = {
+                  fromKey: source.key,
+                  toKey: target.key,
+                  seed: Math.round(d.totalTime * 17) + 3,
+                  activatedTarget: false,
+                };
+                // Immediately extinguish old card luminance as branch energy pours outward
+                setUiRelay({ initialized: true, activeKey: null, workStage: 0 });
+              } else {
+                d.phaseElapsed = 0;
+              }
+            }
+          }
+        } else if (d.phase === "branching" && d.branch) {
+          const dst = cards.find((c) => c.key === d.branch!.toKey) ?? null;
+          if (!dst) {
+            d.phase = "working";
+            d.phaseElapsed = 0;
+            d.branch = null;
+          } else {
+            const rawB = clamp(d.phaseElapsed / BRANCH_SECONDS, 0, 1);
+            const headS = clamp(easeOutCubic(clamp(rawB / 0.58, 0, 1)), 0, 1);
+
+            // Exact millisecond branch reaches receiver edge: wake receiver & progress stage 1 immediately
+            if (headS >= 0.9 && !d.branch.activatedTarget) {
+              d.branch.activatedTarget = true;
+              if (d.lastKey) {
+                const oldCard = cards.find((c) => c.key === d.lastKey);
+                oldCard?.el.style.setProperty("--work-p", "0");
+              }
+              dst.el.style.setProperty("--work-p", "0");
+              d.activeKey = dst.key;
+              d.workStage = 1;
+              setUiRelay({ initialized: true, activeKey: dst.key, workStage: 1 });
+            }
+
+            // Once draining finishes, transition smoothly into dst's stage 2 work
+            if (d.phaseElapsed >= BRANCH_SECONDS) {
+              const targetEl = dst;
+              d.activeKey = targetEl.key;
+              d.branch = null;
+              d.lastKey = null;
+              d.phase = "working";
+              // Preserve the ~0.48s already spent ingesting during drain so stage 2 follows briskly
+              d.phaseElapsed = WORK_SECONDS * 0.22;
+              d.workStage = 1;
+              d.recentKinds = [...d.recentKinds.slice(-3), targetEl.kind];
+              setUiRelay({ initialized: true, activeKey: targetEl.key, workStage: 1 });
             }
           }
         }
       }
 
-      if (d.workDot) {
-        d.trail.push({ x: d.workDot.x, y: d.workDot.y, seed: d.totalTime * 5.2 });
-        if (d.trail.length > 18) d.trail.shift();
-      }
-
-      drawNeuralParticleCanvas(ctx, dims.width, dims.height, cards, d);
+      drawNeuralStageCanvas(ctx, dims.width, dims.height, cards, d);
       if (active) {
         rafId = requestAnimationFrame(stepFrame);
       } else {
@@ -623,19 +766,11 @@ export function PerspectiveExtensionGallery() {
     };
   }, []);
 
-  const getTileVisualState = (
-    cardKey: string,
-    rowIndex: 1 | 2,
-    copyIndex: number,
-    slotIndex: number,
-  ): TileActivityState => {
-    if (!uiRelay.activeKey) {
-      // Pre-hydration default: Studio softly lit before first frame mounts
-      return rowIndex === 1 && copyIndex === 0 && slotIndex === 1 ? "active" : "dimmed";
+  const getCardStage = (cardKey: string, rowIndex: 1 | 2, copyIndex: number, slotIndex: number): WorkStage => {
+    if (!uiRelay.initialized) {
+      return rowIndex === 1 && copyIndex === 0 && slotIndex === 1 ? 1 : 0;
     }
-    if (cardKey === uiRelay.activeKey) return "active";
-    if (cardKey === uiRelay.warmingKey) return "warming";
-    return "dimmed";
+    return cardKey === uiRelay.activeKey ? uiRelay.workStage : 0;
   };
 
   return (
@@ -644,9 +779,16 @@ export function PerspectiveExtensionGallery() {
       className="relative h-full w-full overflow-hidden bg-[#120A00] select-none [contain:layout_style_paint]"
       aria-label="Nexus interconnected extension previews gallery"
     >
-      {/* 3D perspective stage angled toward the right particle canvas */}
+      {/* Living golden particle neural branches behind opaque card borders */}
+      <canvas
+        ref={canvasRef}
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-10 h-full w-full"
+      />
+
+      {/* Synchronized serpentine 3D perspective stage angled toward the right particle canvas */}
       <div
-        className="relative z-10 flex h-full w-full items-start justify-start"
+        className="relative z-20 flex h-full w-full items-start justify-start"
         style={{ perspective: "1200px", perspectiveOrigin: "84% 48%" }}
       >
         <div
@@ -660,8 +802,8 @@ export function PerspectiveExtensionGallery() {
             <div
               key={rowIndex}
               data-gallery-row={rowIndex}
-              className={`${rowIndex === 1 ? "gallery-row-left" : "gallery-row-right"} flex w-max`}
-              style={{ animationDelay: rowIndex === 1 ? "-20s" : "-86s" }}
+              className={`gallery-row-left flex w-max ${rowIndex === 2 ? "ml-5 sm:ml-8 lg:ml-12" : ""}`}
+              style={{ animationDuration: "132s", animationDelay: "-24s" }}
             >
               {COPIES.map((copyIndex) => (
                 <div
@@ -671,17 +813,17 @@ export function PerspectiveExtensionGallery() {
                 >
                   {GALLERY_ROWS[rowIndex].map((kind, slotIdx) => {
                     const cardKey = `${rowIndex}-${copyIndex}-${slotIdx}`;
-                    const tileState = getTileVisualState(cardKey, rowIndex, copyIndex, slotIdx);
+                    const stage = getCardStage(cardKey, rowIndex, copyIndex, slotIdx);
                     return (
                       <div
                         key={cardKey}
                         ref={(el) => registerCard(cardKey, el, kind, rowIndex)}
-                        className={`${CARD_SLOT_CLASS} pointer-events-auto cursor-pointer`}
+                        className={`${CARD_SLOT_CLASS} pointer-events-auto cursor-pointer rounded-[14px] bg-[#120A00] lg:rounded-[18px]`}
                         data-gallery-card={copyIndex === 0 ? `${rowIndex}-${kind}` : undefined}
                       >
                         <ActiveExtensionTile
                           kind={kind}
-                          tileState={tileState}
+                          workStage={stage}
                           onSelect={() => handleCardSelect(cardKey)}
                         />
                       </div>
@@ -693,13 +835,6 @@ export function PerspectiveExtensionGallery() {
           ))}
         </div>
       </div>
-
-      {/* Whisper-light flowing golden particle strings + single shared golden work-particle */}
-      <canvas
-        ref={canvasRef}
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-20 h-full w-full"
-      />
 
       {/* Right-edge #120A00 recession fade toward the spinning particle logo */}
       <div

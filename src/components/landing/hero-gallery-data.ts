@@ -1,115 +1,100 @@
 export type GalleryNodeId =
+  | "research"
   | "studio"
   | "cinema"
-  | "command"
+  | "vault"
+  | "script"
   | "ledger"
   | "optics"
-  | "research"
-  | "storage"
-  | "forge";
+  | "command";
 
-export type TileActivityState = "dimmed" | "warming" | "active";
+/**
+ * 0 = dimmed idle
+ * 1 = ingesting incoming artifact from previous node
+ * 2 = executing live domain operation (--work-p sweeps 0 -> 1)
+ * 3 = packaging finished output before neural branch launches
+ */
+export type WorkStage = 0 | 1 | 2 | 3;
 
 export interface GalleryNodeMeta {
   title: string;
-  metricIdle: string;
-  metricActive: string;
-  caption: string;
-  /** Normalized card-local interior start point [nx, ny] for the shared work particle. */
-  workStart: readonly [number, number];
-  /** Normalized card-local interior end point [nx, ny] for the shared work particle. */
-  workEnd: readonly [number, number];
-  /** Slight vertical arc offset in normalized card height during work sweep. */
-  workArcY: number;
+  idleMetric: string;
+  incomingArtifact: string;
+  workingStatus: string;
+  outgoingArtifact: string;
 }
+
+export const GALLERY_ROWS: Record<1 | 2, readonly GalleryNodeId[]> = {
+  1: ["research", "studio", "cinema", "vault"],
+  2: ["script", "ledger", "optics", "command"],
+};
+
+export const WORKFLOW_NEXT: Record<GalleryNodeId, readonly GalleryNodeId[]> = {
+  studio: ["cinema", "optics", "vault"],
+  cinema: ["optics", "vault", "command"],
+  optics: ["vault", "command", "cinema"],
+  vault: ["command", "ledger", "research"],
+  command: ["ledger", "research", "script"],
+  ledger: ["research", "script", "studio"],
+  research: ["script", "studio", "cinema"],
+  script: ["studio", "cinema", "optics"],
+};
 
 export const GALLERY_NODE_META: Record<GalleryNodeId, GalleryNodeMeta> = {
   studio: {
     title: "Studio",
-    metricIdle: "48 kHz",
-    metricActive: "00:12.8",
-    caption: "Capturing Take 03 stems",
-    workStart: [0.16, 0.56],
-    workEnd: [0.86, 0.56],
-    workArcY: -0.04,
+    idleMetric: "48 kHz",
+    incomingArtifact: "Cue_Sheet_05",
+    workingStatus: "Mixing stems · 00:08.4",
+    outgoingArtifact: "Take_03_Master.wav",
   },
   cinema: {
     title: "Cinema",
-    metricIdle: "4K · 24fps",
-    metricActive: "01:14:22",
-    caption: "Syncing A1 stem cut",
-    workStart: [0.14, 0.78],
-    workEnd: [0.86, 0.78],
-    workArcY: -0.02,
-  },
-  command: {
-    title: "Command",
-    metricIdle: "3 rules",
-    metricActive: "14:00",
-    caption: "Routing studio → cut",
-    workStart: [0.14, 0.56],
-    workEnd: [0.86, 0.56],
-    workArcY: -0.03,
-  },
-  ledger: {
-    title: "Ledger",
-    metricIdle: "$42,810",
-    metricActive: "$43,190",
-    caption: "Reconciling Q4 allocation",
-    workStart: [0.12, 0.74],
-    workEnd: [0.88, 0.34],
-    workArcY: -0.06,
+    idleMetric: "4K · 24fps",
+    incomingArtifact: "Take_03_Master.wav",
+    workingStatus: "Beat-cutting 3 clips",
+    outgoingArtifact: "Frame_0412.raw",
   },
   optics: {
     title: "Optics",
-    metricIdle: "+0.4 EV",
-    metricActive: "+0.6 EV",
-    caption: "Developing RAW contrast",
-    workStart: [0.14, 0.56],
-    workEnd: [0.86, 0.56],
-    workArcY: -0.04,
+    idleMetric: "RAW",
+    incomingArtifact: "Frame_0412.raw",
+    workingStatus: "Exp +0.6 · S-Curve",
+    outgoingArtifact: "Alpine_Grade.cube",
+  },
+  vault: {
+    title: "Vault",
+    idleMetric: "412 MB",
+    incomingArtifact: "Alpine_Grade.cube",
+    workingStatus: "SHA-256 · Sealing",
+    outgoingArtifact: "Alpine_Drop_v4.zip",
+  },
+  command: {
+    title: "Command",
+    idleMetric: "3 rules",
+    incomingArtifact: "Alpine_Drop_v4.zip",
+    workingStatus: "Running 3 actions",
+    outgoingArtifact: "Invoice · $180",
+  },
+  ledger: {
+    title: "Ledger",
+    idleMetric: "$4,200",
+    incomingArtifact: "Invoice · $180",
+    workingStatus: "Balance · $4,020",
+    outgoingArtifact: "Q4_Budget_v4",
   },
   research: {
     title: "Research",
-    metricIdle: "4 refs",
-    metricActive: "Cue ready",
-    caption: "Distilling 3 citations",
-    workStart: [0.14, 0.54],
-    workEnd: [0.84, 0.54],
-    workArcY: -0.02,
+    idleMetric: "3 refs",
+    incomingArtifact: "Q4_Budget_v4",
+    workingStatus: "Distilling 3 sources",
+    outgoingArtifact: "Ep05_Brief.md",
   },
-  storage: {
-    title: "Vault",
-    metricIdle: "2.4 GB",
-    metricActive: "Sealed",
-    caption: "Sealing Alpine_Cut.mp4",
-    workStart: [0.14, 0.46],
-    workEnd: [0.86, 0.46],
-    workArcY: -0.02,
+  script: {
+    title: "Script",
+    idleMetric: "3 beats",
+    incomingArtifact: "Ep05_Brief.md",
+    workingStatus: "Arming 3 cue beats",
+    outgoingArtifact: "Cue_Sheet_05",
   },
-  forge: {
-    title: "Forge",
-    metricIdle: "+14 −3",
-    metricActive: "+18 −3",
-    caption: "Verifying cinema:sync",
-    workStart: [0.14, 0.58],
-    workEnd: [0.86, 0.58],
-    workArcY: -0.02,
-  },
-};
-
-export const GALLERY_ROWS: Record<1 | 2, readonly GalleryNodeId[]> = {
-  1: ["forge", "studio", "cinema", "command"],
-  2: ["research", "optics", "storage", "ledger"],
-};
-
-export const PREFERRED_TARGETS: Record<GalleryNodeId, readonly GalleryNodeId[]> = {
-  studio: ["cinema", "optics", "storage", "command"],
-  cinema: ["optics", "storage", "command"],
-  optics: ["storage", "cinema", "command"],
-  storage: ["command", "research", "ledger"],
-  command: ["ledger", "studio", "research"],
-  ledger: ["research", "command", "storage"],
-  research: ["studio", "command", "forge"],
-  forge: ["studio", "cinema", "optics"],
 };
