@@ -1,382 +1,769 @@
 "use client";
 
-import type { ReactNode } from "react";
-
-type FutureTileId = "forge" | "ledger" | "scholar" | "pulse" | "atlas";
-
-function TbdBadge() {
-  return (
-    <span className="inline-flex items-center rounded-full border border-[#F4ECDC]/22 bg-[#09090B]/90 px-2 py-0.5 font-mono text-[8.5px] font-medium tracking-[0.09em] text-[#F4ECDC] uppercase sm:text-[9.5px]">
-      TBD
-    </span>
-  );
-}
-
-function LiveBadge() {
-  return (
-    <span className="inline-flex items-center gap-1 rounded-full border border-[#F4ECDC]/22 bg-[#09090B]/90 px-2 py-0.5 font-mono text-[8.5px] font-medium tracking-[0.06em] text-[#F4ECDC] sm:gap-1.5 sm:text-[9.5px]">
-      <span className="h-1.5 w-1.5 rounded-full bg-[#22c55e]" aria-hidden="true" />
-      <span>Live</span>
-    </span>
-  );
-}
-
-function CardFooter({
-  title,
-  subtitle,
-  badge,
-}: {
-  title: string;
-  subtitle: string;
-  badge: "live" | "tbd";
-}) {
-  return (
-    <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 bg-gradient-to-t from-[#08080A]/96 via-[#08080A]/76 to-transparent px-2.5 pt-6 pb-2 sm:px-3.5 sm:pt-8 sm:pb-3 lg:px-4">
-      <div className="min-w-0">
-        <p className="truncate text-[11.5px] font-medium leading-tight tracking-[-0.01em] text-[#F4ECDC] sm:text-[13px] lg:text-[14px]">
-          {title}
-        </p>
-        <p className="mt-0.5 truncate font-mono text-[8.5px] text-[#BEB2A0] sm:text-[9.5px] lg:text-[10px]">
-          {subtitle}
-        </p>
-      </div>
-      {badge === "live" ? <LiveBadge /> : <TbdBadge />}
-    </div>
-  );
-}
-
-const STUDIO_BARS: ReadonlyArray<{
-  label: string;
-  color: string;
-  heights: readonly number[];
-}> = [
-  { label: "VOX", color: "#ff453a", heights: [32, 74, 92, 48, 84, 62, 30, 88, 96, 52, 70, 44] },
-  { label: "AMB", color: "#d8ccb8", heights: [26, 34, 42, 38, 48, 44, 36, 52, 46, 40, 34, 28] },
-  { label: "KYS", color: "#d4a373", heights: [40, 66, 54, 78, 86, 48, 72, 60, 84, 58, 64, 42] },
-  { label: "CEL", color: "#f47266", heights: [22, 44, 64, 80, 74, 58, 46, 68, 82, 66, 44, 26] },
-];
-
-function CinemaPreviewCard() {
-  return (
-    <div className="relative aspect-[5/4] w-full overflow-hidden rounded-[14px] border border-[#F4ECDC]/[0.14] bg-[#09090B] shadow-[0_20px_42px_-16px_rgba(0,0,0,0.88)] lg:rounded-[18px]">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src="/images/cinema-preview-mountains.jpg"
-        alt="Nexus Cinema timeline editor preview"
-        className="h-full w-full object-cover brightness-[0.94] contrast-[1.05]"
-      />
-      <div
-        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#070709]/85 via-transparent to-[#070709]/40"
-        aria-hidden="true"
-      />
-      {/* Top Cinema HUD */}
-      <div className="pointer-events-none absolute inset-x-2.5 top-2.5 flex items-center justify-between gap-1.5 font-mono text-[8px] text-[#F4ECDC] sm:inset-x-3.5 sm:top-3 sm:text-[9px]">
-        <span className="whitespace-nowrap rounded-[5px] border border-[#F4ECDC]/16 bg-[#09090B]/88 px-1.5 py-0.5 tabular-nums">
-          1080p · 30fps
-        </span>
-        <span className="whitespace-nowrap rounded-[5px] border border-[#F4ECDC]/16 bg-[#09090B]/88 px-1.5 py-0.5">
-          LUT · Alpine
-        </span>
-      </div>
-      {/* Multi-track timeline strip */}
-      <div className="pointer-events-none absolute inset-x-3 bottom-9 flex flex-col gap-1 sm:inset-x-3.5 sm:bottom-11 lg:bottom-12">
-        <div className="flex h-1.5 gap-1 lg:h-2">
-          <span className="w-[46%] rounded-full bg-[#F4ECDC]/80" />
-          <span className="w-[34%] rounded-full bg-[#f0b54a]/85" />
-        </div>
-        <div className="flex h-1.5 gap-1 lg:h-2">
-          <span className="ml-[12%] w-[68%] rounded-full bg-[#BEB2A0]/65" />
-        </div>
-      </div>
-      <CardFooter title="Cinema" subtitle="Timeline Video Studio" badge="live" />
-    </div>
-  );
-}
-
-function OpticsPreviewCard() {
-  return (
-    <div className="relative aspect-[5/4] w-full overflow-hidden rounded-[14px] border border-[#F4ECDC]/[0.14] bg-[#09090B] shadow-[0_20px_42px_-16px_rgba(0,0,0,0.88)] lg:rounded-[18px]">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src="/images/optics-default-valley.jpg"
-        alt="Nexus Optics darkroom grading preview"
-        className="h-full w-full object-cover brightness-[0.95] contrast-[1.06]"
-      />
-      <div
-        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#070709]/85 via-transparent to-[#070709]/40"
-        aria-hidden="true"
-      />
-      {/* Top RAW telemetry + tonal histogram mini widget */}
-      <div className="pointer-events-none absolute inset-x-2.5 top-2.5 flex items-start justify-between gap-2 sm:inset-x-3.5 sm:top-3">
-        <span className="whitespace-nowrap rounded-[5px] border border-[#F4ECDC]/16 bg-[#09090B]/88 px-1.5 py-0.5 font-mono text-[8px] text-[#F4ECDC] tabular-nums sm:text-[9px]">
-          RAW · +0.4 EV
-        </span>
-        <div className="flex h-5 w-11 items-end gap-[2px] rounded-[5px] border border-[#F4ECDC]/16 bg-[#09090B]/88 px-1.5 py-1 sm:h-6 sm:w-14 lg:h-7 lg:w-16">
-          {[35, 62, 88, 94, 70, 56, 78, 48, 30].map((h, idx) => (
-            <span
-              key={idx}
-              className="flex-1 rounded-t-[1px] bg-[#F4ECDC]/82"
-              style={{ height: `${h}%` }}
-            />
-          ))}
-        </div>
-      </div>
-      {/* U-Point selective retouching ring */}
-      <div
-        className="pointer-events-none absolute top-[43%] left-[52%] flex h-6 w-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-[#F4ECDC]/85 shadow-[0_0_0_4px_rgba(9,9,11,0.45)] sm:h-8 sm:w-8 lg:h-9 lg:w-9"
-        aria-hidden="true"
-      >
-        <span className="h-1.5 w-1.5 rounded-full bg-[#f0b54a]" />
-      </div>
-      <CardFooter title="Optics" subtitle="Non-Destructive Darkroom" badge="live" />
-    </div>
-  );
-}
-
-function StudioPreviewCard() {
-  return (
-    <div className="relative flex aspect-[5/4] w-full flex-col overflow-hidden rounded-[14px] border border-[#F4ECDC]/[0.14] bg-[#0B0B0E] p-2.5 pb-9 shadow-[0_20px_42px_-16px_rgba(0,0,0,0.88)] sm:p-3.5 sm:pb-11 lg:rounded-[18px] lg:p-4 lg:pb-12">
-      <div className="flex items-center justify-between gap-2 font-mono text-[8px] text-[#BEB2A0] sm:text-[9px] lg:text-[9.5px]">
-        <span className="inline-flex items-center gap-1 whitespace-nowrap text-[#F4ECDC] sm:gap-1.5">
-          <span className="h-1.5 w-1.5 rounded-full bg-[#ff453a]" aria-hidden="true" />
-          48 kHz · Stems
-        </span>
-        <span className="tabular-nums text-[#F4ECDC]">00:08.4</span>
-      </div>
-
-      {/* Multi-track waveform arrange lanes + vertical red playhead contained strictly inside */}
-      <div className="relative my-auto flex flex-col gap-1 overflow-hidden rounded-[6px] py-0.5 sm:gap-1.5">
-        <span
-          className="pointer-events-none absolute inset-y-0 left-[58%] z-10 w-[1.5px] bg-[#ff3b30]"
-          aria-hidden="true"
-        />
-        {STUDIO_BARS.map((lane, idx) => (
-          <div
-            key={lane.label}
-            className={`${
-              idx === 3 ? "hidden sm:flex" : "flex"
-            } h-4 items-center gap-1.5 rounded-[5px] border border-[#F4ECDC]/[0.08] bg-[#131317] px-2 sm:h-6 lg:h-7`}
-          >
-            <span className="w-5 shrink-0 font-mono text-[7.5px] text-[#BEB2A0] sm:w-6 sm:text-[8.5px] lg:text-[9px]">
-              {lane.label}
-            </span>
-            <div className="flex h-2.5 flex-1 items-center gap-[2px] sm:h-3.5 lg:h-4">
-              {lane.heights.map((pct, i) => (
-                <span
-                  key={i}
-                  className="flex-1 rounded-full"
-                  style={{ height: `${pct}%`, backgroundColor: lane.color, opacity: 0.9 }}
-                />
-              ))}
-            </div>
-          </div>
-        ))}
-      </div>
-
-      <CardFooter title="Studio" subtitle="Multi-Track Stems" badge="live" />
-    </div>
-  );
-}
-
-function FutureExtensionCard({
-  kind,
-  title,
-  subtitle,
-}: {
-  kind: FutureTileId;
-  title: string;
-  subtitle: string;
-}) {
-  return (
-    <div className="relative flex aspect-[5/4] w-full flex-col justify-between overflow-hidden rounded-[14px] border border-[#F4ECDC]/[0.13] bg-[#0B0B0E] p-2.5 pb-9 shadow-[0_20px_42px_-16px_rgba(0,0,0,0.88)] sm:p-3.5 sm:pb-11 lg:rounded-[18px] lg:p-4 lg:pb-12">
-      {kind === "ledger" ? (
-        <div className="flex flex-1 flex-col justify-between pt-0.5">
-          <div className="flex items-baseline justify-between font-mono text-[8.5px] sm:text-[9.5px] lg:text-[10.5px]">
-            <span className="text-[#968A79]">Allocation</span>
-            <span className="font-medium text-[#F4ECDC] tabular-nums">$42,810</span>
-          </div>
-          <svg viewBox="0 0 180 86" className="my-auto h-11 w-full text-[#F4ECDC] sm:h-16 lg:h-22" fill="none" aria-hidden="true">
-            <path
-              d="M4 70 C 28 66, 42 48, 68 50 C 94 52, 114 28, 140 22 C 156 18, 168 12, 176 10"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-            />
-            <path
-              d="M4 70 C 28 66, 42 48, 68 50 C 94 52, 114 28, 140 22 C 156 18, 168 12, 176 10 L176 82 L4 82 Z"
-              fill="#f0b54a"
-              fillOpacity="0.12"
-            />
-          </svg>
-        </div>
-      ) : null}
-
-      {kind === "scholar" ? (
-        <div className="flex flex-1 flex-col justify-between pt-0.5">
-          <div className="flex items-center justify-between font-mono text-[8.5px] text-[#BEB2A0] sm:text-[9.5px] lg:text-[10.5px]">
-            <span>Recall Deck</span>
-            <span className="text-[#F4ECDC] tabular-nums">84%</span>
-          </div>
-          <div className="my-auto space-y-2">
-            <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#F4ECDC]/[0.09]">
-              <div className="h-full w-[84%] rounded-full bg-[#F4ECDC]/85" />
-            </div>
-            <div className="space-y-1.5 pt-0.5">
-              <div className="h-2 w-[86%] rounded-full bg-[#F4ECDC]/[0.16]" />
-              <div className="h-2 w-[66%] rounded-full bg-[#F4ECDC]/[0.11]" />
-              <div className="hidden h-2 w-[74%] rounded-full bg-[#F4ECDC]/[0.08] sm:block" />
-            </div>
-          </div>
-        </div>
-      ) : null}
-
-      {kind === "forge" ? (
-        <div className="flex flex-1 flex-col justify-between pt-0.5 font-mono text-[8px] sm:text-[9px] lg:text-[10px]">
-          <div className="flex items-center justify-between text-[#968A79]">
-            <span>nexus-bus.ts</span>
-            <span className="text-[#22c55e]">+14 −3</span>
-          </div>
-          <div className="my-auto space-y-0.5 rounded-[8px] border border-[#F4ECDC]/[0.08] bg-[#060608] px-2.5 py-1.5 text-[#BEB2A0] sm:py-2">
-            <p className="truncate text-[#22c55e]">+ scope(&quot;optics:read&quot;)</p>
-            <p className="truncate text-[#BEB2A0]">&nbsp; emit(channel, payload)</p>
-            <p className="truncate text-[#f0957a]">- legacySync()</p>
-            <p className="hidden truncate text-[#22c55e] sm:block">+ verifyCapability(node)</p>
-          </div>
-        </div>
-      ) : null}
-
-      {kind === "pulse" ? (
-        <div className="flex flex-1 flex-col justify-between pt-0.5">
-          <div className="flex items-center justify-between font-mono text-[8.5px] text-[#BEB2A0] sm:text-[9.5px] lg:text-[10.5px]">
-            <span>Recovery · HRV</span>
-            <span className="text-[#F4ECDC] tabular-nums">78 ms</span>
-          </div>
-          <div className="my-auto flex h-11 items-end gap-1 pt-1 sm:h-16 lg:h-22">
-            {[42, 58, 66, 52, 74, 88, 62, 79, 92, 68].map((v, idx) => (
-              <span
-                key={idx}
-                className="flex-1 rounded-t-[2px] bg-[#F4ECDC]/[0.24]"
-                style={{ height: `${v}%` }}
-              />
-            ))}
-          </div>
-        </div>
-      ) : null}
-
-      {kind === "atlas" ? (
-        <div className="flex flex-1 flex-col justify-between pt-0.5">
-          <div className="flex items-center justify-between font-mono text-[8.5px] text-[#968A79] sm:text-[9.5px] lg:text-[10.5px]">
-            <span>YYZ → NRT</span>
-            <span className="text-[#F4ECDC] tabular-nums">10,330 km</span>
-          </div>
-          <svg viewBox="0 0 180 86" className="my-auto h-11 w-full text-[#F4ECDC] sm:h-16 lg:h-22" fill="none" aria-hidden="true">
-            <path
-              d="M16 64 Q 90 8 164 56"
-              stroke="currentColor"
-              strokeWidth="1.75"
-              strokeDasharray="3.5 3.5"
-              strokeOpacity="0.68"
-            />
-            <circle cx="16" cy="64" r="4.2" fill="currentColor" />
-            <circle cx="164" cy="56" r="4.2" fill="#f0b54a" />
-          </svg>
-        </div>
-      ) : null}
-
-      <CardFooter title={title} subtitle={subtitle} badge="tbd" />
-    </div>
-  );
-}
+import { useCallback, useEffect, useRef, useState } from "react";
+import { bezier, clamp, fitCanvas, observeCanvasActivity, radialGlow, type Vec } from "@/lib/network/geometry";
+import { ActiveExtensionTile } from "./ActiveExtensionTiles";
+import {
+  GALLERY_ROWS,
+  PREFERRED_TARGETS,
+  getHandoffPayload,
+  type GalleryNodeId,
+  type TileActivityState,
+} from "./hero-gallery-data";
 
 const COPIES = [0, 1, 2] as const;
-const CARD_SLOT_CLASS = "w-[136px] shrink-0 sm:w-[192px] lg:w-[258px] xl:w-[300px]";
+const CARD_SLOT_CLASS = "w-[122px] shrink-0 sm:w-[186px] lg:w-[248px] xl:w-[288px]";
 
-type RowTileSpec =
-  | { type: "cinema"; marker?: string }
-  | { type: "optics"; marker?: string }
-  | { type: "studio"; marker?: string }
-  | { type: "future"; kind: FutureTileId; title: string; subtitle: string; marker?: string };
+const WORK_SECONDS = 1.65;
+const TRANSMIT_SECONDS = 1.15;
+const LINGER_SECONDS = 0.42;
+const RIPPLE_SECONDS = 0.5;
 
-const ROW_CONFIGS: Record<1 | 2, readonly RowTileSpec[]> = {
-  1: [
-    { type: "cinema", marker: "row1-cinema" },
-    { type: "studio", marker: "row1-studio" },
-    { type: "future", kind: "ledger", title: "Ledger", subtitle: "Finance & Allocation", marker: "row1-ledger" },
-    { type: "future", kind: "atlas", title: "Atlas", subtitle: "Routes & Travel" },
-  ],
-  2: [
-    { type: "optics", marker: "row2-optics" },
-    { type: "future", kind: "forge", title: "Forge", subtitle: "Git & Local Diffs" },
-    { type: "future", kind: "scholar", title: "Scholar", subtitle: "Study & Recall" },
-    { type: "future", kind: "pulse", title: "Pulse", subtitle: "Health Telemetry" },
-  ],
+type RegisteredCard = {
+  el: HTMLDivElement;
+  kind: GalleryNodeId;
+  row: 1 | 2;
 };
 
-function renderTile(tile: RowTileSpec): ReactNode {
-  if (tile.type === "cinema") return <CinemaPreviewCard />;
-  if (tile.type === "optics") return <OpticsPreviewCard />;
-  if (tile.type === "studio") return <StudioPreviewCard />;
-  return <FutureExtensionCard kind={tile.kind} title={tile.title} subtitle={tile.subtitle} />;
+type MeasuredCard = {
+  key: string;
+  kind: GalleryNodeId;
+  row: 1 | 2;
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+  cx: number;
+  cy: number;
+};
+
+type UiRelayState = {
+  sourceKey: string | null;
+  targetKey: string | null;
+  phase: "working" | "transmitting";
+  artifact: string;
+};
+
+type Ripple = {
+  x: number;
+  y: number;
+  age: number;
+};
+
+type LingerConduit = {
+  fromKey: string;
+  toKey: string;
+  age: number;
+};
+
+type DirectorState = {
+  initialized: boolean;
+  sourceKey: string | null;
+  targetKey: string | null;
+  queuedTargetKey: string | null;
+  phase: "working" | "transmitting";
+  phaseElapsed: number;
+  totalTime: number;
+  artifact: string;
+  recentKinds: GalleryNodeId[];
+  ripple: Ripple | null;
+  linger: LingerConduit | null;
+};
+
+function resolveFacingPorts(
+  a: MeasuredCard,
+  b: MeasuredCard,
+): { p0: Vec; cp1: Vec; cp2: Vec; p3: Vec } {
+  const dx = b.cx - a.cx;
+  const dy = b.cy - a.cy;
+  const dist = Math.hypot(dx, dy);
+
+  let p0: Vec;
+  let p3: Vec;
+  let cp1: Vec;
+  let cp2: Vec;
+
+  if (Math.abs(dx) > Math.abs(dy) * 1.1) {
+    const dir = dx >= 0 ? 1 : -1;
+    const x0 = dir > 0 ? a.right - 2 : a.left + 2;
+    const x3 = dir > 0 ? b.left + 2 : b.right - 2;
+    const y0 = a.cy + clamp(dy * 0.18, -22, 22);
+    const y3 = b.cy - clamp(dy * 0.18, -22, 22);
+    const cpLen = clamp(dist * 0.42, 32, 130);
+    p0 = { x: x0, y: y0 };
+    p3 = { x: x3, y: y3 };
+    cp1 = { x: x0 + dir * cpLen, y: y0 + clamp(dy * 0.12, -16, 16) };
+    cp2 = { x: x3 - dir * cpLen, y: y3 - clamp(dy * 0.12, -16, 16) };
+  } else {
+    const dir = dy >= 0 ? 1 : -1;
+    const y0 = dir > 0 ? a.bottom - 2 : a.top + 2;
+    const y3 = dir > 0 ? b.top + 2 : b.bottom - 2;
+    const x0 = a.cx + clamp(dx * 0.18, -32, 32);
+    const x3 = b.cx - clamp(dx * 0.18, -32, 32);
+    const cpLen = clamp(dist * 0.44, 30, 115);
+    p0 = { x: x0, y: y0 };
+    p3 = { x: x3, y: y3 };
+    cp1 = { x: x0 + clamp(dx * 0.14, -22, 22), y: y0 + dir * cpLen };
+    cp2 = { x: x3 - clamp(dx * 0.14, -22, 22), y: y3 - dir * cpLen };
+  }
+
+  return { p0, cp1, cp2, p3 };
 }
 
-function renderRowSet(rowIndex: 1 | 2, copyIndex: number): ReactNode {
-  return (
-    <div
-      key={copyIndex}
-      aria-hidden={copyIndex > 0 ? true : undefined}
-      className="flex shrink-0 gap-2.5 pr-2.5 sm:gap-3.5 sm:pr-3.5 lg:gap-4 lg:pr-4"
-    >
-      {ROW_CONFIGS[rowIndex].map((tile, idx) => (
-        <div
-          key={`${rowIndex}-${copyIndex}-${idx}`}
-          className={CARD_SLOT_CLASS}
-          data-gallery-card={copyIndex === 0 && tile.marker ? tile.marker : undefined}
-        >
-          {renderTile(tile)}
-        </div>
-      ))}
-    </div>
-  );
+function measureCards(
+  containerRect: DOMRect,
+  registry: Map<string, RegisteredCard>,
+): MeasuredCard[] {
+  const list: MeasuredCard[] = [];
+  for (const [key, entry] of registry) {
+    const r = entry.el.getBoundingClientRect();
+    if (r.width <= 0 || r.height <= 0) continue;
+    const left = r.left - containerRect.left;
+    const right = r.right - containerRect.left;
+    const top = r.top - containerRect.top;
+    const bottom = r.bottom - containerRect.top;
+    list.push({
+      key,
+      kind: entry.kind,
+      row: entry.row,
+      left,
+      right,
+      top,
+      bottom,
+      cx: (left + right) * 0.5,
+      cy: (top + bottom) * 0.5,
+    });
+  }
+  return list;
+}
+
+function getPrimeWindow(width: number): [number, number] {
+  if (width >= 1024) return [width * 0.06, width * 0.68];
+  return [width * 0.06, width * 0.9];
+}
+
+function pickInitialCard(cards: MeasuredCard[], width: number): MeasuredCard | null {
+  const [minX, maxX] = getPrimeWindow(width);
+  const prime = cards.filter((c) => c.cx >= minX && c.cx <= maxX);
+  const pool = prime.length > 0 ? prime : cards;
+  const targetX = width * 0.24;
+  const studioCards = pool.filter((c) => c.kind === "studio");
+  const candidates = studioCards.length > 0 ? studioCards : pool;
+  let best: MeasuredCard | null = null;
+  let bestDist = Infinity;
+  for (const c of candidates) {
+    const d = Math.abs(c.cx - targetX);
+    if (d < bestDist) {
+      bestDist = d;
+      best = c;
+    }
+  }
+  return best;
+}
+
+function pickNextTarget(
+  source: MeasuredCard,
+  cards: MeasuredCard[],
+  width: number,
+  queuedTargetKey: string | null,
+  recentKinds: GalleryNodeId[],
+): MeasuredCard | null {
+  const [minX, maxX] = getPrimeWindow(width);
+  const prime = cards.filter((c) => c.key !== source.key && c.kind !== source.kind && c.cx >= minX && c.cx <= maxX);
+  const fallbackPool =
+    prime.length > 0
+      ? prime
+      : cards.filter(
+          (c) => c.key !== source.key && c.kind !== source.kind && c.right > 0 && c.left < width * 0.94,
+        );
+  if (fallbackPool.length === 0) return null;
+
+  if (queuedTargetKey) {
+    const queued = fallbackPool.find((c) => c.key === queuedTargetKey);
+    if (queued) return queued;
+  }
+
+  const prefs = PREFERRED_TARGETS[source.kind];
+  let best: MeasuredCard | null = null;
+  let bestScore = -Infinity;
+
+  for (const cand of fallbackPool) {
+    const dist = Math.hypot(cand.cx - source.cx, cand.cy - source.cy);
+    if (dist > 540) continue;
+
+    let score = 0;
+    const prefIdx = prefs.indexOf(cand.kind);
+    if (prefIdx !== -1) {
+      score += 40 - prefIdx * 10;
+    }
+    if (dist >= 90 && dist <= 420) {
+      score += 22;
+    } else if (dist < 90) {
+      score += 8;
+    } else {
+      score -= (dist - 420) * 0.1;
+    }
+    if (cand.row !== source.row) {
+      score += 12;
+    }
+    const recentIdx = recentKinds.lastIndexOf(cand.kind);
+    if (recentIdx !== -1) {
+      score -= (recentIdx + 1) * 9;
+    }
+    if (score > bestScore) {
+      bestScore = score;
+      best = cand;
+    }
+  }
+
+  return best ?? fallbackPool[0]!;
+}
+
+function drawBraidedConduit(
+  ctx: CanvasRenderingContext2D,
+  ports: { p0: Vec; cp1: Vec; cp2: Vec; p3: Vec },
+  time: number,
+  alpha: number,
+  width: number,
+  travelU: number | null,
+) {
+  const { p0, cp1, cp2, p3 } = ports;
+  const steps = 32;
+  const points: Vec[] = [];
+  const normals: Vec[] = [];
+
+  for (let i = 0; i <= steps; i++) {
+    const s = i / steps;
+    points.push(bezier(p0, cp1, cp2, p3, s));
+  }
+  for (let i = 0; i <= steps; i++) {
+    const prev = points[Math.max(0, i - 1)]!;
+    const next = points[Math.min(steps, i + 1)]!;
+    const tx = next.x - prev.x;
+    const ty = next.y - prev.y;
+    const len = Math.hypot(tx, ty) || 1;
+    normals.push({ x: -ty / len, y: tx / len });
+  }
+
+  // Soft outer amber glow halo
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(p0.x, p0.y);
+  ctx.bezierCurveTo(cp1.x, cp1.y, cp2.x, cp2.y, p3.x, p3.y);
+  ctx.strokeStyle = `rgba(255, 193, 0, ${0.15 * alpha})`;
+  ctx.lineWidth = 5.5;
+  ctx.lineCap = "round";
+  ctx.stroke();
+
+  // 3-strand sinusoidal braided golden filaments
+  const braidWidths = [1.7, 0.9, 0.85];
+  const braidAlphas = [0.92, 0.56, 0.46];
+  const braidAmp = width < 640 ? 2.4 : 3.2;
+
+  for (let k = 0; k < 3; k++) {
+    ctx.beginPath();
+    for (let i = 0; i <= steps; i++) {
+      const s = i / steps;
+      const pt = points[i]!;
+      const n = normals[i]!;
+      const envelope = Math.sin(Math.PI * s);
+      const offset = Math.sin(s * Math.PI * 3 - time * 4.5 + k * 2.094) * braidAmp * envelope;
+      const px = pt.x + n.x * offset;
+      const py = pt.y + n.y * offset;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.strokeStyle = k === 0 ? `rgba(255, 193, 0, ${braidAlphas[k]! * alpha})` : `rgba(255, 224, 140, ${braidAlphas[k]! * alpha})`;
+    ctx.lineWidth = braidWidths[k]!;
+    ctx.stroke();
+  }
+
+  // Glowing border socket pins at both endpoints
+  for (const endpoint of [p0, p3]) {
+    radialGlow(ctx, endpoint, 8, [
+      [0, `rgba(255, 248, 224, ${0.85 * alpha})`],
+      [0.45, `rgba(255, 193, 0, ${0.42 * alpha})`],
+      [1, "rgba(255, 193, 0, 0)"],
+    ]);
+    ctx.fillStyle = `rgba(255, 248, 224, ${0.95 * alpha})`;
+    ctx.beginPath();
+    ctx.arc(endpoint.x, endpoint.y, 1.9, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Traveling Golden Singularity Dot + Logo-Style Micro-Particle Wake
+  if (travelU !== null) {
+    ctx.globalCompositeOperation = "lighter";
+    const head = bezier(p0, cp1, cp2, p3, travelU);
+    const tangentPrev = bezier(p0, cp1, cp2, p3, clamp(travelU - 0.02, 0, 1));
+    const tx = head.x - tangentPrev.x;
+    const ty = head.y - tangentPrev.y;
+    const tLen = Math.hypot(tx, ty) || 1;
+    const nx = -ty / tLen;
+    const ny = tx / tLen;
+
+    for (let k = 0; k < 10; k++) {
+      const uk = travelU - (k + 1) * 0.024;
+      if (uk <= 0) continue;
+      const tailPt = bezier(p0, cp1, cp2, p3, uk);
+      const drift = Math.sin(time * 9 + k * 1.45) * (width < 640 ? 2.6 : 3.8);
+      const px = tailPt.x + nx * drift;
+      const py = tailPt.y + ny * drift;
+      const fade = (1 - k / 10) * 0.78 * alpha;
+      const rad = clamp(1.7 - k * 0.09, 0.75, 1.75);
+      ctx.fillStyle = k < 3 ? `rgba(255, 244, 210, ${fade})` : `rgba(255, 193, 0, ${fade})`;
+      ctx.beginPath();
+      ctx.arc(px, py, rad, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    const glowRadius = width < 640 ? 12 : 17;
+    radialGlow(ctx, head, glowRadius, [
+      [0, `rgba(255, 250, 232, ${0.96 * alpha})`],
+      [0.24, `rgba(255, 193, 0, ${0.76 * alpha})`],
+      [0.58, `rgba(240, 181, 74, ${0.24 * alpha})`],
+      [1, "rgba(240, 181, 74, 0)"],
+    ]);
+    ctx.fillStyle = `rgba(255, 253, 245, ${0.98 * alpha})`;
+    ctx.beginPath();
+    ctx.arc(head.x, head.y, width < 640 ? 1.9 : 2.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.restore();
+}
+
+function drawNeuralStageFrame(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  cards: MeasuredCard[],
+  director: DirectorState,
+) {
+  ctx.clearRect(0, 0, width, height);
+  if (cards.length === 0) return;
+
+  const byKey = new Map<string, MeasuredCard>();
+  for (const c of cards) byKey.set(c.key, c);
+
+  const visible = cards.filter((c) => c.right > -40 && c.left < width * 0.94);
+  const row1 = visible.filter((c) => c.row === 1).sort((a, b) => a.cx - b.cx);
+  const row2 = visible.filter((c) => c.row === 2).sort((a, b) => a.cx - b.cx);
+
+  // Build ambient neural mesh edges between adjacent visible tiles
+  const meshEdges: Array<[MeasuredCard, MeasuredCard]> = [];
+  for (const rowCards of [row1, row2]) {
+    for (let i = 0; i < rowCards.length - 1; i++) {
+      const a = rowCards[i]!;
+      const b = rowCards[i + 1]!;
+      if (Math.hypot(b.cx - a.cx, b.cy - a.cy) < 440) {
+        meshEdges.push([a, b]);
+      }
+    }
+  }
+  for (const a of row1) {
+    let closest: MeasuredCard | null = null;
+    let bestD = 380;
+    for (const b of row2) {
+      const d = Math.hypot(b.cx - a.cx, b.cy - a.cy);
+      if (d < bestD) {
+        bestD = d;
+        closest = b;
+      }
+    }
+    if (closest) meshEdges.push([a, closest]);
+  }
+
+  ctx.save();
+  for (let i = 0; i < meshEdges.length; i++) {
+    const [a, b] = meshEdges[i]!;
+    const { p0, cp1, cp2, p3 } = resolveFacingPorts(a, b);
+    ctx.beginPath();
+    ctx.moveTo(p0.x, p0.y);
+    ctx.bezierCurveTo(cp1.x, cp1.y, cp2.x, cp2.y, p3.x, p3.y);
+    ctx.strokeStyle = "rgba(240, 181, 74, 0.14)";
+    ctx.lineWidth = 0.9;
+    ctx.stroke();
+
+    ctx.fillStyle = "rgba(244, 224, 176, 0.28)";
+    for (const pt of [p0, p3]) {
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, 1.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Subtle ambient pulse glinting quietly along two mesh filaments
+    if (i % 3 === 0) {
+      const glintU = (director.totalTime * 0.22 + i * 0.37) % 1;
+      const gp = bezier(p0, cp1, cp2, p3, glintU);
+      const ga = Math.sin(Math.PI * glintU) * 0.42;
+      ctx.fillStyle = `rgba(255, 214, 112, ${ga})`;
+      ctx.beginPath();
+      ctx.arc(gp.x, gp.y, 1.4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+
+  // Lingering post-arrival conduit fade
+  if (director.linger) {
+    const a = byKey.get(director.linger.fromKey);
+    const b = byKey.get(director.linger.toKey);
+    if (a && b) {
+      const alpha = clamp(1 - director.linger.age / LINGER_SECONDS, 0, 1) * 0.65;
+      if (alpha > 0.01) {
+        drawBraidedConduit(ctx, resolveFacingPorts(a, b), director.totalTime, alpha, width, null);
+      }
+    }
+  }
+
+  // Active braided conduit + traveling golden singularity dot during handoff
+  if (director.phase === "transmitting" && director.sourceKey && director.targetKey) {
+    const src = byKey.get(director.sourceKey);
+    const dst = byKey.get(director.targetKey);
+    if (src && dst) {
+      const rawU = clamp(director.phaseElapsed / TRANSMIT_SECONDS, 0, 1);
+      const u = rawU * rawU * (3 - 2 * rawU);
+      drawBraidedConduit(ctx, resolveFacingPorts(src, dst), director.totalTime, 1, width, u);
+    }
+  }
+
+  // Arrival shockwave ring on receiving socket
+  if (director.ripple) {
+    const p = clamp(director.ripple.age / RIPPLE_SECONDS, 0, 1);
+    const r = 4 + p * (width < 640 ? 15 : 22);
+    const alpha = (1 - p) * 0.78;
+    ctx.save();
+    ctx.strokeStyle = `rgba(255, 210, 96, ${alpha})`;
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.arc(director.ripple.x, director.ripple.y, r, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
 }
 
 /**
- * Compact 2-row receding black perspective gallery wall displaying 5:4
- * live Nexus extensions (Cinema, Studio, Optics) and clearly badged TBD future extensions,
- * positioned high so "Build Unified Workflows" rests in clean #120A00 coffee negative space.
+ * Living Neural Extension Handoff Stage:
+ * zero-JPEG active extension workspaces connected by a braided golden neural canvas
+ * with dimming of inactive tiles, golden illumination of the active workflow, and a
+ * traveling golden singularity dot showing real cross-extension handoffs.
  */
 export function PerspectiveExtensionGallery() {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const cardRegistryRef = useRef<Map<string, RegisteredCard>>(new Map());
+  const directorRef = useRef<DirectorState>({
+    initialized: false,
+    sourceKey: null,
+    targetKey: null,
+    queuedTargetKey: null,
+    phase: "working",
+    phaseElapsed: 0,
+    totalTime: 0,
+    artifact: "Take 03 · 48kHz",
+    recentKinds: ["studio"],
+    ripple: null,
+    linger: null,
+  });
+
+  const [uiRelay, setUiRelay] = useState<UiRelayState>({
+    sourceKey: null,
+    targetKey: null,
+    phase: "working",
+    artifact: "Take 03 · 48kHz",
+  });
+
+  const registerCard = useCallback(
+    (key: string, el: HTMLDivElement | null, kind: GalleryNodeId, row: 1 | 2) => {
+      const registry = cardRegistryRef.current;
+      if (el) {
+        registry.set(key, { el, kind, row });
+      } else {
+        registry.delete(key);
+      }
+    },
+    [],
+  );
+
+  const handleCardSelect = useCallback((cardKey: string) => {
+    const d = directorRef.current;
+    if (d.phase === "transmitting" && d.targetKey === cardKey) return;
+    if (d.phase === "working" && d.sourceKey === cardKey) return;
+    d.queuedTargetKey = cardKey;
+    if (d.phase === "working") {
+      d.phaseElapsed = Math.max(d.phaseElapsed, WORK_SECONDS - 0.14);
+    }
+  }, []);
+
+  useEffect(() => {
+    const container = containerRef.current;
+    const canvas = canvasRef.current;
+    const ctx = canvas?.getContext("2d");
+    if (!container || !canvas || !ctx) return undefined;
+
+    const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+    let dims = fitCanvas(canvas, ctx);
+    let active = true;
+    let rafId = 0;
+    let lastTime = 0;
+
+    const ro = new ResizeObserver(() => {
+      dims = fitCanvas(canvas, ctx);
+    });
+    ro.observe(canvas);
+
+    const stepFrame = (now: number) => {
+      if (!lastTime) lastTime = now;
+      const dt = Math.min(0.05, Math.max(0, (now - lastTime) / 1000));
+      lastTime = now;
+
+      const d = directorRef.current;
+      const containerRect = container.getBoundingClientRect();
+      const cards = measureCards(containerRect, cardRegistryRef.current);
+
+      if (reduceMotion) {
+        if (!d.initialized && cards.length > 0) {
+          const startCard = pickInitialCard(cards, dims.width);
+          const secondCard = startCard
+            ? pickNextTarget(startCard, cards, dims.width, null, d.recentKinds)
+            : null;
+          if (startCard) {
+            d.initialized = true;
+            d.sourceKey = startCard.key;
+            d.targetKey = secondCard?.key ?? null;
+            d.phase = "transmitting";
+            d.phaseElapsed = TRANSMIT_SECONDS * 0.58;
+            d.artifact = secondCard
+              ? getHandoffPayload(startCard.kind, secondCard.kind).artifact
+              : "Take 03 · 48kHz";
+            setUiRelay({
+              sourceKey: d.sourceKey,
+              targetKey: d.targetKey,
+              phase: "transmitting",
+              artifact: d.artifact,
+            });
+          }
+        }
+        drawNeuralStageFrame(ctx, dims.width, dims.height, cards, d);
+        rafId = 0;
+        return;
+      }
+
+      d.totalTime += dt;
+      d.phaseElapsed += dt;
+
+      if (d.ripple) {
+        d.ripple.age += dt;
+        if (d.ripple.age >= RIPPLE_SECONDS) d.ripple = null;
+      }
+      if (d.linger) {
+        d.linger.age += dt;
+        if (d.linger.age >= LINGER_SECONDS) d.linger = null;
+      }
+
+      if (!d.initialized && cards.length > 0) {
+        const initial = pickInitialCard(cards, dims.width);
+        if (initial) {
+          d.initialized = true;
+          d.sourceKey = initial.key;
+          d.phase = "working";
+          d.phaseElapsed = 0;
+          d.artifact = "Take 03 · 48kHz";
+          d.recentKinds = [initial.kind];
+          setUiRelay({
+            sourceKey: d.sourceKey,
+            targetKey: null,
+            phase: "working",
+            artifact: d.artifact,
+          });
+        }
+      } else if (d.initialized && cards.length > 0) {
+        const [, maxVisibleX] = getPrimeWindow(dims.width);
+        let source = d.sourceKey ? cards.find((c) => c.key === d.sourceKey) ?? null : null;
+
+        if (!source || source.cx < dims.width * 0.02 || source.cx > maxVisibleX + 48) {
+          const fallback = pickInitialCard(cards, dims.width);
+          if (fallback) {
+            d.sourceKey = fallback.key;
+            d.targetKey = null;
+            d.phase = "working";
+            d.phaseElapsed = 0;
+            d.artifact = getHandoffPayload(fallback.kind, PREFERRED_TARGETS[fallback.kind][0]!).artifact;
+            d.recentKinds = [...d.recentKinds.slice(-2), fallback.kind];
+            source = fallback;
+            setUiRelay({
+              sourceKey: d.sourceKey,
+              targetKey: null,
+              phase: "working",
+              artifact: d.artifact,
+            });
+          }
+        }
+
+        if (source && d.phase === "working" && d.phaseElapsed >= WORK_SECONDS) {
+          const next = pickNextTarget(source, cards, dims.width, d.queuedTargetKey, d.recentKinds);
+          d.queuedTargetKey = null;
+          if (next) {
+            const payload = getHandoffPayload(source.kind, next.kind);
+            d.targetKey = next.key;
+            d.phase = "transmitting";
+            d.phaseElapsed = 0;
+            d.artifact = payload.artifact;
+            setUiRelay({
+              sourceKey: d.sourceKey,
+              targetKey: d.targetKey,
+              phase: "transmitting",
+              artifact: d.artifact,
+            });
+          } else {
+            d.phaseElapsed = 0;
+          }
+        } else if (d.phase === "transmitting" && d.phaseElapsed >= TRANSMIT_SECONDS) {
+          const dst = d.targetKey ? cards.find((c) => c.key === d.targetKey) ?? null : null;
+          if (source && dst) {
+            const ports = resolveFacingPorts(source, dst);
+            d.ripple = { x: ports.p3.x, y: ports.p3.y, age: 0 };
+            d.linger = { fromKey: source.key, toKey: dst.key, age: 0 };
+          }
+          const arrived = dst ?? source;
+          if (arrived) {
+            d.sourceKey = arrived.key;
+            d.targetKey = null;
+            d.phase = "working";
+            d.phaseElapsed = 0;
+            d.recentKinds = [...d.recentKinds.slice(-2), arrived.kind];
+            setUiRelay({
+              sourceKey: d.sourceKey,
+              targetKey: null,
+              phase: "working",
+              artifact: d.artifact,
+            });
+          }
+        }
+      }
+
+      drawNeuralStageFrame(ctx, dims.width, dims.height, cards, d);
+      if (active) {
+        rafId = requestAnimationFrame(stepFrame);
+      } else {
+        rafId = 0;
+      }
+    };
+
+    const stopActivity = observeCanvasActivity(container, (isActive) => {
+      active = isActive;
+      if (isActive && rafId === 0) {
+        lastTime = 0;
+        rafId = requestAnimationFrame(stepFrame);
+      } else if (!isActive && rafId !== 0) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+        lastTime = 0;
+      }
+    });
+
+    if (rafId === 0) {
+      rafId = requestAnimationFrame(stepFrame);
+    }
+
+    return () => {
+      stopActivity();
+      ro.disconnect();
+      if (rafId !== 0) cancelAnimationFrame(rafId);
+    };
+  }, []);
+
+  const getTileVisualState = (
+    cardKey: string,
+    rowIndex: 1 | 2,
+    copyIndex: number,
+    slotIndex: number,
+  ): TileActivityState => {
+    if (!uiRelay.sourceKey) {
+      // Pre-hydration SSR default: light Studio & Cinema cleanly before first rAF mounts
+      return rowIndex === 1 && copyIndex === 0 && (slotIndex === 1 || slotIndex === 2)
+        ? slotIndex === 1
+          ? "active"
+          : "receiving"
+        : "dimmed";
+    }
+    if (uiRelay.phase === "transmitting") {
+      if (cardKey === uiRelay.sourceKey) return "sending";
+      if (cardKey === uiRelay.targetKey) return "receiving";
+      return "dimmed";
+    }
+    return cardKey === uiRelay.sourceKey ? "active" : "dimmed";
+  };
+
   return (
     <div
+      ref={containerRef}
       className="relative h-full w-full overflow-hidden bg-[#120A00] select-none [contain:layout_style_paint]"
-      aria-label="Nexus extension previews gallery"
+      aria-label="Nexus interconnected extension previews gallery"
     >
       {/* 3D perspective stage angled toward the right particle canvas */}
       <div
-        className="absolute inset-0 flex items-start justify-start"
+        className="relative z-10 flex h-full w-full items-start justify-start"
         style={{ perspective: "1200px", perspectiveOrigin: "84% 48%" }}
       >
         <div
-          className="-mt-1 -ml-6 flex w-full shrink-0 flex-col gap-2.5 pt-1 sm:-ml-6 sm:gap-3.5 sm:pt-2 lg:mt-0 lg:-ml-8 lg:gap-4 lg:pt-[70px] xl:pt-[74px]"
+          className="-mt-1 -ml-6 flex w-full shrink-0 flex-col gap-3 pt-1 sm:-ml-6 sm:gap-4 sm:pt-2 lg:mt-0 lg:-ml-8 lg:gap-6 lg:pt-[70px] xl:pt-[74px]"
           style={{
             transform: "rotateY(16deg) rotateX(1deg)",
             transformOrigin: "left center",
           }}
         >
-          {/* Row 1 — Glides LEFT */}
-          <div data-gallery-row="1" className="gallery-row-left flex w-max" style={{ animationDelay: "-16s" }}>
-            {COPIES.map((copyIndex) => renderRowSet(1, copyIndex))}
-          </div>
-
-          {/* Row 2 — Glides RIGHT */}
-          <div data-gallery-row="2" className="gallery-row-right flex w-max" style={{ animationDelay: "-86s" }}>
-            {COPIES.map((copyIndex) => renderRowSet(2, copyIndex))}
-          </div>
+          {([1, 2] as const).map((rowIndex) => (
+            <div
+              key={rowIndex}
+              data-gallery-row={rowIndex}
+              className={`${rowIndex === 1 ? "gallery-row-left" : "gallery-row-right"} flex w-max`}
+              style={{ animationDelay: rowIndex === 1 ? "-20s" : "-86s" }}
+            >
+              {COPIES.map((copyIndex) => (
+                <div
+                  key={copyIndex}
+                  aria-hidden={copyIndex > 0 ? true : undefined}
+                  className="flex shrink-0 gap-3 pr-3 sm:gap-4 sm:pr-4 lg:gap-6 lg:pr-6"
+                >
+                  {GALLERY_ROWS[rowIndex].map((kind, slotIdx) => {
+                    const cardKey = `${rowIndex}-${copyIndex}-${slotIdx}`;
+                    const tileState = getTileVisualState(cardKey, rowIndex, copyIndex, slotIdx);
+                    const artifact = tileState === "dimmed" ? null : uiRelay.artifact;
+                    return (
+                      <div
+                        key={cardKey}
+                        ref={(el) => registerCard(cardKey, el, kind, rowIndex)}
+                        className={`${CARD_SLOT_CLASS} pointer-events-auto cursor-pointer`}
+                        data-gallery-card={copyIndex === 0 ? `${rowIndex}-${kind}` : undefined}
+                      >
+                        <ActiveExtensionTile
+                          kind={kind}
+                          tileState={tileState}
+                          handoffArtifact={artifact}
+                          onSelect={() => handleCardSelect(cardKey)}
+                        />
+                      </div>
+                    );
+                  })}
+                </div>
+              ))}
+            </div>
+          ))}
         </div>
       </div>
 
+      {/* Braided golden neural conduits & traveling singularity dot overlay */}
+      <canvas
+        ref={canvasRef}
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-20 h-full w-full"
+      />
+
       {/* Right-edge #120A00 recession fade toward the spinning particle logo */}
       <div
-        className="pointer-events-none absolute inset-0 hidden lg:block"
+        className="pointer-events-none absolute inset-0 z-30 hidden lg:block"
         style={{
           background:
             "linear-gradient(to right, rgba(18, 10, 0, 0) 0%, rgba(18, 10, 0, 0.04) 60%, rgba(18, 10, 0, 0.56) 80%, #120A00 94%, #120A00 100%)",
@@ -384,21 +771,21 @@ export function PerspectiveExtensionGallery() {
         aria-hidden="true"
       />
 
-      {/* Mobile top edge feather so the gallery emerges smoothly below the architectural menu bar */}
+      {/* Mobile top edge feather so the gallery emerges smoothly below the glass menu bar */}
       <div
-        className="pointer-events-none absolute inset-x-0 top-0 h-8 bg-gradient-to-b from-[#120A00] via-[#120A00]/45 to-transparent lg:hidden"
+        className="pointer-events-none absolute inset-x-0 top-0 z-30 h-8 bg-gradient-to-b from-[#120A00] via-[#120A00]/45 to-transparent lg:hidden"
         aria-hidden="true"
       />
 
       {/* Mobile lower #120A00 edge blend transition */}
       <div
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-[#120A00] via-[#120A00]/55 to-transparent lg:hidden"
+        className="pointer-events-none absolute inset-x-0 bottom-0 z-30 h-14 bg-gradient-to-t from-[#120A00] via-[#120A00]/55 to-transparent lg:hidden"
         aria-hidden="true"
       />
 
       {/* Desktop lower #120A00 negative space carving wide unobstructed room above/around headline + waitlist */}
       <div
-        className="pointer-events-none absolute inset-x-0 bottom-0 hidden h-[46%] lg:block"
+        className="pointer-events-none absolute inset-x-0 bottom-0 z-30 hidden h-[46%] lg:block"
         style={{
           background:
             "linear-gradient(to top, #120A00 0%, #120A00 36%, rgba(18, 10, 0, 0.88) 58%, rgba(18, 10, 0, 0.34) 80%, rgba(18, 10, 0, 0) 100%)",
