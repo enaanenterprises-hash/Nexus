@@ -8,72 +8,93 @@ export type GalleryNodeId =
   | "storage"
   | "forge";
 
-export type TileActivityState = "dimmed" | "receiving" | "active" | "sending";
+export type TileActivityState = "dimmed" | "warming" | "active";
 
 export interface GalleryNodeMeta {
   title: string;
-  subtitle: string;
-  monogram: string;
-  statusKind: "live" | "node";
-  defaultOutput: string;
+  metricIdle: string;
+  metricActive: string;
+  caption: string;
+  /** Normalized card-local interior start point [nx, ny] for the shared work particle. */
+  workStart: readonly [number, number];
+  /** Normalized card-local interior end point [nx, ny] for the shared work particle. */
+  workEnd: readonly [number, number];
+  /** Slight vertical arc offset in normalized card height during work sweep. */
+  workArcY: number;
 }
 
 export const GALLERY_NODE_META: Record<GalleryNodeId, GalleryNodeMeta> = {
   studio: {
     title: "Studio",
-    subtitle: "Multi-Track Stems",
-    monogram: "St",
-    statusKind: "live",
-    defaultOutput: "Take 03 · 48kHz",
+    metricIdle: "48 kHz",
+    metricActive: "00:12.8",
+    caption: "Capturing Take 03 stems",
+    workStart: [0.16, 0.56],
+    workEnd: [0.86, 0.56],
+    workArcY: -0.04,
   },
   cinema: {
     title: "Cinema",
-    subtitle: "Timeline Video Studio",
-    monogram: "Cn",
-    statusKind: "live",
-    defaultOutput: "Plate · 4K RAW",
+    metricIdle: "4K · 24fps",
+    metricActive: "01:14:22",
+    caption: "Syncing A1 stem cut",
+    workStart: [0.14, 0.78],
+    workEnd: [0.86, 0.78],
+    workArcY: -0.02,
   },
   command: {
     title: "Command",
-    subtitle: "Rules & Daily Flow",
-    monogram: "Cm",
-    statusKind: "live",
-    defaultOutput: "Cue · Synced",
+    metricIdle: "3 rules",
+    metricActive: "14:00",
+    caption: "Routing studio → cut",
+    workStart: [0.14, 0.56],
+    workEnd: [0.86, 0.56],
+    workArcY: -0.03,
   },
   ledger: {
     title: "Ledger",
-    subtitle: "Finance & Allocation",
-    monogram: "Lg",
-    statusKind: "node",
-    defaultOutput: "Cap · $43.2k",
+    metricIdle: "$42,810",
+    metricActive: "$43,190",
+    caption: "Reconciling Q4 allocation",
+    workStart: [0.12, 0.74],
+    workEnd: [0.88, 0.34],
+    workArcY: -0.06,
   },
   optics: {
     title: "Optics",
-    subtitle: "Non-Destructive Darkroom",
-    monogram: "Op",
-    statusKind: "live",
-    defaultOutput: "Alpine · 24k LUT",
+    metricIdle: "+0.4 EV",
+    metricActive: "+0.6 EV",
+    caption: "Developing RAW contrast",
+    workStart: [0.14, 0.56],
+    workEnd: [0.86, 0.56],
+    workArcY: -0.04,
   },
   research: {
     title: "Research",
-    subtitle: "Reader & Synthesis",
-    monogram: "Re",
-    statusKind: "live",
-    defaultOutput: "3 Citations",
+    metricIdle: "4 refs",
+    metricActive: "Cue ready",
+    caption: "Distilling 3 citations",
+    workStart: [0.14, 0.54],
+    workEnd: [0.84, 0.54],
+    workArcY: -0.02,
   },
   storage: {
     title: "Vault",
-    subtitle: "Encrypted Storage",
-    monogram: "Vt",
-    statusKind: "live",
-    defaultOutput: "Master · Sealed",
+    metricIdle: "2.4 GB",
+    metricActive: "Sealed",
+    caption: "Sealing Alpine_Cut.mp4",
+    workStart: [0.14, 0.46],
+    workEnd: [0.86, 0.46],
+    workArcY: -0.02,
   },
   forge: {
     title: "Forge",
-    subtitle: "Capability Bus",
-    monogram: "Fg",
-    statusKind: "node",
-    defaultOutput: "Bus Patch",
+    metricIdle: "+14 −3",
+    metricActive: "+18 −3",
+    caption: "Verifying cinema:sync",
+    workStart: [0.14, 0.58],
+    workEnd: [0.86, 0.58],
+    workArcY: -0.02,
   },
 };
 
@@ -92,39 +113,3 @@ export const PREFERRED_TARGETS: Record<GalleryNodeId, readonly GalleryNodeId[]> 
   research: ["studio", "command", "forge"],
   forge: ["studio", "cinema", "optics"],
 };
-
-const PAIR_PAYLOADS: Partial<Record<`${GalleryNodeId}->${GalleryNodeId}`, { artifact: string; verb: string }>> = {
-  "studio->cinema": { artifact: "Take 03 · 48kHz", verb: "Syncing stem" },
-  "studio->optics": { artifact: "Take 03 · WAV", verb: "Routing take" },
-  "studio->storage": { artifact: "Take 03 · WAV", verb: "Routing take" },
-  "studio->command": { artifact: "Take 03 · WAV", verb: "Routing take" },
-  "cinema->optics": { artifact: "Frame · 4K RAW", verb: "Grading plate" },
-  "cinema->storage": { artifact: "Alpine_Cut.mp4", verb: "Sealing cut" },
-  "cinema->command": { artifact: "Review Cut v4", verb: "Posting review" },
-  "optics->cinema": { artifact: "Alpine · 24k LUT", verb: "Applying grade" },
-  "optics->storage": { artifact: "Valley · Graded", verb: "Archiving DNG" },
-  "storage->command": { artifact: "Release Master", verb: "Scheduling" },
-  "storage->cinema": { artifact: "B-Roll Stems", verb: "Mounting clips" },
-  "command->ledger": { artifact: "Receipt · $380", verb: "Logging spend" },
-  "command->studio": { artifact: "Session Brief", verb: "Arming stems" },
-  "ledger->research": { artifact: "Q4 Forecast", verb: "Updating brief" },
-  "ledger->command": { artifact: "Q4 Forecast", verb: "Updating brief" },
-  "research->studio": { artifact: "Cue Script", verb: "Loading markers" },
-  "research->command": { artifact: "3 Citations", verb: "Briefing day" },
-  "research->forge": { artifact: "Bus Contract", verb: "Verifying scope" },
-  "forge->studio": { artifact: "Node Patch", verb: "Hot-reloading" },
-  "forge->cinema": { artifact: "Node Patch", verb: "Hot-reloading" },
-  "forge->optics": { artifact: "Node Patch", verb: "Hot-reloading" },
-};
-
-export function getHandoffPayload(
-  from: GalleryNodeId,
-  to: GalleryNodeId,
-): { artifact: string; verb: string } {
-  return (
-    PAIR_PAYLOADS[`${from}->${to}`] ?? {
-      artifact: GALLERY_NODE_META[from].defaultOutput,
-      verb: "Routed via bus",
-    }
-  );
-}

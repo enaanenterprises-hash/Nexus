@@ -675,84 +675,6 @@ textarea {
   animation: gallery-marquee-right 114s linear infinite;
 }
 
-/* Living extension tile micro-animations — GPU-only, paused when dimmed */
-@keyframes tile-playhead-sweep {
-  0% {
-    transform: translate3d(8%, 0, 0);
-  }
-  100% {
-    transform: translate3d(92%, 0, 0);
-  }
-}
-
-@keyframes tile-stem-pulse {
-  0%,
-  100% {
-    transform: scaleY(0.68);
-  }
-  45% {
-    transform: scaleY(1.12);
-  }
-  75% {
-    transform: scaleY(0.84);
-  }
-}
-
-@keyframes tile-clip-dock {
-  0% {
-    opacity: 0.25;
-    transform: translate3d(-8px, -2px, 0) scale(0.96);
-  }
-  100% {
-    opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-}
-
-@keyframes tile-reticle-glide {
-  0%,
-  100% {
-    transform: translate3d(-50%, -50%, 0) scale(1);
-  }
-  50% {
-    transform: translate3d(-34%, -58%, 0) scale(1.08);
-  }
-}
-
-@keyframes tile-bar-fill {
-  0% {
-    transform: scaleX(0.18);
-  }
-  100% {
-    transform: scaleX(1);
-  }
-}
-
-[data-tile-active="true"] .tile-anim-playhead {
-  animation: tile-playhead-sweep 1.85s linear infinite;
-  will-change: transform;
-}
-
-[data-tile-active="true"] .tile-anim-stem {
-  transform-origin: center;
-  animation: tile-stem-pulse 1.05s cubic-bezier(0.22, 1, 0.36, 1) infinite;
-  will-change: transform;
-}
-
-[data-tile-active="true"] .tile-anim-dock {
-  animation: tile-clip-dock 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-[data-tile-active="true"] .tile-anim-reticle {
-  animation: tile-reticle-glide 2.2s ease-in-out infinite;
-  will-change: transform;
-}
-
-[data-tile-active="true"] .tile-anim-fill {
-  transform-origin: left center;
-  animation: tile-bar-fill 850ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
 /* Precision flat logo aperture micro-rotation */
 .nexus-flat-mark .nexus-mark-rotor {
   transform-origin: 53.3px 53.37px;
@@ -951,12 +873,7 @@ button:hover .nexus-flat-mark .nexus-mark-rotor {
   .gallery-row-left,
   .gallery-row-right,
   .gallery-row-left-slow,
-  .gallery-row-right-slow,
-  [data-tile-active="true"] .tile-anim-playhead,
-  [data-tile-active="true"] .tile-anim-stem,
-  [data-tile-active="true"] .tile-anim-dock,
-  [data-tile-active="true"] .tile-anim-reticle,
-  [data-tile-active="true"] .tile-anim-fill {
+  .gallery-row-right-slow {
     animation: none;
     transform: none;
     will-change: auto;
