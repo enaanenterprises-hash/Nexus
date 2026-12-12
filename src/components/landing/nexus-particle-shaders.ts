@@ -447,6 +447,7 @@ ${dustChunk}
 ${trajectoryChunk}
 
 void applyNetworkCanopy(
+  ivec2 cell,
   uint id,
   vec4 seed,
   vec4 netTarget,
@@ -464,8 +465,8 @@ void applyNetworkCanopy(
 
   if (w >= 29.0) {
     // Top-Left Orb split stream: swirls into the Orb's ember rim and hands off smoothly to live CrystalizedBall
-    float ang = (w - 30.0) + uCascadeTime * (0.85 + 0.45 * random(id * 31u + 7u));
-    docPos += vec2(cos(ang), -sin(ang)) * (0.75 * settleWeight);
+    float ang = (w - 30.0) + uCascadeTime * (0.95 + 0.48 * random(id * 31u + 7u));
+    docPos += vec2(cos(ang), -sin(ang)) * (0.85 * settleWeight);
     bool isOrbRim = netTarget.z > 0.72;
     float handoff = smoothstep(0.84, 0.99, uStory);
     netGain = isOrbRim ? mix(1.24, 0.52, handoff) : mix(0.92, 0.24, handoff);
@@ -473,46 +474,51 @@ void applyNetworkCanopy(
     netColor = mix(uGoldTones[2], uGoldTones[4], isOrbRim ? 0.74 : 0.36);
     return;
   } else if (w >= 19.0) {
-    // Central molten Singularity Core (concentrated bright rim + swirling amber heart)
-    float ang = (w - 20.0) + uCascadeTime * (0.38 + 0.28 * random(id * 31u + 3u));
-    float breath = 1.0 + sin(uCascadeTime * 1.4 + seed.y * 6.2831853) * (0.55 + uNetState.z * 0.85);
-    docPos += vec2(cos(ang), -sin(ang)) * (1.1 + breath * 1.1) * settleWeight;
+    // Central molten Singularity Core (lively swirling amber rim & breathing nucleus)
+    float ang = (w - 20.0) + uCascadeTime * (0.85 + 0.55 * random(id * 31u + 3u));
+    float breath = 1.0 + sin(uCascadeTime * 1.7 + seed.y * 6.2831853) * (0.65 + uNetState.z * 0.85);
+    docPos += vec2(cos(ang), -sin(ang)) * (1.4 + breath * 1.5) * settleWeight;
     if (netTarget.z > 0.72) {
-      netGain = 0.82 + uNetState.z * 0.16;
-      netSize = 0.86;
+      netGain = 0.88 + uNetState.z * 0.16;
+      netSize = 0.88;
       netColor = mix(uGoldTones[2], uGoldTones[3], 0.68);
     } else {
-      netGain = 0.42 + uNetState.z * 0.14;
-      netSize = 0.72;
+      netGain = 0.46 + uNetState.z * 0.14;
+      netSize = 0.74;
       netColor = mix(uGoldTones[1], uGoldTones[2], 0.55);
     }
   } else if (w >= 9.0) {
-    // 50 Branch Node Particle Orbs (concentrated glowing perimeter ring + inner core)
+    // 50 Branch Node Particle Orbs (continuous gentle orbital rotation + subtle breathing halo)
     float nodeIdx = floor(netTarget.z + 0.05);
     bool isRim = (netTarget.z - nodeIdx) > 0.25;
     bool isHovered = uNetState.x >= -0.5 && abs(nodeIdx - uNetState.x) < 0.35;
     bool isActive = uNetState.y >= -0.5 && abs(nodeIdx - uNetState.y) < 0.35;
     bool isHighlighted = isHovered || isActive;
 
-    float ang = (w - 10.0) + uCascadeTime * (isHighlighted ? 0.95 : 0.55);
-    float expandPx = isHighlighted ? 2.6 : (0.45 + 0.45 * sin(uCascadeTime * 1.8 + seed.y * 6.2831853));
+    float spinSpeed = isHighlighted ? 1.35 : (0.85 + 0.38 * random(id * 31u + 5u));
+    float ang = (w - 10.0) + uCascadeTime * spinSpeed;
+    float expandPx = isHighlighted ? 2.8 : (0.65 + 0.60 * sin(uCascadeTime * 2.0 + seed.y * 6.2831853));
     docPos += vec2(cos(ang), -sin(ang)) * expandPx * settleWeight;
 
     if (isRim) {
-      netGain = isHighlighted ? 1.75 : 1.12;
-      netSize = isHighlighted ? 1.12 : 0.88;
-      netColor = isHighlighted ? uGoldTones[4] : mix(uGoldTones[3], uGoldTones[4], 0.54);
+      netGain = isHighlighted ? 1.78 : 1.15;
+      netSize = isHighlighted ? 1.14 : 0.90;
+      netColor = isHighlighted ? uGoldTones[4] : mix(uGoldTones[3], uGoldTones[4], 0.56);
     } else {
-      netGain = isHighlighted ? 0.95 : 0.46;
-      netSize = isHighlighted ? 0.86 : 0.72;
-      netColor = mix(goldCol, uGoldTones[3], 0.38);
+      netGain = isHighlighted ? 0.98 : 0.48;
+      netSize = isHighlighted ? 0.88 : 0.74;
+      netColor = mix(goldCol, uGoldTones[3], 0.40);
     }
   } else if (w >= 3.8) {
-    // Live Inter-Node Bridges (Studio <-> Cinema, Brief <-> Focus)
+    // Live Inter-Node Bridges (continuous dual-direction synaptic packets while idle)
     float rawAng = (w - 4.0) / 0.7 - 3.14159265;
-    float phaseFlow = fract(uCascadeTime * 0.22 + seed.y) - 0.5;
-    docPos += vec2(cos(rawAng), -sin(rawAng)) * (phaseFlow * 20.0 * settleWeight);
+    float dirSign = (id % 2u) == 0u ? 1.0 : -1.0;
+    float bridgeU = fract(uCascadeTime * (0.44 + 0.16 * random(id * 29u + 7u)) + seed.y);
+    float bridgeBell = sin(3.14159265 * bridgeU);
+    vec2 bridgeDir = vec2(cos(rawAng), -sin(rawAng));
+    docPos += bridgeDir * (dirSign * (bridgeU - 0.5) * 44.0 * settleWeight);
 
+    float packetWave = pow(0.5 + 0.5 * sin(uCascadeTime * 3.0 - bridgeU * 6.2831853), 4.0);
     float fromIdx = floor(netTarget.z + 0.005);
     float toIdx = floor(fract(netTarget.z + 0.005) * 100.0 + 0.5);
     bool activeBridge = uNetState.w >= 0.0 && (
@@ -521,49 +527,76 @@ void applyNetworkCanopy(
       abs(fromIdx - uNetPulseNodes.y) < 0.4 ||
       abs(toIdx - uNetPulseNodes.y) < 0.4
     );
-    netGain = activeBridge ? 1.42 : (0.86 + uNetState.z * 0.16);
-    netSize = activeBridge ? 0.92 : 0.80;
-    netColor = activeBridge ? uGoldTones[4] : mix(goldCol, uGoldTones[3], 0.62);
+    netGain = (activeBridge ? 1.46 : (0.86 + uNetState.z * 0.16)) + 0.34 * packetWave * bridgeBell;
+    netSize = activeBridge ? 0.94 : mix(0.78, 0.90, packetWave);
+    netColor = activeBridge ? uGoldTones[4] : mix(goldCol, uGoldTones[4], 0.48 + 0.34 * packetWave);
   } else if (w < -5.0) {
-    // Delicate Ambient Canopy Stardust
-    float tLive = uCascadeTime * (0.36 + 0.24 * seed.y);
-    docPos += vec2(sin(tLive * 1.4 + seed.y * 19.0), cos(tLive * 1.1 + seed.y * 13.0)) * (3.8 * settleWeight);
-    netGain = 0.34;
-    netSize = 0.62;
-    netColor = mix(uGoldTones[0], goldCol, 0.5);
+    // Ambient Canopy Stardust: calm upward-outward organic drift
+    float tLive = uCascadeTime * (0.55 + 0.30 * seed.y);
+    docPos += vec2(sin(tLive * 1.4 + seed.y * 19.0), cos(tLive * 1.1 + seed.y * 13.0)) * (8.5 * settleWeight);
+    netGain = 0.36;
+    netSize = 0.64;
+    netColor = mix(uGoldTones[0], goldCol, 0.52);
   } else {
-    // Primary Canopy Silk Filaments & Feathered Tails
-    float phaseFlow = fract(uCascadeTime * 0.13 + seed.y) - 0.5;
-    docPos += vec2(cos(w), -sin(w)) * (phaseFlow * 12.0 * settleWeight);
-
+    // Primary Canopy Silk Filaments & Feathered Tails: continuous luminous outward current even at idle
+    vec2 flowDir = vec2(cos(w), -sin(w));
+    vec2 flowPerp = vec2(-flowDir.y, flowDir.x);
+    float rFlow = random(id * 19u + 5u);
     float targetNode = floor(netTarget.z + 0.001);
     bool branchLit =
       (uNetState.x >= -0.5 && abs(targetNode - uNetState.x) < 0.35) ||
       (uNetState.y >= -0.5 && abs(targetNode - uNetState.y) < 0.35);
-    netGain = branchLit ? 1.18 : 0.58;
-    netSize = branchLit ? 0.84 : 0.72;
-    netColor = branchLit ? mix(uGoldTones[3], uGoldTones[4], 0.55) : goldCol;
+
+    if (rFlow < 0.36) {
+      // Flowing energy motes streaming continuously from Core up through every branch
+      float streamU = fract(uCascadeTime * (0.42 + 0.24 * random(id * 29u + 11u)) + seed.y);
+      float streamBell = sin(3.14159265 * streamU);
+      docPos +=
+        flowDir * ((streamU - 0.5) * 54.0 * settleWeight) +
+        flowPerp * (sin(streamU * 6.2831853 + seed.z * 5.0) * 1.6 * settleWeight);
+      netGain = (branchLit ? 1.28 : 0.72) + 0.42 * streamBell;
+      netSize = mix(0.74, 0.90, streamBell);
+      netColor = mix(goldCol, uGoldTones[4], branchLit ? 0.68 : 0.52 * streamBell);
+    } else {
+      // Structural silk backbone with steady gentle travel + outward wave shimmer
+      float phaseFlow = fract(uCascadeTime * 0.24 + seed.y) - 0.5;
+      float swayPerp = sin(uCascadeTime * 1.15 + seed.y * 17.0) * 1.3;
+      docPos += (flowDir * (phaseFlow * 24.0) + flowPerp * swayPerp) * settleWeight;
+
+      float branchU = fract(netTarget.z);
+      float wave = pow(0.5 + 0.5 * sin(uCascadeTime * 2.1 - branchU * 7.5 + targetNode * 0.45), 3.0);
+      netGain = (branchLit ? 1.18 : 0.58) + wave * 0.28;
+      netSize = branchLit ? 0.85 : mix(0.72, 0.80, wave);
+      netColor = branchLit ? mix(uGoldTones[3], uGoldTones[4], 0.55) : mix(goldCol, uGoldTones[3], wave * 0.34);
+    }
   }
 
-  // Interactive cursor micro-swirl inside the pure-particle canopy
+  // Hero-style liquid spring-curl stir displacement (softened so 50-node structure holds cleanly)
+  if (uStirred > 0.5 && uStory > 0.78) {
+    vec2 netOffPx = texelFetch(tOffset, cell, 0).xy * 100.0;
+    float stirFade = smoothstep(0.78, 0.96, uStory) * settleWeight;
+    docPos += netOffPx * stirFade;
+    float dispEnergy = clamp(length(netOffPx) / 22.0, 0.0, 1.0) * stirFade;
+    netGain += dispEnergy * 0.48;
+    netColor = mix(netColor, uGoldTones[4], dispEnergy * 0.52);
+  }
+
+  // Subtle warm proximity halo directly under cursor
   if (uNetPointerDoc.z > 0.5 && settleWeight > 0.05) {
     vec2 dPtr = docPos - uNetPointerDoc.xy;
     float ptrDist = length(dPtr);
-    float ptrFall = exp(-(ptrDist * ptrDist) / (76.0 * 76.0)) * settleWeight;
+    float ptrFall = exp(-(ptrDist * ptrDist) / (82.0 * 82.0)) * settleWeight;
     if (ptrFall > 0.004) {
-      vec2 radialDir = ptrDist > 1.0 ? dPtr / ptrDist : vec2(0.0, -1.0);
-      vec2 tangDir = vec2(-radialDir.y, radialDir.x);
-      docPos += (radialDir * 4.5 + tangDir * 2.5) * ptrFall;
-      netGain += ptrFall * 0.36;
-      netColor = mix(netColor, uGoldTones[4], ptrFall * 0.45);
+      netGain += ptrFall * 0.22;
+      netColor = mix(netColor, uGoldTones[4], ptrFall * 0.25);
     }
   }
 
   // Radial gold pulse wave expanding from Singularity Core when node or prompt triggers
   if (uNetState.w >= 0.0 && settleWeight > 0.05) {
-    float waveR = uNetState.w * 480.0;
+    float waveR = uNetState.w * 540.0;
     float dCore = length(docPos - uNetPulseNodes.zw);
-    float waveBand = exp(-pow((dCore - waveR) / 58.0, 2.0)) * (1.0 - uNetState.w) * settleWeight;
+    float waveBand = exp(-pow((dCore - waveR) / 62.0, 2.0)) * (1.0 - uNetState.w) * settleWeight;
     netGain += waveBand * 0.78;
     netColor = mix(netColor, uGoldTones[4], waveBand * 0.68);
   }
@@ -728,7 +761,7 @@ void main() {
     float netSize = 1.0;
     vec3 netColor = goldCol;
     if (settleWeight > 0.005) {
-      applyNetworkCanopy(id, seed, netTarget, goldCol, settleWeight, trajDoc, netGain, netSize, netColor);
+      applyNetworkCanopy(cell, id, seed, netTarget, goldCol, settleWeight, trajDoc, netGain, netSize, netColor);
     }
 
     vec2 screen = docToWebgl(trajDoc);
@@ -840,7 +873,7 @@ void main() {
     float netSize = 0.74;
     vec3 netColor = goldCol;
     if (settleWeight > 0.005) {
-      applyNetworkCanopy(id, seed, netTarget, goldCol, settleWeight, trajDoc, netGain, netSize, netColor);
+      applyNetworkCanopy(cell, id, seed, netTarget, goldCol, settleWeight, trajDoc, netGain, netSize, netColor);
     }
 
     screen = docToWebgl(trajDoc);
@@ -967,9 +1000,12 @@ uniform sampler2D tHome;
 uniform sampler2D tSeed;
 uniform sampler2D tOffset;
 uniform sampler2D tVelocity;
+uniform sampler2D tNetworkTarget;
 uniform float uDt;
 uniform float uReset;
+uniform float uStirMode;
 uniform float uLogoCount;
+uniform float uTotalCount;
 uniform vec4 uBrush;
 uniform float uBrushPower;
 uniform vec4 uKick;
@@ -992,7 +1028,79 @@ vec3 swirl(vec3 p) {
 void main() {
   ivec2 cell = ivec2(gl_FragCoord.xy);
   uint id = uint(cell.y * ${STATE_WIDTH} + cell.x);
-  if (uReset > 0.5 || id >= uint(uLogoCount)) {
+  if (uReset > 0.5) {
+    outOffset = vec4(0.0);
+    outVelocity = vec4(0.0);
+    return;
+  }
+
+  // Mode 1: Softer structure-preserving Network Canopy liquid stir physics (100px units)
+  if (uStirMode >= 0.5) {
+    if (id >= uint(uTotalCount)) {
+      outOffset = vec4(0.0);
+      outVelocity = vec4(0.0);
+      return;
+    }
+    vec4 netTarget = texelFetch(tNetworkTarget, cell, 0);
+    if (netTarget.w >= 29.0) {
+      outOffset = vec4(0.0);
+      outVelocity = vec4(0.0);
+      return;
+    }
+    float roleFlex = netTarget.w >= 19.0 ? 0.32 : (netTarget.w >= 9.0 ? 0.42 : 1.0);
+    vec3 base = vec3(netTarget.xy * 0.01, 0.0);
+    vec3 o = texelFetch(tOffset, cell, 0).xyz;
+    vec3 v = texelFetch(tVelocity, cell, 0).xyz;
+    vec3 p = base + o;
+
+    vec2 gap = p.xy - uBrush.xy;
+    float gapSq = dot(gap, gap);
+    float touch = exp(-gapSq / 0.58) * uBrushPower;
+    vec2 pushDir = gap / max(sqrt(gapSq), 0.05);
+    float brushSpd = min(length(uBrush.zw), 3.4);
+    vec3 scatterVel = vec3(
+      uBrush.zw * 0.44 + pushDir * (0.28 * brushSpd + 0.06),
+      (random(id * 11u + 3u) - 0.5) * 0.16 * brushSpd
+    ) * roleFlex;
+
+    float k = mix(15.0, 24.0, random(id * 7u + 11u)) * (1.0 + 1.8 * dot(o, o));
+    float kActive = k * (1.0 - 0.30 * clamp(touch, 0.0, 1.0));
+    vec3 acc = -kActive * o - 2.18 * sqrt(kActive) * v;
+    acc += (scatterVel - v) * touch * 10.5;
+
+    float pace = length(v);
+    if (pace > 1e-4) {
+      vec3 heading = v / pace;
+      vec3 curl = swirl(vec3(p.xy * 1.4, p.z));
+      acc += (curl - heading * dot(curl, heading)) * min(pace, 1.35) * 0.72 * roleFlex;
+    }
+
+    if (uKick.z > 0.0) {
+      vec2 radial = p.xy - uKick.xy;
+      float rDist = max(length(radial), 0.06);
+      float near = exp(-dot(radial, radial) / 1.4);
+      vec2 tangent = vec2(-radial.y, radial.x) / rDist;
+      vec3 blast = vec3((radial / rDist) * 0.45 + tangent * 0.40, 0.0);
+      v += blast * uKick.z * (0.12 + 0.72 * near) * roleFlex;
+    }
+
+    v += acc * uDt;
+    o += v * uDt;
+    o.z *= 0.92;
+
+    float maxReach = (0.17 + 0.11 * random(id * 13u + 17u)) * roleFlex;
+    float oLen = length(o);
+    if (oLen > 1e-4) {
+      float softLen = maxReach * tanh(oLen / maxReach);
+      o *= softLen / oLen;
+    }
+    outOffset = vec4(o, 1.0);
+    outVelocity = vec4(v, 1.0);
+    return;
+  }
+
+  // Mode 0: Original Hero Particle Logo liquid stir physics
+  if (id >= uint(uLogoCount)) {
     outOffset = vec4(0.0);
     outVelocity = vec4(0.0);
     return;

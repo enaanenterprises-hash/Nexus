@@ -69,7 +69,7 @@ export function GalleryFooter() {
     <footer
       id="gallery-footer"
       aria-label="Site footer"
-      className="border-t border-[#1B1512]/[0.08] bg-[#EDEAE4] text-[#1B1512]"
+      className="border-t border-[#130E0C]/[0.08] bg-[#EDEAE4] text-[#130E0C]"
     >
       {/* Band 1: Warm Paper Centered Vertical Editorial Navigation */}
       <div className="mx-auto flex max-w-[1360px] flex-col items-center px-6 pt-20 pb-10 sm:px-10 sm:pt-28 sm:pb-14">
@@ -78,7 +78,7 @@ export function GalleryFooter() {
             <Link
               key={link.href}
               href={link.href}
-              className="gal-link-underline font-editorial px-4 py-1 text-[clamp(2rem,4.3vw,3.35rem)] font-medium leading-[1.15] tracking-[-0.032em] text-[#1B1512] transition-colors duration-200 hover:text-[#524b45] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1B1512]"
+              className="gal-link-underline font-editorial px-4 py-1 text-[clamp(2rem,4.3vw,3.35rem)] font-medium leading-[1.15] tracking-[-0.032em] text-[#130E0C] transition-colors duration-200 hover:text-[#524b45] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#130E0C]"
             >
               {link.label}
             </Link>
@@ -100,7 +100,7 @@ export function GalleryFooter() {
                 x="600"
                 y="292"
                 textAnchor="middle"
-                fill="#1B1512"
+                fill="#130E0C"
                 style={{
                   fontFamily: "var(--font-display)",
                   fontSize: "388px",
@@ -117,21 +117,21 @@ export function GalleryFooter() {
 
       {/* Band 3: Ceremonial 3-Column Meta Row + Centered Legal & Live Status Bar */}
       <div className="mx-auto max-w-[1360px] px-6 sm:px-10">
-        <div className="grid grid-cols-1 items-center gap-8 border-t border-[#1B1512]/[0.09] py-9 md:grid-cols-3">
+        <div className="grid grid-cols-1 items-center gap-8 border-t border-[#130E0C]/[0.09] py-9 md:grid-cols-3">
           <div className="flex items-center justify-center gap-3 md:justify-start">
             <Link
               href="/"
               aria-label="Nexus Atelier home"
-              className="inline-flex items-center gap-2.5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1B1512]"
+              className="inline-flex items-center gap-2.5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#130E0C]"
             >
               <NexusMark className="h-8 w-8 shrink-0" />
-              <span className="font-editorial text-[16.5px] font-medium tracking-[-0.025em] text-[#1B1512]">Nexus Atelier</span>
+              <span className="font-editorial text-[16.5px] font-medium tracking-[-0.025em] text-[#130E0C]">Nexus Atelier</span>
             </Link>
           </div>
 
           <div className="gal-laurel-group flex items-center justify-center gap-3 text-center">
             <LaurelSprig />
-            <p className="font-editorial text-[16px] font-medium leading-[1.25] tracking-[-0.015em] text-[#1B1512] sm:text-[17px]">
+            <p className="font-editorial text-[16px] font-medium leading-[1.25] tracking-[-0.015em] text-[#130E0C] sm:text-[17px]">
               One room,
               <br />
               every workflow
@@ -145,12 +145,12 @@ export function GalleryFooter() {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2.5 border-t border-[#1B1512]/[0.07] py-6 text-[13px] text-[#665d55]">
+        <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2.5 border-t border-[#130E0C]/[0.07] py-6 text-[13px] text-[#665d55]">
           {LEGAL_LINKS.map((link) => (
             <Link
               key={link.href}
               href={link.href}
-              className="gal-link-underline transition-colors duration-150 hover:text-[#1B1512] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B1512]"
+              className="gal-link-underline transition-colors duration-150 hover:text-[#130E0C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#130E0C]"
             >
               {link.label}
             </Link>

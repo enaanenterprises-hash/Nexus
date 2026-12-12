@@ -563,6 +563,7 @@ export function NexusParticleLogo({
     const sharedDpr = { value: 1 };
     const sharedStory = { value: 0 };
     const sharedLogoCount = { value: 30072 };
+    const sharedTotalCount = { value: 31096 };
     const sharedHeroBottomDoc = { value: 900 };
     const sharedIsMobile = { value: 0 };
     const sharedCascadeTime = { value: 14.0 };
@@ -642,9 +643,12 @@ export function NexusParticleLogo({
       ...dustShared,
       tOffset: { value: blank },
       tVelocity: { value: blank },
+      tNetworkTarget: { value: blank },
       uDt: { value: 0.016 },
       uReset: { value: 1 },
+      uStirMode: { value: 0 },
       uLogoCount: sharedLogoCount,
+      uTotalCount: sharedTotalCount,
       uBrush: { value: [0, 0, 0, 0] },
       uBrushPower: { value: 0 },
       uKick: { value: [0, 0, 0, 0] },
@@ -1000,6 +1004,7 @@ export function NexusParticleLogo({
       if (!total) {
         dust = null;
         sharedLogoCount.value = 0;
+        sharedTotalCount.value = 0;
         return;
       }
       const data = buildLogoDust(total);
@@ -1007,6 +1012,7 @@ export function NexusParticleLogo({
       for (let i = 0; i < data.count; i++) indices[i] = i;
       const points = new Geometry(gl, { aIndex: { size: 1, data: indices } });
       sharedLogoCount.value = data.logoCount;
+      sharedTotalCount.value = data.count;
       const netInit = new Float32Array(STATE_WIDTH * data.rows * 4);
       const networkTex = dataTexture(netInit, data.rows);
       dust = {
@@ -1023,12 +1029,13 @@ export function NexusParticleLogo({
         clusterTargetDocs: new Float32Array(DISSOLVE_CLUSTERS * 2),
         mesh: new Mesh(gl, { mode: gl.POINTS, geometry: points, program: dustProgram }),
         dispMesh: dispProgram ? new Mesh(gl, { mode: gl.POINTS, geometry: points, program: dispProgram }) : null,
-        read: stirMesh ? stateTarget(data.logoRows) : null,
-        write: stirMesh ? stateTarget(data.logoRows) : null,
+        read: stirMesh ? stateTarget(data.rows) : null,
+        write: stirMesh ? stateTarget(data.rows) : null,
       };
       dustShared.tHome.value = dust.home;
       dustShared.tSeed.value = dust.seed;
       dustUniforms.tNetworkTarget.value = dust.networkTarget;
+      stirUniforms.tNetworkTarget.value = dust.networkTarget;
       resetStir();
       stirring = 0;
       updateNetworkTargets(true);
@@ -1077,6 +1084,7 @@ export function NexusParticleLogo({
 
     const pointer = { x: 0, y: 0, inside: false, fresh: true };
     const brush = { x: 0, y: 0, vx: 0, vy: 0 };
+    const netBrush = { x: 0, y: 0, vx: 0, vy: 0, fresh: true };
     const look = { x: 0, y: 0, vx: 0, vy: 0 };
 
     const getStageElement = () => {
@@ -1257,6 +1265,11 @@ export function NexusParticleLogo({
       updateClusterCurves(releaseSpin);
       phase = 'TO_NETWORK';
       setTransitioningAttr(true);
+      resetStir();
+      stirring = 0;
+      stirEnergy = 0;
+      pointer.fresh = true;
+      netBrush.fresh = true;
       transitionStartNow = -1;
       lastAppliedScrollY = -1;
       glideStartY = clamp(startY ?? window.scrollY, 0, Math.min(36, wsTop * 0.35));
@@ -1282,6 +1295,11 @@ export function NexusParticleLogo({
       const wsTop = getWorkspaceScrollTop();
       phase = 'TO_HERO';
       setTransitioningAttr(true);
+      resetStir();
+      stirring = 0;
+      stirEnergy = 0;
+      pointer.fresh = true;
+      netBrush.fresh = true;
       transitionStartNow = -1;
       lastAppliedScrollY = -1;
       glideStartY = clamp(startY ?? wsTop, Math.round(wsTop * 0.85), wsTop);
@@ -1298,6 +1316,11 @@ export function NexusParticleLogo({
       phase = 'NETWORK';
       storyClock = 1;
       setTransitioningAttr(false);
+      resetStir();
+      stirring = 0;
+      stirEnergy = 0;
+      pointer.fresh = true;
+      netBrush.fresh = true;
       transitionStartNow = -1;
       lastAppliedScrollY = -1;
       landGuardUntil = 0;
@@ -1453,8 +1476,51 @@ export function NexusParticleLogo({
       const brushSpeed = Math.hypot(brush.vx, brush.vy);
       const cap = brushSpeed > 2.6 ? 2.6 / brushSpeed : 1;
       const inLogo = Math.exp(-Math.max(0, Math.hypot(bx, by) - 1.02) * 2.2);
-      const brushPower = pointer.inside && nearActive ? strength * inLogo * presence : 0;
-      stirEnergy = stirEnergy * Math.exp(-dt / 0.62) + brushPower * Math.min(brushSpeed, 2.6) * dt;
+      const heroBrushPower = pointer.inside && nearActive ? strength * inLogo * presence : 0;
+
+      // Network Canopy Brush (in 100px-normalized stage-doc coords so 50-node structure holds crisply)
+      const inNetworkInteract =
+        storyClock > 0.82 && !reducedMotion && s.interactive && pointer.inside;
+      const netPxDoc = pointer.x;
+      const netPyDoc = pointer.y - stageTop;
+      const inNetStage =
+        netPxDoc >= cachedTargets.netOffsetX - 30 &&
+        netPxDoc <= cachedTargets.netOffsetX + cachedTargets.netWidth + 30 &&
+        netPyDoc >= cachedTargets.netOffsetY - 30 &&
+        netPyDoc <= cachedTargets.netOffsetY + cachedTargets.netHeight + 30;
+      const nbx = netPxDoc * 0.01;
+      const nby = netPyDoc * 0.01;
+      if (Math.hypot(nbx - netBrush.x, nby - netBrush.y) > 2.5) netBrush.fresh = true;
+      if (netBrush.fresh || storyClock <= 0.82) {
+        netBrush.x = nbx;
+        netBrush.y = nby;
+        netBrush.vx = 0;
+        netBrush.vy = 0;
+        netBrush.fresh = !pointer.inside || storyClock <= 0.82;
+      } else {
+        const netFollow = 1 - Math.exp(-dt / 0.055);
+        netBrush.vx += ((nbx - netBrush.x) / dt - netBrush.vx) * netFollow;
+        netBrush.vy += ((nby - netBrush.y) / dt - netBrush.vy) * netFollow;
+        netBrush.x = nbx;
+        netBrush.y = nby;
+      }
+      const netBrushSpd = Math.hypot(netBrush.vx, netBrush.vy);
+      const netCap = netBrushSpd > 3.4 ? 3.4 / netBrushSpd : 1;
+      const netBrushPower =
+        inNetworkInteract && inNetStage
+          ? clamp(s.hoverStrength, 0, 1) * 0.78 * smooth(0.82, 0.98, storyClock)
+          : 0;
+
+      if (storyClock < 0.18) {
+        stirEnergy =
+          stirEnergy * Math.exp(-dt / 0.62) + heroBrushPower * Math.min(brushSpeed, 2.6) * dt;
+      } else if (storyClock > 0.82) {
+        stirEnergy =
+          stirEnergy * Math.exp(-dt / 0.58) +
+          netBrushPower * (Math.min(netBrushSpd, 3.4) + 0.08) * dt;
+      } else {
+        stirEnergy = 0;
+      }
 
       if (moving) {
         dustTime += dt * Math.max(0, s.dustSpeed) * (1 + surge * 0.4);
@@ -1509,10 +1575,10 @@ export function NexusParticleLogo({
         lastPulseSerial = netInteract.pulseSerial;
         activePulseStartMs = now;
       }
-      const inNetworkInteract = storyClock > 0.72 && pointer.inside;
+      const netPointerActive = storyClock > 0.72 && pointer.inside;
       sharedNetPointerDoc.value[0] = pointer.x;
       sharedNetPointerDoc.value[1] = pointer.y - stageTop;
-      sharedNetPointerDoc.value[2] = inNetworkInteract ? 1 : 0;
+      sharedNetPointerDoc.value[2] = netPointerActive ? 1 : 0;
       sharedNetState.value[0] = netInteract ? netInteract.hoveredNodeIdx : -1;
       sharedNetState.value[1] = netInteract ? netInteract.activeNodeIdx : -1;
       sharedNetState.value[2] = netInteract ? netInteract.energy : 0.22;
@@ -1541,12 +1607,28 @@ export function NexusParticleLogo({
       compositeUniforms.uStageBottomWebgl.value = height - stageBottom;
 
       const layer = dust;
-      if (layer && stirMesh && (stirEnergy > 0.002 || kick)) stirring = SETTLE_SECONDS;
+      const canStirHero = storyClock < 0.18;
+      const canStirNetwork = storyClock > 0.82 && !reducedMotion;
+      if (layer && stirMesh && (canStirHero || canStirNetwork) && (stirEnergy > 0.002 || kick)) {
+        stirring = SETTLE_SECONDS;
+      }
       let stirred = false;
-      if (layer && layer.read && layer.write && stirMesh && stirring > 0 && storyClock < 0.18) {
+      if (layer && layer.read && layer.write && stirMesh && stirring > 0 && (canStirHero || canStirNetwork)) {
         stirUniforms.uDt.value = Math.min(dt, 1 / 30);
-        stirUniforms.uBrush.value = [brush.x, brush.y, brush.vx * cap, brush.vy * cap];
-        stirUniforms.uBrushPower.value = brushPower;
+        if (canStirHero) {
+          stirUniforms.uStirMode.value = 0;
+          stirUniforms.uBrush.value = [brush.x, brush.y, brush.vx * cap, brush.vy * cap];
+          stirUniforms.uBrushPower.value = heroBrushPower;
+        } else {
+          stirUniforms.uStirMode.value = 1;
+          stirUniforms.uBrush.value = [
+            netBrush.x,
+            netBrush.y,
+            netBrush.vx * netCap,
+            netBrush.vy * netCap,
+          ];
+          stirUniforms.uBrushPower.value = netBrushPower;
+        }
         stirUniforms.uKick.value = kick ? [kick.x, kick.y, kick.strength, 0] : [0, 0, 0, 0];
         stirUniforms.tOffset.value = layer.read.textures[0]!;
         stirUniforms.tVelocity.value = layer.read.textures[1]!;
@@ -1641,29 +1723,50 @@ export function NexusParticleLogo({
 
     const onPointerDown = (e: PointerEvent) => {
       const s = settingsRef.current;
-      if (!s || !s.interactive || reducedMotion || storyClock >= 0.15) return;
+      if (!s || !s.interactive || reducedMotion) return;
+      const targetEl = e.target as HTMLElement | null;
+      if (targetEl?.closest('input, textarea, select, form, header, a')) return;
+
       const lx = e.clientX;
       const ly = e.clientY;
       pointer.x = lx;
       pointer.y = ly;
       pointer.inside = true;
-
-      const { heroCx, heroCyDom, heroR } = cachedTargets;
       const stageTopNow = cachedTargets.stageDocTop - window.scrollY;
-      const activeR = Math.max(heroR, 30);
-      const kx = (lx - heroCx) / activeR;
-      const ky = (stageTopNow + heroCyDom - ly) / activeR;
-      if (Math.hypot(kx, ky) > 1.2) return;
 
-      const strength = clamp(s.hoverStrength, 0, 1);
-      kick = { x: kx, y: ky, strength: strength * 0.78 };
-      surge = Math.max(surge, strength * 0.58);
-      start();
+      if (storyClock < 0.15) {
+        const { heroCx, heroCyDom, heroR } = cachedTargets;
+        const activeR = Math.max(heroR, 30);
+        const kx = (lx - heroCx) / activeR;
+        const ky = (stageTopNow + heroCyDom - ly) / activeR;
+        if (Math.hypot(kx, ky) > 1.2) return;
+
+        const strength = clamp(s.hoverStrength, 0, 1);
+        kick = { x: kx, y: ky, strength: strength * 0.78 };
+        surge = Math.max(surge, strength * 0.58);
+        start();
+      } else if (storyClock > 0.85) {
+        const docY = ly - stageTopNow;
+        if (
+          lx >= cachedTargets.netOffsetX &&
+          lx <= cachedTargets.netOffsetX + cachedTargets.netWidth &&
+          docY >= cachedTargets.netOffsetY &&
+          docY <= cachedTargets.netOffsetY + cachedTargets.netHeight
+        ) {
+          kick = {
+            x: lx * 0.01,
+            y: docY * 0.01,
+            strength: clamp(s.hoverStrength, 0, 1) * 0.55,
+          };
+          start();
+        }
+      }
     };
 
     const onPointerLeave = () => {
       pointer.inside = false;
       pointer.fresh = true;
+      netBrush.fresh = true;
       start();
     };
 
@@ -1848,6 +1951,28 @@ export function NexusParticleLogo({
       beginForwardTransition(window.scrollY);
     };
 
+    const onReturnHero = () => {
+      const wsTop = getWorkspaceScrollTop();
+      if (phase === 'NETWORK' && window.scrollY <= wsTop + 48 && !reducedMotion) {
+        beginReverseTransition(window.scrollY);
+        return;
+      }
+      phase = 'HERO';
+      storyClock = 0;
+      setTransitioningAttr(false);
+      resetStir();
+      stirring = 0;
+      stirEnergy = 0;
+      pointer.fresh = true;
+      netBrush.fresh = true;
+      transitionStartNow = -1;
+      heroGuardUntil = performance.now() + 300;
+      wheelDownAccum = 0;
+      wheelUpAccum = 0;
+      clampScrollInstant(0);
+      start();
+    };
+
     const onHashChange = () => {
       if (window.location.hash === '#waitlist') {
         bypassStageLock();
@@ -1871,6 +1996,7 @@ export function NexusParticleLogo({
     window.addEventListener('resize', resize, { passive: true });
     window.addEventListener('hashchange', onHashChange);
     window.addEventListener('nexus:trigger-network', onTriggerNetwork);
+    window.addEventListener('nexus:return-hero', onReturnHero);
     window.addEventListener('nexus:bypass-stage-lock', bypassStageLock);
     document.addEventListener('visibilitychange', onVisibility);
 
@@ -1905,6 +2031,7 @@ export function NexusParticleLogo({
       window.removeEventListener('resize', resize);
       window.removeEventListener('hashchange', onHashChange);
       window.removeEventListener('nexus:trigger-network', onTriggerNetwork);
+      window.removeEventListener('nexus:return-hero', onReturnHero);
       window.removeEventListener('nexus:bypass-stage-lock', bypassStageLock);
       document.removeEventListener('visibilitychange', onVisibility);
       wakeRef.current = null;

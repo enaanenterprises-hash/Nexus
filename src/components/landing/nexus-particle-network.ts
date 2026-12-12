@@ -73,7 +73,32 @@ export const NETWORK_PREVIEW_LINKS: ExtensionLink[] = [
 ];
 
 export function getNetworkBottomClearance(width: number): number {
-  return width < 540 ? 346 : 302;
+  return width < 540 ? 278 : 238;
+}
+
+/**
+ * Computes the enlarged landing canopy layout using virtual height scaling so the
+ * Singularity Core sits lower (above bottom chat UI) and the 50-node dome expands
+ * taller and wider across the viewport without modifying shared dashboard layout files.
+ */
+export function computeLandingNetworkLayout(width: number, height: number) {
+  const h = Math.max(200, height);
+  const targetCoreY = Math.round(
+    clamp(h - getNetworkBottomClearance(width), h * 0.56, h * 0.74),
+  );
+  const virtualH = Math.round(targetCoreY / 0.62);
+  const virtualClearance = Math.max(104, virtualH - targetCoreY);
+  const layout = computeBranchNetworkLayout(
+    width,
+    virtualH,
+    TOTAL_EXTENSION_SLOTS,
+    NETWORK_PREVIEW_LINKS,
+    {
+      mode: "embedded",
+      bottomClearance: virtualClearance,
+    },
+  );
+  return { ...layout, height: h };
 }
 
 function bezierTangent(p0: Vec, c1: Vec, c2: Vec, p3: Vec, t: number): Vec {
@@ -165,23 +190,15 @@ export function buildNetworkFilamentTargets(params: NetworkFilamentTargetParams)
     };
   }
 
-  const layout = computeBranchNetworkLayout(
-    netWidth,
-    netHeight,
-    TOTAL_EXTENSION_SLOTS,
-    NETWORK_PREVIEW_LINKS,
-    {
-      mode: "embedded",
-      bottomClearance: getNetworkBottomClearance(netWidth),
-    },
-  );
+  const layout = computeLandingNetworkLayout(netWidth, netHeight);
 
   const rnd = mulberry32(4099);
   const tailSegments = layout.nodes
     .filter((node) => node.tailTip !== null)
     .map((node) => {
       const p0 = node.pos;
-      const p3 = node.tailTip!;
+      const rawTip = node.tailTip!;
+      const p3 = { x: clamp(rawTip.x, 10, netWidth - 10), y: clamp(rawTip.y, 10, netHeight - 24) };
       const len = Math.hypot(p3.x - p0.x, p3.y - p0.y);
       const offset = ((node.index % 3) - 1) * 0.04;
       const c1 = add(p0, polar(len * 0.42, node.angle + offset));
@@ -214,7 +231,7 @@ export function buildNetworkFilamentTargets(params: NetworkFilamentTargetParams)
   const toFlowOrder = (domY: number) => clamp((domY - minY + 12) / ySpan, 0, 0.96);
 
   const coreDom = layout.core;
-  const coreRadius = layout.compact ? 18 : 23;
+  const coreRadius = layout.compact ? 21 : 27;
 
   const sampleOrbTarget = (): RawFilamentTarget => {
     const theta = rnd() * Math.PI * 2;

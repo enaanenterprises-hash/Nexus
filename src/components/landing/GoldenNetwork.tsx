@@ -243,7 +243,7 @@ export function GoldenNetwork({
 
       ctx.globalCompositeOperation = "source-over";
       ctx.globalAlpha = 1;
-      ctx.fillStyle = isLight ? "#EDEAE4" : "#1B1512";
+      ctx.fillStyle = isLight ? "#EDEAE4" : "#130E0C";
       ctx.fillRect(0, 0, width, height);
 
       if (isLight) {

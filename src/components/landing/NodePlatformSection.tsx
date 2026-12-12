@@ -1161,7 +1161,7 @@ export function NodePlatformSection() {
   return (
     <section
       id="platform"
-      className="scroll-mt-24 border-b border-[#F4ECDC]/[0.08] bg-[#1B1512] px-6 py-20 sm:px-10 lg:px-14 lg:py-24"
+      className="scroll-mt-24 border-b border-[#F4ECDC]/[0.08] bg-[#130E0C] px-6 py-20 sm:px-10 lg:px-14 lg:py-24"
       aria-label="Node platform and extension API"
     >
       <div className="mx-auto grid max-w-[1280px] grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
@@ -1206,8 +1206,8 @@ export function NodePlatformSection() {
                     <span
                       className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border text-[12px] font-semibold transition-colors ${
                         selected
-                          ? "border-[#F4ECDC]/50 bg-[#2B221D] text-[#F4ECDC]"
-                          : "border-[#F4ECDC]/[0.12] bg-[#241C18] text-[#BEB2A0]"
+                          ? "border-[#F4ECDC]/50 bg-[#31251F] text-[#F4ECDC]"
+                          : "border-[#F4ECDC]/[0.12] bg-[#201814] text-[#BEB2A0]"
                       }`}
                     >
                       {node.monogram}
@@ -1248,12 +1248,12 @@ export function NodePlatformSection() {
             id={`node-panel-${activeNode.id}`}
             role="tabpanel"
             aria-labelledby={`node-tab-${activeNode.id}`}
-            className="lp-stage-panel overflow-hidden rounded-[22px] border border-[#F4ECDC]/[0.1] bg-[#16110E] shadow-[0_24px_80px_-32px_rgba(0,0,0,0.85)]"
+            className="lp-stage-panel overflow-hidden rounded-[22px] border border-[#F4ECDC]/[0.1] bg-[#130E0C] shadow-[0_24px_80px_-32px_rgba(0,0,0,0.85)]"
           >
             {/* Window Chrome Bar */}
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#F4ECDC]/[0.08] bg-[#211A16] px-5 py-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#F4ECDC]/[0.08] bg-[#1B1411] px-5 py-3">
               <div className="flex items-center gap-2.5">
-                <span className="flex h-6 w-6 items-center justify-center rounded-full border border-[#F4ECDC]/[0.16] bg-[#2B221D] text-[10.5px] font-semibold text-[#F4ECDC]">
+                <span className="flex h-6 w-6 items-center justify-center rounded-full border border-[#F4ECDC]/[0.16] bg-[#31251F] text-[10.5px] font-semibold text-[#F4ECDC]">
                   {activeNode.monogram}
                 </span>
                 <span className="text-[13.5px] font-medium text-[#F4ECDC]">{activeNode.name}</span>
@@ -1271,7 +1271,7 @@ export function NodePlatformSection() {
             )}
 
             {/* Open Manifest API Footer */}
-            <div className="border-t border-[#F4ECDC]/[0.08] bg-[#211A16] px-5 py-3">
+            <div className="border-t border-[#F4ECDC]/[0.08] bg-[#1B1411] px-5 py-3">
               <code className="block break-words font-mono text-[11.5px] leading-[1.55] text-[#BEB2A0]">
                 defineExtension({"{ "}id:{" "}
                 <span className="text-[#F4ECDC]">&quot;dev.nexus.{activeNode.id}&quot;</span>, api:{" "}

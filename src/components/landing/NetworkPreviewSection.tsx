@@ -12,11 +12,9 @@ import Link from "next/link";
 import { ArrowUp } from "lucide-react";
 import { NexusMenuButton } from "@/components/dashboard/NexusMenuButton";
 import { NetworkIcon } from "@/components/dashboard/icons";
-import { computeBranchNetworkLayout } from "@/components/dashboard/network-topology";
 import { TOTAL_EXTENSION_SLOTS } from "@/lib/extensions";
 import {
-  getNetworkBottomClearance,
-  NETWORK_PREVIEW_LINKS,
+  computeLandingNetworkLayout,
   NETWORK_PREVIEW_NODES,
   type NetworkParticleInteraction,
 } from "./nexus-particle-network";
@@ -74,10 +72,10 @@ export interface NetworkPreviewSectionProps {
 }
 
 /**
- * Pure-particle #1B1512 coffee interactive preview of the /dashboard Network stage:
+ * Pure-particle #130E0C coffee interactive preview of the /dashboard Network stage:
  * the unified WebGL2 particles from the Hero logo and falling snow form the entire
  * 50-slot branching canopy, Singularity Core, and live bridges, paired with a
- * transparent pointer/keyboard hit overlay and the conversational assistant bar.
+ * transparent pointer/keyboard hit overlay and lowered conversational assistant bar.
  */
 export function NetworkPreviewSection({
   networkStageRef,
@@ -121,17 +119,7 @@ export function NetworkPreviewSection({
   }, [networkStageRef]);
 
   const layout = useMemo(
-    () =>
-      computeBranchNetworkLayout(
-        stageSize.width,
-        stageSize.height,
-        TOTAL_EXTENSION_SLOTS,
-        NETWORK_PREVIEW_LINKS,
-        {
-          mode: "embedded",
-          bottomClearance: getNetworkBottomClearance(stageSize.width),
-        },
-      ),
+    () => computeLandingNetworkLayout(stageSize.width, stageSize.height),
     [stageSize.width, stageSize.height],
   );
 
@@ -283,26 +271,26 @@ export function NetworkPreviewSection({
       id="workspace"
       data-obsidian-band="true"
       aria-label="Nexus Network interactive preview"
-      className="relative w-full overflow-hidden bg-[#1B1512] pt-4 pb-10 sm:pt-8 sm:pb-14"
+      className="relative w-full overflow-hidden bg-[#130E0C] pt-[74px] pb-6 md:pt-[62px] sm:pb-8"
     >
       <div
         ref={(el) => {
           networkWrapperRef.current = el;
         }}
         data-network-wrapper="true"
-        className="relative mx-auto w-full max-w-[1480px]"
+        className="relative mx-auto w-full max-w-[1720px]"
       >
         <div
           ref={networkStageRef}
-          className="relative h-[660px] w-full overflow-hidden bg-[#1B1512] sm:h-[740px] lg:h-[min(88svh,820px)] lg:min-h-[680px]"
+          className="relative h-[max(588px,min(760px,calc(100svh-76px)))] w-full overflow-hidden bg-[#130E0C] sm:h-[max(680px,min(840px,calc(100svh-76px)))] lg:h-[calc(100svh-64px)] lg:min-h-[660px] lg:max-h-[1040px]"
         >
-          {/* Subtle top & bottom #1B1512 feathered scrims ensuring luminous particle contrast and crisp readability */}
+          {/* Subtle top & bottom #130E0C feathered scrims ensuring luminous particle contrast and crisp readability */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 top-0 z-10 h-20"
+            className="pointer-events-none absolute inset-x-0 top-0 z-10 h-16"
             style={{
               background:
-                "linear-gradient(180deg, #1B1512 0%, rgba(27, 21, 18, 0.55) 42%, rgba(27, 21, 18, 0) 100%)",
+                "linear-gradient(180deg, #130E0C 0%, rgba(19, 14, 12, 0.55) 42%, rgba(19, 14, 12, 0) 100%)",
             }}
           />
           <div
@@ -310,7 +298,7 @@ export function NetworkPreviewSection({
             className="pointer-events-none absolute inset-0 z-[22]"
             style={{
               background:
-                "radial-gradient(64% 40% at 50% 92%, rgba(27, 21, 18, 0.94) 0%, rgba(27, 21, 18, 0.64) 55%, rgba(27, 21, 18, 0) 100%)",
+                "radial-gradient(60% 34% at 50% 94%, rgba(19, 14, 12, 0.94) 0%, rgba(19, 14, 12, 0.60) 56%, rgba(19, 14, 12, 0) 100%)",
             }}
           />
 
@@ -361,7 +349,7 @@ export function NetworkPreviewSection({
                   left: `${Math.min(Math.max(hoveredNodeLayout.pos.x, 84), Math.max(84, stageSize.width - 84))}px`,
                   top: `${Math.max(24, hoveredNodeLayout.pos.y - 18)}px`,
                 }}
-                className="pointer-events-none absolute -translate-x-1/2 -translate-y-full rounded-full border border-[#F4ECDC]/[0.18] bg-[#241C18]/92 px-3 py-1 whitespace-nowrap shadow-[0_12px_28px_-10px_rgba(0,0,0,0.8)] backdrop-blur-md"
+                className="pointer-events-none absolute -translate-x-1/2 -translate-y-full rounded-full border border-[#F4ECDC]/[0.18] bg-[#201814]/92 px-3 py-1 whitespace-nowrap shadow-[0_12px_28px_-10px_rgba(0,0,0,0.82)] backdrop-blur-md"
               >
                 <span className="text-[11.5px] font-medium text-[#F4ECDC]">{hoveredNodeMeta.name}</span>
                 <span className="ml-1.5 text-[10.5px] text-[#BEB2A0]">{hoveredNodeMeta.tierLabel}</span>
@@ -371,7 +359,7 @@ export function NetworkPreviewSection({
 
           {/* Compact right-edge active branch indicator pill */}
           <div
-            className="pointer-events-none absolute top-1/2 right-4 z-30 hidden -translate-y-1/2 flex-col items-center gap-2 rounded-full border border-[#F4ECDC]/[0.12] bg-[#241C18]/80 px-1.5 py-2.5 backdrop-blur-md transition-opacity duration-300 sm:right-6 sm:flex"
+            className="pointer-events-none absolute top-1/2 right-4 z-30 hidden -translate-y-1/2 flex-col items-center gap-2 rounded-full border border-[#F4ECDC]/[0.12] bg-[#201814]/84 px-1.5 py-2.5 backdrop-blur-md transition-opacity duration-300 sm:right-6 sm:flex"
             style={{ opacity: "var(--network-ui-opacity, 0)" }}
             aria-hidden="true"
           >
@@ -380,31 +368,31 @@ export function NetworkPreviewSection({
             ))}
           </div>
 
-          {/* Bottom Conversational Assistant Voice Stage */}
+          {/* Lowered Bottom Conversational Assistant Voice Stage */}
           <div
-            className="pointer-events-none absolute inset-x-0 bottom-4 z-30 flex flex-col items-center px-5 text-center will-change-[opacity] transition-opacity duration-300 sm:bottom-6"
+            className="pointer-events-none absolute inset-x-0 bottom-2.5 z-30 flex flex-col items-center px-5 text-center will-change-[opacity] transition-opacity duration-300 sm:bottom-3.5"
             style={{ opacity: "var(--network-ui-opacity, 0)" }}
           >
-            <div className="pointer-events-auto flex w-full max-w-[580px] flex-col items-center gap-3">
+            <div className="pointer-events-auto flex w-full max-w-[580px] flex-col items-center gap-2">
               {!conversation ? (
-                <div className="flex flex-col items-center gap-1">
-                  <p className="font-editorial text-[clamp(1.75rem,2.9vw,2.45rem)] leading-[1.1] font-medium tracking-[-0.025em] text-[#F4ECDC]">
+                <div className="flex flex-col items-center gap-0.5">
+                  <p className="font-editorial text-[clamp(1.6rem,2.55vw,2.15rem)] leading-[1.08] font-medium tracking-[-0.025em] text-[#F4ECDC]">
                     Hello, Elena
                   </p>
-                  <p className="text-[12.5px] text-[#BEB2A0]">Hover a particle node or ask Nexus</p>
+                  <p className="text-[12px] text-[#BEB2A0]">Hover a particle node or ask Nexus</p>
                 </div>
               ) : (
-                <div className="lp-stage-panel flex max-w-full flex-col items-center gap-1">
+                <div className="lp-stage-panel flex max-w-full flex-col items-center gap-0.5">
                   <p className="max-w-full truncate px-2 text-[12px] text-[#968A79]">
                     {conversation.sourceLabel} · {conversation.prompt}
                   </p>
-                  <p className="font-literary max-w-[52ch] text-[clamp(1.08rem,1.55vw,1.3rem)] leading-[1.38] text-[#F4ECDC]">
+                  <p className="font-literary max-w-[52ch] text-[clamp(1.04rem,1.45vw,1.24rem)] leading-[1.35] text-[#F4ECDC]">
                     {conversation.response || "Routing across linked branches…"}
                   </p>
                 </div>
               )}
 
-              <div className="inline-flex items-center gap-2 text-[11.5px] font-medium">
+              <div className="inline-flex items-center gap-2 text-[11px] font-medium">
                 <span
                   className={`h-1.5 w-1.5 rounded-full ${
                     brainState === "idle" ? "bg-[#F4ECDC]/75" : "animate-pulse bg-[#f0b54a]"
@@ -427,7 +415,7 @@ export function NetworkPreviewSection({
                     key={item.id}
                     type="button"
                     onClick={() => triggerPrompt(item)}
-                    className="min-h-[34px] cursor-pointer rounded-full border border-[#F4ECDC]/[0.14] bg-[#241C18]/86 px-3 py-1 text-[11.5px] font-medium text-[#DCD0BD] transition-colors hover:border-[#F4ECDC]/35 hover:text-[#F4ECDC]"
+                    className="min-h-[32px] cursor-pointer rounded-full border border-[#F4ECDC]/[0.14] bg-[#201814]/90 px-3 py-1 text-[11.5px] font-medium text-[#DCD0BD] transition-colors hover:border-[#F4ECDC]/35 hover:bg-[#31251F] hover:text-[#F4ECDC]"
                   >
                     {item.label}
                   </button>
@@ -436,7 +424,7 @@ export function NetworkPreviewSection({
 
               <form
                 onSubmit={handleSubmit}
-                className="flex h-12 w-full items-center gap-2 rounded-full border border-[#F4ECDC]/[0.16] bg-[#241C18]/88 pr-1.5 pl-4 shadow-[0_14px_36px_-12px_rgba(0,0,0,0.75)] backdrop-blur-xl transition-colors focus-within:border-[#F4ECDC]/40"
+                className="flex h-11 w-full items-center gap-2 rounded-full border border-[#F4ECDC]/[0.18] bg-[#281E19]/94 pr-1.5 pl-4 shadow-[0_14px_36px_-12px_rgba(0,0,0,0.82)] backdrop-blur-xl transition-colors focus-within:border-[#F4ECDC]/42"
               >
                 <input
                   type="text"
@@ -444,12 +432,12 @@ export function NetworkPreviewSection({
                   onChange={(e) => setDraft(e.target.value)}
                   placeholder="Ask Nexus anything…"
                   aria-label="Try asking Nexus in the interactive preview"
-                  className="min-w-0 flex-1 bg-transparent text-[14px] text-[#F4ECDC] outline-none placeholder:text-[#968A79]"
+                  className="min-w-0 flex-1 bg-transparent text-[13.5px] text-[#F4ECDC] outline-none placeholder:text-[#A89C8B]"
                 />
                 <button
                   type="submit"
                   aria-label="Send preview message"
-                  className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#F4ECDC]/[0.16] text-[#F4ECDC] transition-colors hover:bg-[#F4ECDC] hover:text-[#1B1512]"
+                  className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#F4ECDC]/[0.16] text-[#F4ECDC] transition-colors hover:bg-[#F4ECDC] hover:text-[#130E0C]"
                 >
                   <ArrowUp className="size-4" strokeWidth={1.85} aria-hidden="true" />
                 </button>
@@ -560,7 +548,7 @@ export function NetworkPreviewSection({
         >
           <span>Live Particle Network Preview · Hover nodes or ask Nexus</span>
           <Link
-            href="/login"
+            href="/signup"
             className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap font-medium text-[#DCD0BD] transition-colors hover:text-[#F4ECDC]"
           >
             <span>Open full workspace</span>

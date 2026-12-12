@@ -342,12 +342,12 @@ function renderRowSet(rowIndex: 1 | 2, copyIndex: number): ReactNode {
 /**
  * Compact 2-row receding black perspective gallery wall displaying 5:4
  * live Nexus extensions (Cinema, Studio, Optics) and clearly badged TBD future extensions,
- * positioned high so "Build Unified Workflows" rests in clean #1B1512 coffee negative space.
+ * positioned high so "Build Unified Workflows" rests in clean #130E0C coffee negative space.
  */
 export function PerspectiveExtensionGallery() {
   return (
     <div
-      className="relative h-full w-full overflow-hidden bg-[#1B1512] select-none [contain:layout_style_paint]"
+      className="relative h-full w-full overflow-hidden bg-[#130E0C] select-none [contain:layout_style_paint]"
       aria-label="Nexus extension previews gallery"
     >
       {/* 3D perspective stage angled toward the right particle canvas */}
@@ -374,34 +374,34 @@ export function PerspectiveExtensionGallery() {
         </div>
       </div>
 
-      {/* Right-edge #1B1512 recession fade toward the spinning particle logo */}
+      {/* Right-edge #130E0C recession fade toward the spinning particle logo */}
       <div
         className="pointer-events-none absolute inset-0 hidden lg:block"
         style={{
           background:
-            "linear-gradient(to right, rgba(27, 21, 18, 0) 0%, rgba(27, 21, 18, 0.04) 60%, rgba(27, 21, 18, 0.52) 80%, #1B1512 94%, #1B1512 100%)",
+            "linear-gradient(to right, rgba(19, 14, 12, 0) 0%, rgba(19, 14, 12, 0.04) 60%, rgba(19, 14, 12, 0.56) 80%, #130E0C 94%, #130E0C 100%)",
         }}
         aria-hidden="true"
       />
 
       {/* Mobile top edge feather so the gallery emerges smoothly below the architectural menu bar */}
       <div
-        className="pointer-events-none absolute inset-x-0 top-0 h-8 bg-gradient-to-b from-[#1B1512] via-[#1B1512]/45 to-transparent lg:hidden"
+        className="pointer-events-none absolute inset-x-0 top-0 h-8 bg-gradient-to-b from-[#130E0C] via-[#130E0C]/45 to-transparent lg:hidden"
         aria-hidden="true"
       />
 
-      {/* Mobile lower #1B1512 edge blend transition */}
+      {/* Mobile lower #130E0C edge blend transition */}
       <div
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-[#1B1512] via-[#1B1512]/55 to-transparent lg:hidden"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-[#130E0C] via-[#130E0C]/55 to-transparent lg:hidden"
         aria-hidden="true"
       />
 
-      {/* Desktop lower #1B1512 negative space carving wide unobstructed room above/around headline + waitlist */}
+      {/* Desktop lower #130E0C negative space carving wide unobstructed room above/around headline + waitlist */}
       <div
         className="pointer-events-none absolute inset-x-0 bottom-0 hidden h-[46%] lg:block"
         style={{
           background:
-            "linear-gradient(to top, #1B1512 0%, #1B1512 36%, rgba(27, 21, 18, 0.88) 58%, rgba(27, 21, 18, 0.34) 80%, rgba(27, 21, 18, 0) 100%)",
+            "linear-gradient(to top, #130E0C 0%, #130E0C 36%, rgba(19, 14, 12, 0.88) 58%, rgba(19, 14, 12, 0.34) 80%, rgba(19, 14, 12, 0) 100%)",
         }}
         aria-hidden="true"
       />
