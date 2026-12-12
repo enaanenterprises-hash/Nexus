@@ -63,7 +63,7 @@ export function IntegrationsAtlas() {
   return (
     <section
       id="integrations"
-      className="scroll-mt-24 border-y border-[#F4ECDC]/[0.08] bg-[#130E0C] px-6 py-20 sm:px-10 lg:px-14 lg:py-24"
+      className="scroll-mt-24 border-y border-[#F4ECDC]/[0.08] bg-[#120A00] px-6 py-20 sm:px-10 lg:px-14 lg:py-24"
       aria-label="Integrations"
     >
       <div className="mx-auto max-w-[1280px]">

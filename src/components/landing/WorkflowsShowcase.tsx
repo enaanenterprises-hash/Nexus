@@ -93,7 +93,7 @@ const LECTURE_BARS = [
 const SPEND_BARS = [38, 52, 44, 66, 88] as const;
 
 const GLASS_CARD =
-  "rounded-[14px] border border-[#F4ECDC]/[0.11] bg-[#201814]/88 backdrop-blur-md shadow-[inset_0_1px_0_rgba(244,236,220,0.12)]";
+  "rounded-[14px] border border-[#F4ECDC]/[0.11] bg-[#211406]/88 backdrop-blur-md shadow-[inset_0_1px_0_rgba(244,236,220,0.12)]";
 
 function LeftArtifact({ id }: { id: WorkflowId }) {
   if (id === "creator") {
@@ -149,7 +149,7 @@ function LeftArtifact({ id }: { id: WorkflowId }) {
           <span className="font-medium text-[#F4ECDC]">Studio · Lecture 04</span>
           <span className="font-mono text-[11.5px] text-[#DCD0BD] tabular-nums">52:18</span>
         </div>
-        <div className="mt-4 rounded-[10px] border border-[#F4ECDC]/[0.09] bg-[#130E0C]/90 p-3.5">
+        <div className="mt-4 rounded-[10px] border border-[#F4ECDC]/[0.09] bg-[#120A00]/90 p-3.5">
           <div className="flex h-11 items-center justify-between gap-[3px]" aria-hidden="true">
             {LECTURE_BARS.map((h, i) => (
               <span
@@ -178,7 +178,7 @@ function LeftArtifact({ id }: { id: WorkflowId }) {
           <span className="font-medium text-[#F4ECDC]">Google Calendar</span>
           <span className="text-[#968A79] tabular-nums">Thu 19</span>
         </div>
-        <div className="mt-3.5 flex items-stretch gap-3 rounded-[10px] border border-[#F4ECDC]/[0.09] bg-[#130E0C]/90 p-3.5">
+        <div className="mt-3.5 flex items-stretch gap-3 rounded-[10px] border border-[#F4ECDC]/[0.09] bg-[#120A00]/90 p-3.5">
           <span className="w-[3px] shrink-0 rounded-full bg-[#F4ECDC]" aria-hidden="true" />
           <div className="min-w-0 flex-1">
             <p className="text-[14px] font-medium text-[#F4ECDC]">Deep Work</p>
@@ -199,7 +199,7 @@ function LeftArtifact({ id }: { id: WorkflowId }) {
         <span className="font-medium text-[#F4ECDC]">Gmail · Receipt</span>
         <span className="text-[#968A79] tabular-nums">#4082</span>
       </div>
-      <div className="mt-3.5 rounded-[10px] border border-[#F4ECDC]/[0.09] bg-[#130E0C]/90 p-3.5">
+      <div className="mt-3.5 rounded-[10px] border border-[#F4ECDC]/[0.09] bg-[#120A00]/90 p-3.5">
         <div className="flex items-baseline justify-between gap-3">
           <span className="text-[13.5px] font-medium text-[#DCD0BD]">Linear Orbit</span>
           <span className="text-[20px] font-light tracking-[-0.02em] text-[#F4ECDC] tabular-nums">
@@ -228,7 +228,7 @@ function RightArtifact({ id }: { id: WorkflowId }) {
             <FolderUp className="size-4 text-[#DCD0BD]" strokeWidth={1.6} aria-hidden="true" />
             <span className="text-[13.5px] font-medium text-[#F4ECDC]">Drive · Q4 Clips</span>
           </div>
-          <span className="rounded-full border border-[#F4ECDC]/[0.1] bg-[#130E0C]/90 px-2.5 py-0.5 font-mono text-[11.5px] text-[#DCD0BD] tabular-nums">
+          <span className="rounded-full border border-[#F4ECDC]/[0.1] bg-[#120A00]/90 px-2.5 py-0.5 font-mono text-[11.5px] text-[#DCD0BD] tabular-nums">
             2 .wav
           </span>
         </div>
@@ -274,8 +274,8 @@ function RightArtifact({ id }: { id: WorkflowId }) {
                 key={d}
                 className={`rounded-[6px] py-1 font-medium ${
                   d === 28
-                    ? "bg-[#F4ECDC] text-[#130E0C]"
-                    : "bg-[#130E0C]/90 text-[#968A79]"
+                    ? "bg-[#F4ECDC] text-[#120A00]"
+                    : "bg-[#120A00]/90 text-[#968A79]"
                 }`}
               >
                 {d}
@@ -362,7 +362,7 @@ export function WorkflowsShowcase() {
   return (
     <section
       id="workflows"
-      className="scroll-mt-24 border-b border-[#F4ECDC]/[0.08] bg-[#130E0C] px-6 py-24 sm:px-10 lg:px-14 lg:py-28"
+      className="scroll-mt-24 border-b border-[#F4ECDC]/[0.08] bg-[#120A00] px-6 py-24 sm:px-10 lg:px-14 lg:py-28"
       aria-label="Workflows across Nexus"
     >
       <div className="mx-auto max-w-[1280px]">
@@ -375,7 +375,7 @@ export function WorkflowsShowcase() {
           <div
             role="tablist"
             aria-label="Workflow examples"
-            className="inline-flex max-w-full flex-nowrap items-center gap-0.5 self-start rounded-full border border-[#F4ECDC]/[0.12] bg-[#201814] p-1 sm:gap-1 sm:self-auto"
+            className="inline-flex max-w-full flex-nowrap items-center gap-0.5 self-start rounded-full border border-[#F4ECDC]/[0.12] bg-[#211406] p-1 sm:gap-1 sm:self-auto"
           >
             {WORKFLOW_TABS.map((item) => {
               const active = item.id === activeId;
@@ -390,7 +390,7 @@ export function WorkflowsShowcase() {
                   onClick={() => setActiveId(item.id)}
                   className={`min-h-[38px] cursor-pointer whitespace-nowrap rounded-full px-3 text-[12.5px] font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F4ECDC]/75 sm:min-h-[40px] sm:px-4 sm:text-[13.5px] ${
                     active
-                      ? "bg-[#F4ECDC] text-[#130E0C]"
+                      ? "bg-[#F4ECDC] text-[#120A00]"
                       : "text-[#BEB2A0] hover:text-[#F4ECDC]"
                   }`}
                 >
@@ -406,10 +406,10 @@ export function WorkflowsShowcase() {
           id={`workflow-panel-${current.id}`}
           role="tabpanel"
           aria-labelledby={`workflow-tab-${current.id}`}
-          className="mt-8 flex flex-col overflow-hidden rounded-[24px] border border-[#F4ECDC]/[0.1] bg-[#130E0C]"
+          className="mt-8 flex flex-col overflow-hidden rounded-[24px] border border-[#F4ECDC]/[0.1] bg-[#120A00]"
         >
           {/* Minimal Top Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#F4ECDC]/[0.08] bg-[#1B1411] px-5 py-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#F4ECDC]/[0.08] bg-[#1A0F03] px-5 py-3.5">
             <p key={current.id} className="lp-stage-panel font-literary text-[14.5px] text-[#DCD0BD]">
               {current.headline}
             </p>
@@ -451,7 +451,7 @@ export function WorkflowsShowcase() {
                   className={`relative flex h-[76px] w-[76px] items-center justify-center rounded-full border backdrop-blur-md ${
                     current.usesAI
                       ? "border-[#f0b54a]/80 bg-[#221A13]/88 text-[#ffd99a] shadow-[0_0_0_6px_rgba(240,181,74,0.1)]"
-                      : "border-[#F4ECDC]/[0.22] bg-[#201814]/90 text-[#F4ECDC] shadow-[0_0_0_6px_rgba(244,236,220,0.04)]"
+                      : "border-[#F4ECDC]/[0.22] bg-[#211406]/90 text-[#F4ECDC] shadow-[0_0_0_6px_rgba(244,236,220,0.04)]"
                   }`}
                 >
                   <span
@@ -472,7 +472,7 @@ export function WorkflowsShowcase() {
           </div>
 
           {/* Minimal Bottom Bus Strip */}
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#F4ECDC]/[0.08] bg-[#1B1411] px-5 py-3 text-[12px]">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#F4ECDC]/[0.08] bg-[#1A0F03] px-5 py-3 text-[12px]">
             <span className="text-[#BEB2A0]">{current.chainLabel}</span>
             <span className="font-mono text-[#DCD0BD]">{current.busEvent}</span>
           </div>

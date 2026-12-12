@@ -225,7 +225,7 @@ export function MultilingualWelcome({
           : "welcome-phase-idle";
 
   const inkClass = overLight
-    ? "font-editorial font-medium tracking-[-0.025em] text-[#130E0C]"
+    ? "font-editorial font-medium tracking-[-0.025em] text-[#120A00]"
     : isBrand
       ? "font-editorial font-medium tracking-[-0.025em] hero-silver-ink"
       : "hero-silver-ink";

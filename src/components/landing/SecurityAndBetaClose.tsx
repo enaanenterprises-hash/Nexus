@@ -34,7 +34,7 @@ export function SecurityAndBetaClose() {
     <>
       <section
         id="security"
-        className="scroll-mt-24 border-b border-[#F4ECDC]/[0.08] bg-[#130E0C] px-6 py-24 sm:px-10 lg:px-14 lg:py-32"
+        className="scroll-mt-24 border-b border-[#F4ECDC]/[0.08] bg-[#120A00] px-6 py-24 sm:px-10 lg:px-14 lg:py-32"
         aria-label="Security"
       >
         <div className="mx-auto flex max-w-[880px] flex-col items-center text-center">
@@ -50,8 +50,8 @@ export function SecurityAndBetaClose() {
               aria-label={SEALS[0].label}
               className={`mx-2.5 inline-flex h-11 w-11 shrink-0 -translate-y-[0.06em] cursor-pointer items-center justify-center rounded-full border align-middle transition-transform duration-200 hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#F4ECDC]/75 sm:h-12 sm:w-12 ${
                 activeSeal === 0
-                  ? "border-[#F4ECDC]/80 bg-[#31251F] text-[#F4ECDC] shadow-[0_0_0_4px_rgba(244,236,220,0.1)]"
-                  : "border-[#F4ECDC]/30 bg-[#201814] text-[#DCD0BD]"
+                  ? "border-[#F4ECDC]/80 bg-[#33200B] text-[#F4ECDC] shadow-[0_0_0_4px_rgba(244,236,220,0.1)]"
+                  : "border-[#F4ECDC]/30 bg-[#211406] text-[#DCD0BD]"
               }`}
             >
               <Lock className="size-4 sm:size-[18px]" strokeWidth={1.65} aria-hidden="true" />
@@ -66,7 +66,7 @@ export function SecurityAndBetaClose() {
               onClick={() => setActiveSeal(1)}
               aria-pressed={activeSeal === 1}
               aria-label={SEALS[1].label}
-              className={`mx-2.5 inline-flex h-11 w-11 shrink-0 -translate-y-[0.06em] cursor-pointer items-center justify-center rounded-full border border-[#F4ECDC] bg-[#F4ECDC] align-middle text-[#130E0C] transition-transform duration-200 hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#F4ECDC]/75 sm:h-12 sm:w-12 ${
+              className={`mx-2.5 inline-flex h-11 w-11 shrink-0 -translate-y-[0.06em] cursor-pointer items-center justify-center rounded-full border border-[#F4ECDC] bg-[#F4ECDC] align-middle text-[#120A00] transition-transform duration-200 hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#F4ECDC]/75 sm:h-12 sm:w-12 ${
                 activeSeal === 1 ? "shadow-[0_0_0_4px_rgba(244,236,220,0.18)]" : ""
               }`}
             >
@@ -84,8 +84,8 @@ export function SecurityAndBetaClose() {
               aria-label={SEALS[2].label}
               className={`mx-2.5 inline-flex h-11 w-11 shrink-0 -translate-y-[0.06em] cursor-pointer items-center justify-center rounded-full border align-middle transition-transform duration-200 hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#F4ECDC]/75 sm:h-12 sm:w-12 ${
                 activeSeal === 2
-                  ? "border-[#F4ECDC]/75 bg-[#F4ECDC] text-[#130E0C] shadow-[0_0_0_4px_rgba(244,236,220,0.14)]"
-                  : "border-[#F4ECDC]/25 bg-[#201814] text-[#EFE6D4]"
+                  ? "border-[#F4ECDC]/75 bg-[#F4ECDC] text-[#120A00] shadow-[0_0_0_4px_rgba(244,236,220,0.14)]"
+                  : "border-[#F4ECDC]/25 bg-[#211406] text-[#EFE6D4]"
               }`}
             >
               <ShieldCheck className="size-4 sm:size-[18px]" strokeWidth={1.65} aria-hidden="true" />
@@ -127,7 +127,7 @@ export function SecurityAndBetaClose() {
 
       <section
         id="waitlist"
-        className="relative scroll-mt-24 overflow-hidden bg-[#130E0C] pt-0 pb-24 sm:pb-32"
+        className="relative scroll-mt-24 overflow-hidden bg-[#120A00] pt-0 pb-24 sm:pb-32"
         aria-label="Open beta access"
       >
         {/* Grandiose 92-filament 24k Gold Neural Network Singularity Horizon */}

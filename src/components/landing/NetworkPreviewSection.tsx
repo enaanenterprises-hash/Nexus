@@ -72,7 +72,7 @@ export interface NetworkPreviewSectionProps {
 }
 
 /**
- * Pure-particle #130E0C coffee interactive preview of the /dashboard Network stage:
+ * Pure-particle #120A00 coffee interactive preview of the /dashboard Network stage:
  * the unified WebGL2 particles from the Hero logo and falling snow form the entire
  * 50-slot branching canopy, Singularity Core, and live bridges, paired with a
  * transparent pointer/keyboard hit overlay and lowered conversational assistant bar.
@@ -271,7 +271,7 @@ export function NetworkPreviewSection({
       id="workspace"
       data-obsidian-band="true"
       aria-label="Nexus Network interactive preview"
-      className="relative w-full overflow-hidden bg-[#130E0C] pt-[74px] pb-6 md:pt-[62px] sm:pb-8"
+      className="relative w-full overflow-hidden bg-[#120A00] pt-[74px] pb-6 md:pt-[62px] sm:pb-8"
     >
       <div
         ref={(el) => {
@@ -282,15 +282,15 @@ export function NetworkPreviewSection({
       >
         <div
           ref={networkStageRef}
-          className="relative h-[max(588px,min(760px,calc(100svh-76px)))] w-full overflow-hidden bg-[#130E0C] sm:h-[max(680px,min(840px,calc(100svh-76px)))] lg:h-[calc(100svh-64px)] lg:min-h-[660px] lg:max-h-[1040px]"
+          className="relative h-[max(588px,min(760px,calc(100svh-76px)))] w-full overflow-hidden bg-[#120A00] sm:h-[max(680px,min(840px,calc(100svh-76px)))] lg:h-[calc(100svh-64px)] lg:min-h-[660px] lg:max-h-[1040px]"
         >
-          {/* Subtle top & bottom #130E0C feathered scrims ensuring luminous particle contrast and crisp readability */}
+          {/* Subtle top & bottom #120A00 feathered scrims ensuring luminous particle contrast and crisp readability */}
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-x-0 top-0 z-10 h-16"
             style={{
               background:
-                "linear-gradient(180deg, #130E0C 0%, rgba(19, 14, 12, 0.55) 42%, rgba(19, 14, 12, 0) 100%)",
+                "linear-gradient(180deg, #120A00 0%, rgba(18, 10, 0, 0.55) 42%, rgba(18, 10, 0, 0) 100%)",
             }}
           />
           <div
@@ -298,7 +298,7 @@ export function NetworkPreviewSection({
             className="pointer-events-none absolute inset-0 z-[22]"
             style={{
               background:
-                "radial-gradient(60% 34% at 50% 94%, rgba(19, 14, 12, 0.94) 0%, rgba(19, 14, 12, 0.60) 56%, rgba(19, 14, 12, 0) 100%)",
+                "radial-gradient(60% 34% at 50% 94%, rgba(18, 10, 0, 0.94) 0%, rgba(18, 10, 0, 0.60) 56%, rgba(18, 10, 0, 0) 100%)",
             }}
           />
 
@@ -349,7 +349,7 @@ export function NetworkPreviewSection({
                   left: `${Math.min(Math.max(hoveredNodeLayout.pos.x, 84), Math.max(84, stageSize.width - 84))}px`,
                   top: `${Math.max(24, hoveredNodeLayout.pos.y - 18)}px`,
                 }}
-                className="pointer-events-none absolute -translate-x-1/2 -translate-y-full rounded-full border border-[#F4ECDC]/[0.18] bg-[#201814]/92 px-3 py-1 whitespace-nowrap shadow-[0_12px_28px_-10px_rgba(0,0,0,0.82)] backdrop-blur-md"
+                className="pointer-events-none absolute -translate-x-1/2 -translate-y-full rounded-full border border-[#F4ECDC]/[0.18] bg-[#211406]/92 px-3 py-1 whitespace-nowrap shadow-[0_12px_28px_-10px_rgba(0,0,0,0.82)] backdrop-blur-md"
               >
                 <span className="text-[11.5px] font-medium text-[#F4ECDC]">{hoveredNodeMeta.name}</span>
                 <span className="ml-1.5 text-[10.5px] text-[#BEB2A0]">{hoveredNodeMeta.tierLabel}</span>
@@ -359,7 +359,7 @@ export function NetworkPreviewSection({
 
           {/* Compact right-edge active branch indicator pill */}
           <div
-            className="pointer-events-none absolute top-1/2 right-4 z-30 hidden -translate-y-1/2 flex-col items-center gap-2 rounded-full border border-[#F4ECDC]/[0.12] bg-[#201814]/84 px-1.5 py-2.5 backdrop-blur-md transition-opacity duration-300 sm:right-6 sm:flex"
+            className="pointer-events-none absolute top-1/2 right-4 z-30 hidden -translate-y-1/2 flex-col items-center gap-2 rounded-full border border-[#F4ECDC]/[0.12] bg-[#211406]/84 px-1.5 py-2.5 backdrop-blur-md transition-opacity duration-300 sm:right-6 sm:flex"
             style={{ opacity: "var(--network-ui-opacity, 0)" }}
             aria-hidden="true"
           >
@@ -415,7 +415,7 @@ export function NetworkPreviewSection({
                     key={item.id}
                     type="button"
                     onClick={() => triggerPrompt(item)}
-                    className="min-h-[32px] cursor-pointer rounded-full border border-[#F4ECDC]/[0.14] bg-[#201814]/90 px-3 py-1 text-[11.5px] font-medium text-[#DCD0BD] transition-colors hover:border-[#F4ECDC]/35 hover:bg-[#31251F] hover:text-[#F4ECDC]"
+                    className="min-h-[32px] cursor-pointer rounded-full border border-[#F4ECDC]/[0.14] bg-[#211406]/90 px-3 py-1 text-[11.5px] font-medium text-[#DCD0BD] transition-colors hover:border-[#F4ECDC]/35 hover:bg-[#33200B] hover:text-[#F4ECDC]"
                   >
                     {item.label}
                   </button>
@@ -424,7 +424,7 @@ export function NetworkPreviewSection({
 
               <form
                 onSubmit={handleSubmit}
-                className="flex h-11 w-full items-center gap-2 rounded-full border border-[#F4ECDC]/[0.18] bg-[#281E19]/94 pr-1.5 pl-4 shadow-[0_14px_36px_-12px_rgba(0,0,0,0.82)] backdrop-blur-xl transition-colors focus-within:border-[#F4ECDC]/42"
+                className="flex h-11 w-full items-center gap-2 rounded-full border border-[#F4ECDC]/[0.18] bg-[#291908]/94 pr-1.5 pl-4 shadow-[0_14px_36px_-12px_rgba(0,0,0,0.82)] backdrop-blur-xl transition-colors focus-within:border-[#F4ECDC]/42"
               >
                 <input
                   type="text"
@@ -437,7 +437,7 @@ export function NetworkPreviewSection({
                 <button
                   type="submit"
                   aria-label="Send preview message"
-                  className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#F4ECDC]/[0.16] text-[#F4ECDC] transition-colors hover:bg-[#F4ECDC] hover:text-[#130E0C]"
+                  className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#F4ECDC]/[0.16] text-[#F4ECDC] transition-colors hover:bg-[#F4ECDC] hover:text-[#120A00]"
                 >
                   <ArrowUp className="size-4" strokeWidth={1.85} aria-hidden="true" />
                 </button>

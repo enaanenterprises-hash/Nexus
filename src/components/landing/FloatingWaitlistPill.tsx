@@ -153,7 +153,7 @@ export function FloatingWaitlistPill() {
               className={`flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors ${
                 overDark
                   ? "text-[#968A79] hover:bg-[#F4ECDC]/[0.08] hover:text-[#F4ECDC]"
-                  : "text-[#665d55] hover:bg-[#130E0C]/[0.06] hover:text-[#130E0C]"
+                  : "text-[#665d55] hover:bg-[#120A00]/[0.06] hover:text-[#120A00]"
               }`}
             >
               <X className="h-3.5 w-3.5" strokeWidth={1.8} />
@@ -177,7 +177,7 @@ export function FloatingWaitlistPill() {
               className={`min-h-[38px] min-w-0 flex-1 bg-transparent px-1.5 text-[14px] focus:outline-none ${
                 overDark
                   ? "text-[#F4ECDC] placeholder:text-[#A89C8B]"
-                  : "text-[#130E0C] placeholder:text-[#665d55]"
+                  : "text-[#120A00] placeholder:text-[#665d55]"
               }`}
             />
             <button
@@ -185,8 +185,8 @@ export function FloatingWaitlistPill() {
               disabled={status === "loading"}
               className={`gal-btn-tactile inline-flex min-h-[38px] shrink-0 cursor-pointer items-center gap-1 rounded-full px-4 text-[13.5px] font-medium focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-60 ${
                 overDark
-                  ? "bg-[#F4ECDC] text-[#130E0C] hover:bg-[#F4ECDC] focus-visible:outline-[#F4ECDC]/75"
-                  : "bg-[#130E0C] text-[#EDEAE4] hover:bg-[#281E19] focus-visible:outline-[#130E0C]"
+                  ? "bg-[#F4ECDC] text-[#120A00] hover:bg-[#F4ECDC] focus-visible:outline-[#F4ECDC]/75"
+                  : "bg-[#120A00] text-[#EDEAE4] hover:bg-[#291908] focus-visible:outline-[#120A00]"
               }`}
             >
               <span>{status === "loading" ? "…" : "Join beta"}</span>
@@ -199,7 +199,7 @@ export function FloatingWaitlistPill() {
               className={`flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 ${
                 overDark
                   ? "text-[#968A79] hover:bg-[#F4ECDC]/[0.08] hover:text-[#F4ECDC] focus-visible:outline-[#F4ECDC]/75"
-                  : "text-[#665d55] hover:bg-[#130E0C]/[0.06] hover:text-[#130E0C] focus-visible:outline-[#130E0C]"
+                  : "text-[#665d55] hover:bg-[#120A00]/[0.06] hover:text-[#120A00] focus-visible:outline-[#120A00]"
               }`}
             >
               <X className="h-3.5 w-3.5" strokeWidth={1.8} />

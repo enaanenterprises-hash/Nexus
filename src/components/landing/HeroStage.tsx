@@ -129,21 +129,21 @@ export function HeroStage() {
   }
 
   return (
-    <div ref={stageWrapperRef} className="relative w-full bg-[#130E0C]">
-      {/* #130E0C Dark Roasted Coffee Split Welcome Stage */}
+    <div ref={stageWrapperRef} className="relative w-full bg-[#120A00]">
+      {/* #120A00 Deep Roasted Coffee Split Welcome Stage */}
       <section
         id="hero-top"
         data-obsidian-band="true"
         aria-label="Nexus"
-        className="relative flex min-h-[100svh] w-full flex-col overflow-hidden bg-[#130E0C] pt-[74px] md:pt-[60px] lg:block lg:pt-0"
+        className="relative flex min-h-[100svh] w-full flex-col overflow-hidden bg-[#120A00] pt-[74px] md:pt-[60px] lg:block lg:pt-0"
       >
         {/* Fixed Persistent Top Menu Bar — Left: Welcome / Nexus Atelier | Center: Sections | Right: Sign in */}
         <header
           data-scrolled={isScrolled ? "true" : "false"}
           className={`fixed inset-x-0 top-0 z-50 w-full backdrop-blur-md transition-colors duration-250 ${
             overLight
-              ? "border-b border-[#130E0C]/[0.10] bg-[#EDEAE4]/92 text-[#130E0C] shadow-[0_8px_24px_-16px_rgba(19,14,12,0.18)]"
-              : "border-b border-[#F4ECDC]/[0.09] bg-[#1B1411]/90 text-[#F4ECDC] shadow-[0_10px_30px_-16px_rgba(0,0,0,0.72)]"
+              ? "border-b border-[#120A00]/[0.10] bg-[#EDEAE4]/92 text-[#120A00] shadow-[0_8px_24px_-16px_rgba(18,10,0,0.18)]"
+              : "border-b border-[#F4ECDC]/[0.09] bg-[#1A0F03]/90 text-[#F4ECDC] shadow-[0_10px_30px_-16px_rgba(0,0,0,0.72)]"
           }`}
         >
           <div className="mx-auto flex h-11 w-full items-center justify-between gap-3 px-4 sm:px-8 md:grid md:h-14 md:grid-cols-[1fr_auto_1fr] lg:h-[60px] lg:px-10 xl:px-14">
@@ -169,7 +169,7 @@ export function HeroStage() {
                   onClick={(e) => handleMenuJump(e, item.id)}
                   className={`gal-link-underline whitespace-nowrap text-[12.5px] font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-4 lg:text-[13.5px] ${
                     overLight
-                      ? "text-[#524b45] hover:text-[#130E0C] focus-visible:outline-[#130E0C]"
+                      ? "text-[#524b45] hover:text-[#120A00] focus-visible:outline-[#120A00]"
                       : "text-[#BEB2A0] hover:text-[#F4ECDC] focus-visible:outline-[#F4ECDC]/75"
                   }`}
                 >
@@ -184,8 +184,8 @@ export function HeroStage() {
                 href="/signup"
                 className={`inline-flex min-h-[32px] items-center justify-center rounded-full border px-3.5 text-[12.5px] font-medium whitespace-nowrap transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 sm:min-h-[36px] sm:px-4 sm:text-[13px] ${
                   overLight
-                    ? "border-[#130E0C]/[0.18] bg-[#130E0C] text-[#EDEAE4] hover:bg-[#281E19] focus-visible:outline-[#130E0C]"
-                    : "border-[#F4ECDC]/[0.20] bg-[#281E19] text-[#F4ECDC] hover:border-[#F4ECDC]/40 hover:bg-[#31251F] focus-visible:outline-[#F4ECDC]/75"
+                    ? "border-[#120A00]/[0.18] bg-[#120A00] text-[#EDEAE4] hover:bg-[#291908] focus-visible:outline-[#120A00]"
+                    : "border-[#F4ECDC]/[0.20] bg-[#291908] text-[#F4ECDC] hover:border-[#F4ECDC]/40 hover:bg-[#33200B] focus-visible:outline-[#F4ECDC]/75"
                 }`}
               >
                 Sign in
@@ -206,7 +206,7 @@ export function HeroStage() {
                 href={`#${item.id}`}
                 onClick={(e) => handleMenuJump(e, item.id)}
                 className={`transition-colors duration-150 ${
-                  overLight ? "hover:text-[#130E0C]" : "hover:text-[#F4ECDC]"
+                  overLight ? "hover:text-[#120A00]" : "hover:text-[#F4ECDC]"
                 }`}
               >
                 {item.label}
@@ -236,7 +236,7 @@ export function HeroStage() {
                       window.dispatchEvent(new CustomEvent("nexus:trigger-network"));
                     }}
                     aria-label="Jump to interactive Nexus workspace"
-                    className="gal-btn-tactile mx-[0.18em] inline-flex h-[0.9em] w-[0.9em] -translate-y-[0.06em] items-center justify-center rounded-full bg-gradient-to-br from-[#F8F2E4] via-[#EFE4CE] to-[#D2C09E] align-middle text-[#130E0C] ring-1 ring-inset ring-[#F4ECDC]/75 shadow-[0_8px_22px_-6px_rgba(244,236,220,0.26),inset_0_1px_1px_rgba(248,242,228,0.95)] hover:brightness-105 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#F4ECDC]/75"
+                    className="gal-btn-tactile mx-[0.18em] inline-flex h-[0.9em] w-[0.9em] -translate-y-[0.06em] items-center justify-center rounded-full bg-gradient-to-br from-[#F8F2E4] via-[#EFE4CE] to-[#D2C09E] align-middle text-[#120A00] ring-1 ring-inset ring-[#F4ECDC]/75 shadow-[0_8px_22px_-6px_rgba(244,236,220,0.26),inset_0_1px_1px_rgba(248,242,228,0.95)] hover:brightness-105 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#F4ECDC]/75"
                   >
                     <ArrowRight className="gal-arrow-shift h-[0.46em] w-[0.46em]" strokeWidth={2.2} aria-hidden="true" />
                   </a>
@@ -251,12 +251,12 @@ export function HeroStage() {
               </span>
             </h1>
 
-            {/* Full Enter-Email Waitlist Form directly below Hero Headline in elevated coffee shade (#281E19) */}
+            {/* Full Enter-Email Waitlist Form directly below Hero Headline in elevated coffee shade (#291908) */}
             <div className="hero-waitlist-enter mt-3.5 w-full max-w-[420px] sm:mt-4 lg:mt-5 lg:max-w-[436px]">
               {status === "success" ? (
                 <div
                   role="status"
-                  className="flex min-h-[48px] items-center gap-3 rounded-full border border-emerald-400/30 bg-[#281E19]/94 px-4 py-2 text-left shadow-[0_18px_40px_-14px_rgba(0,0,0,0.85)] sm:min-h-[52px]"
+                  className="flex min-h-[48px] items-center gap-3 rounded-full border border-emerald-400/30 bg-[#291908]/94 px-4 py-2 text-left shadow-[0_18px_40px_-14px_rgba(0,0,0,0.85)] sm:min-h-[52px]"
                 >
                   <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#22c55e] text-[#050507]">
                     <Check className="h-3.5 w-3.5" strokeWidth={2.5} aria-hidden="true" />
@@ -268,7 +268,7 @@ export function HeroStage() {
               ) : (
                 <form
                   onSubmit={handleWaitlistSubmit}
-                  className="flex min-h-[48px] w-full items-center gap-1.5 rounded-full border border-[#F4ECDC]/[0.18] bg-[#281E19]/94 p-1.5 pl-4 shadow-[0_18px_40px_-14px_rgba(0,0,0,0.88),inset_0_1px_0_rgba(244,236,220,0.09)] transition-colors focus-within:border-[#F4ECDC]/42 sm:min-h-[52px]"
+                  className="flex min-h-[48px] w-full items-center gap-1.5 rounded-full border border-[#F4ECDC]/[0.18] bg-[#291908]/94 p-1.5 pl-4 shadow-[0_18px_40px_-14px_rgba(0,0,0,0.88),inset_0_1px_0_rgba(244,236,220,0.09)] transition-colors focus-within:border-[#F4ECDC]/42 sm:min-h-[52px]"
                 >
                   <label htmlFor="hero-waitlist-email" className="sr-only">
                     Email address for waitlist
@@ -288,7 +288,7 @@ export function HeroStage() {
                   <button
                     type="submit"
                     disabled={status === "loading"}
-                    className="gal-btn-tactile group inline-flex min-h-[40px] shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-gradient-to-b from-[#F8F2E4] via-[#EFE4CE] to-[#D2C09E] px-3.5 text-[13px] font-medium text-[#130E0C] ring-1 ring-[#130E0C]/15 shadow-[0_8px_22px_-6px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(248,242,228,1)] transition-all duration-200 hover:brightness-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F4ECDC]/75 disabled:opacity-60 sm:min-h-[42px] sm:px-5 sm:text-[14px]"
+                    className="gal-btn-tactile group inline-flex min-h-[40px] shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-gradient-to-b from-[#F8F2E4] via-[#EFE4CE] to-[#D2C09E] px-3.5 text-[13px] font-medium text-[#120A00] ring-1 ring-[#120A00]/15 shadow-[0_8px_22px_-6px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(248,242,228,1)] transition-all duration-200 hover:brightness-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F4ECDC]/75 disabled:opacity-60 sm:min-h-[42px] sm:px-5 sm:text-[14px]"
                   >
                     <span>{status === "loading" ? "Joining…" : "Join waitlist"}</span>
                     <ArrowRight className="gal-arrow-shift h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
