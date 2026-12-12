@@ -4,6 +4,7 @@ import { TOTAL_EXTENSION_SLOTS, type ExtensionLink } from "@/lib/extensions";
 import { add, bezier, clamp, mulberry32, polar, type Vec } from "@/lib/network/geometry";
 
 export const DISSOLVE_CLUSTERS = 84;
+export const ORB_CLUSTERS = 6;
 
 export interface NetworkParticleInteraction {
   hoveredNodeIdx: number; // -1 if none
@@ -117,18 +118,22 @@ export interface NetworkFilamentTargetParams {
   netOffsetY: number;
   netWidth: number;
   netHeight: number;
+  orbDocX: number;
+  orbDocY: number;
+  orbRadius: number;
 }
 
 /**
- * Samples pure-particle Network canopy filaments, feathered tails, inter-node live bridges,
- * 50 edge-concentrated branch node particle orbs, and the molten Singularity Core into an
+ * Samples pure-particle Network canopy filaments, live bridges, 50 node orbs,
+ * molten Singularity Core, AND the split top-left Orb navigation sphere into an
  * RGBA32F lookup table covering BOTH Pool 1 (logo) and Pool 2 (falling snow flakes).
  *
  * Channel W encoding:
- * - [-3.5, 3.5]: primary canopy filaments & latent bridges (tangent angle in radians); tagB = target nodeIdx + u * 0.99
- * - [4.0, 8.4]: live glowing bridges; W = 4.0 + (angle + PI) * 0.7; tagB = bridgeIndex + u * 0.99
+ * - [-3.5, 3.5]: primary canopy filaments & latent bridges (tangent angle in radians); tagB = target nodeIdx + u * 0.98
+ * - [4.0, 8.4]: live glowing bridges; W = 4.0 + (angle + PI) * 0.7; tagB = bridge from + to * 0.01
  * - [10.0, 16.3]: 50 branch node particle orbs; W = 10.0 + theta; tagB = node.index + (isRim ? 0.5 : 0.0)
  * - [20.0, 26.3]: Singularity Core; W = 20.0 + theta; tagB = rimFrac (0..1)
+ * - [30.0, 36.3]: Top-left Orb menu sphere; W = 30.0 + theta; tagB = rimFrac (0..1)
  * - < -5.0 (-10.0): ambient canopy stardust; tagB = flowOrder
  */
 export function buildNetworkFilamentTargets(params: NetworkFilamentTargetParams): {
@@ -145,6 +150,9 @@ export function buildNetworkFilamentTargets(params: NetworkFilamentTargetParams)
     netOffsetY,
     netWidth,
     netHeight,
+    orbDocX,
+    orbDocY,
+    orbRadius,
   } = params;
 
   const data = new Float32Array(stateWidth * rows * 4);
@@ -208,13 +216,24 @@ export function buildNetworkFilamentTargets(params: NetworkFilamentTargetParams)
   const coreDom = layout.core;
   const coreRadius = layout.compact ? 18 : 23;
 
-  const sampleTarget = (p: number): RawFilamentTarget => {
+  const sampleOrbTarget = (): RawFilamentTarget => {
+    const theta = rnd() * Math.PI * 2;
+    const isRim = rnd() < 0.72;
+    const rimFrac = isRim ? 0.8 + rnd() * 0.28 : Math.sqrt(rnd()) * 0.78;
+    return {
+      docX: orbDocX + Math.cos(theta) * orbRadius * rimFrac,
+      docY: orbDocY + Math.sin(theta) * orbRadius * rimFrac,
+      tagB: clamp(rimFrac, 0, 1),
+      roleAngle: 30.0 + theta,
+    };
+  };
+
+  const sampleCanopyTarget = (p: number): RawFilamentTarget => {
     let pt: Vec;
     let roleAngle: number;
     let tagB: number;
 
     if (p < 0.52 && edgePool.length > 0) {
-      // Primary canopy edges (46%) & feathered canopy tails (6%)
       if (p > 0.46 && tailSegments.length > 0) {
         const seg = tailSegments[Math.floor(rnd() * tailSegments.length)]!;
         const u = Math.pow(rnd(), 0.85);
@@ -237,7 +256,6 @@ export function buildNetworkFilamentTargets(params: NetworkFilamentTargetParams)
         tagB = edge.toIndex + u * 0.98;
       }
     } else if (p < 0.68 && bridgePool.length > 0) {
-      // Cross-canopy bridges & live synapse arches
       const brIdx = bridgePool[Math.floor(rnd() * bridgePool.length)]!;
       const br = layout.bridges[brIdx]!;
       const offsetScale = (rnd() - 0.5) * (br.isLive ? 0.055 : 0.08);
@@ -254,9 +272,7 @@ export function buildNetworkFilamentTargets(params: NetworkFilamentTargetParams)
         tagB = br.toIndex + u * 0.98;
       }
     } else if (p < 0.86 && layout.nodes.length > 0) {
-      // 50 Branch Node Particle Orbs: ~70% concentrated glowing ring, ~30% delicate core interior
       const rawNodeChoice = rnd();
-      // Weight first 4 interactive hubs slightly higher so they shine as distinct landmarks
       const node =
         rawNodeChoice < 0.16 && layout.nodes.length >= 4
           ? layout.nodes[Math.floor(rnd() * 4)]!
@@ -283,7 +299,6 @@ export function buildNetworkFilamentTargets(params: NetworkFilamentTargetParams)
       roleAngle = 10.0 + theta;
       tagB = node.index + (isRim ? 0.5 : 0.0);
     } else if (p < 0.96) {
-      // Molten Singularity Core: ~68% concentrated along the radiant outer rim, ~32% softer swirling center
       const isRim = rnd() < 0.68;
       const rimFrac = isRim ? 0.74 + rnd() * 0.32 : Math.sqrt(rnd()) * 0.74;
       const theta = rnd() * Math.PI * 2;
@@ -294,7 +309,6 @@ export function buildNetworkFilamentTargets(params: NetworkFilamentTargetParams)
       roleAngle = 20.0 + theta;
       tagB = clamp(rimFrac, 0, 1);
     } else {
-      // Delicate ambient stardust motes floating near canopy outer branches
       const edge = layout.edges[Math.floor(rnd() * layout.edges.length)]!;
       const basePt = bezier(edge.p0, edge.c1, edge.c2, edge.p3, rnd());
       const jitter = 6 + rnd() * 18;
@@ -315,38 +329,63 @@ export function buildNetworkFilamentTargets(params: NetworkFilamentTargetParams)
     };
   };
 
-  // ── Pool 1: Hero Logo Particles -> 84 horizontally ordered Lightfall clusters ──
-  const raw: RawFilamentTarget[] = new Array(logoCount);
-  for (let k = 0; k < logoCount; k++) {
-    raw[k] = sampleTarget(k / logoCount);
-  }
-  raw.sort((a, b) => a.docX - b.docX || a.docY - b.docY);
-
+  // Compute exact cluster bucket sizes matching `id % DISSOLVE_CLUSTERS`
   const baseCount = Math.floor(logoCount / DISSOLVE_CLUSTERS);
   const extra = logoCount % DISSOLVE_CLUSTERS;
+  const bucketSizes = new Int32Array(DISSOLVE_CLUSTERS);
   const bucketOffsets = new Int32Array(DISSOLVE_CLUSTERS);
-  let cursor = 0;
+  let orbTotalCount = 0;
   for (let b = 0; b < DISSOLVE_CLUSTERS; b++) {
-    const size = baseCount + (b < extra ? 1 : 0);
-    bucketOffsets[b] = cursor;
+    const sz = baseCount + (b < extra ? 1 : 0);
+    bucketSizes[b] = sz;
+    if (b < ORB_CLUSTERS) orbTotalCount += sz;
+  }
 
-    if (size > 1) {
-      const medianIdx = cursor + Math.floor(size * 0.5);
-      const medianItem = raw[medianIdx]!;
-      raw[medianIdx] = raw[cursor]!;
-      raw[cursor] = medianItem;
+  // ── Pool 1a: Leftmost ORB_CLUSTERS (0..5) split gracefully into Top-Left Orb ──
+  const orbRaw: RawFilamentTarget[] = new Array(orbTotalCount);
+  let orbCursor = 0;
+  for (let b = 0; b < ORB_CLUSTERS; b++) {
+    const sz = bucketSizes[b]!;
+    bucketOffsets[b] = orbCursor;
+    for (let i = 0; i < sz; i++) {
+      orbRaw[orbCursor + i] = sampleOrbTarget();
+    }
+    const orbAngle = ((b + 0.5) / ORB_CLUSTERS) * Math.PI * 2;
+    clusterTargets[b * 2] = orbDocX + Math.cos(orbAngle) * (orbRadius * 0.85);
+    clusterTargets[b * 2 + 1] = orbDocY + Math.sin(orbAngle) * (orbRadius * 0.85);
+    orbCursor += sz;
+  }
 
-      for (let i = size - 1; i > 1; i--) {
+  // ── Pool 1b: Remaining 78 clusters (6..83) form the pure-particle Network Canopy ──
+  const canopyCount = logoCount - orbTotalCount;
+  const canopyRaw: RawFilamentTarget[] = new Array(canopyCount);
+  for (let k = 0; k < canopyCount; k++) {
+    canopyRaw[k] = sampleCanopyTarget(k / Math.max(canopyCount, 1));
+  }
+  canopyRaw.sort((a, b) => a.docX - b.docX || a.docY - b.docY);
+
+  let canopyCursor = 0;
+  for (let b = ORB_CLUSTERS; b < DISSOLVE_CLUSTERS; b++) {
+    const sz = bucketSizes[b]!;
+    bucketOffsets[b] = canopyCursor;
+
+    if (sz > 1) {
+      const medianIdx = canopyCursor + Math.floor(sz * 0.5);
+      const medianItem = canopyRaw[medianIdx]!;
+      canopyRaw[medianIdx] = canopyRaw[canopyCursor]!;
+      canopyRaw[canopyCursor] = medianItem;
+
+      for (let i = sz - 1; i > 1; i--) {
         const j = 1 + Math.floor(rnd() * i);
-        const tmp = raw[cursor + i]!;
-        raw[cursor + i] = raw[cursor + j]!;
-        raw[cursor + j] = tmp;
+        const tmp = canopyRaw[canopyCursor + i]!;
+        canopyRaw[canopyCursor + i] = canopyRaw[canopyCursor + j]!;
+        canopyRaw[canopyCursor + j] = tmp;
       }
     }
-    const anchor = raw[cursor]!;
+    const anchor = canopyRaw[canopyCursor]!;
     clusterTargets[b * 2] = anchor ? anchor.docX : netOffsetX + netWidth * 0.5;
     clusterTargets[b * 2 + 1] = anchor ? anchor.docY : netOffsetY + netHeight * 0.5;
-    cursor += size;
+    canopyCursor += sz;
   }
 
   const bucketWriteIdx = new Int32Array(DISSOLVE_CLUSTERS);
@@ -356,34 +395,37 @@ export function buildNetworkFilamentTargets(params: NetworkFilamentTargetParams)
     const localIdx = bucketWriteIdx[cId]!;
     bucketWriteIdx[cId] = localIdx + 1;
 
-    const chosen = raw[offset + localIdx]!;
+    const chosen =
+      cId < ORB_CLUSTERS ? orbRaw[offset + localIdx]! : canopyRaw[offset + localIdx]!;
     data[id * 4] = chosen.docX;
     data[id * 4 + 1] = chosen.docY;
     data[id * 4 + 2] = chosen.tagB;
     data[id * 4 + 3] = chosen.roleAngle;
   }
 
-  // ── Pool 2: Falling Snow Flakes -> Seamless canopy settlement aligned with each flake's Hero spreadR ──
+  // ── Pool 2: Falling Snow Flakes -> Fuse into the EXACT matching 84 cluster lines ──
   const flakeCount = Math.max(0, totalCount - logoCount);
   if (flakeCount > 0) {
     const glslRandom = (vInput: number): number => {
       const v = (Math.imul(vInput >>> 0, 747796405) + 2891336453) >>> 0;
       const w = Math.imul((v >>> ((v >>> 28) + 4)) ^ v, 277803737) >>> 0;
-      return ((w >>> 22) ^ w) / 4294967295;
+      return (((w >>> 22) ^ w) >>> 0) / 4294967295;
     };
 
-    const flakeRaw: RawFilamentTarget[] = new Array(flakeCount);
-    const flakeIdsBySpread: number[] = Array.from({ length: flakeCount }, (_, idx) => idx);
-    for (let f = 0; f < flakeCount; f++) {
-      flakeRaw[f] = sampleTarget(f / flakeCount);
-    }
-    flakeRaw.sort((a, b) => a.docX - b.docX || a.docY - b.docY);
-    flakeIdsBySpread.sort(
-      (a, b) => glslRandom(a * 31 + 7) - glslRandom(b * 31 + 7),
-    );
-    for (let rank = 0; rank < flakeCount; rank++) {
-      const fid = flakeIdsBySpread[rank]!;
-      const chosen = flakeRaw[rank]!;
+    for (let fid = 0; fid < flakeCount; fid++) {
+      const spreadR = glslRandom(fid * 31 + 7);
+      const lanePos = Math.pow(clamp(spreadR, 0, 1), 0.92);
+      const cId = Math.min(DISSOLVE_CLUSTERS - 1, Math.max(0, Math.floor(lanePos * DISSOLVE_CLUSTERS)));
+
+      let chosen: RawFilamentTarget;
+      if (cId < ORB_CLUSTERS) {
+        chosen = sampleOrbTarget();
+      } else {
+        const offset = bucketOffsets[cId] ?? 0;
+        const sz = Math.max(1, bucketSizes[cId] ?? 1);
+        chosen = canopyRaw[offset + ((fid * 17) % sz)] ?? canopyRaw[0]!;
+      }
+
       const slot = logoCount + fid;
       data[slot * 4] = chosen.docX;
       data[slot * 4 + 1] = chosen.docY;

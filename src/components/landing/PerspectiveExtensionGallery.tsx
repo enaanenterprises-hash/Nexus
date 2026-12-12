@@ -6,7 +6,7 @@ type FutureTileId = "forge" | "ledger" | "scholar" | "pulse" | "atlas";
 
 function TbdBadge() {
   return (
-    <span className="inline-flex items-center rounded-full border border-[#F4ECDC]/22 bg-[#1B1512]/88 px-2.5 py-0.5 font-mono text-[9.5px] font-medium tracking-[0.09em] text-[#F4ECDC] uppercase sm:text-[10px]">
+    <span className="inline-flex items-center rounded-full border border-[#F4ECDC]/22 bg-[#09090B]/90 px-2 py-0.5 font-mono text-[8.5px] font-medium tracking-[0.09em] text-[#F4ECDC] uppercase sm:text-[9.5px]">
       TBD
     </span>
   );
@@ -14,7 +14,7 @@ function TbdBadge() {
 
 function LiveBadge() {
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full border border-[#F4ECDC]/22 bg-[#1B1512]/88 px-2.5 py-0.5 font-mono text-[9.5px] font-medium tracking-[0.06em] text-[#F4ECDC] sm:text-[10px]">
+    <span className="inline-flex items-center gap-1 rounded-full border border-[#F4ECDC]/22 bg-[#09090B]/90 px-2 py-0.5 font-mono text-[8.5px] font-medium tracking-[0.06em] text-[#F4ECDC] sm:gap-1.5 sm:text-[9.5px]">
       <span className="h-1.5 w-1.5 rounded-full bg-[#22c55e]" aria-hidden="true" />
       <span>Live</span>
     </span>
@@ -31,12 +31,12 @@ function CardFooter({
   badge: "live" | "tbd";
 }) {
   return (
-    <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 bg-gradient-to-t from-[#1B1512]/96 via-[#1B1512]/74 to-transparent px-3.5 pt-8 pb-3 sm:px-4 sm:pt-10 sm:pb-3.5 lg:px-5 lg:pb-4">
+    <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 bg-gradient-to-t from-[#08080A]/96 via-[#08080A]/76 to-transparent px-2.5 pt-6 pb-2 sm:px-3.5 sm:pt-8 sm:pb-3 lg:px-4">
       <div className="min-w-0">
-        <p className="truncate text-[13px] font-medium leading-tight tracking-[-0.01em] text-[#F4ECDC] sm:text-[14.5px] lg:text-[15.5px]">
+        <p className="truncate text-[11.5px] font-medium leading-tight tracking-[-0.01em] text-[#F4ECDC] sm:text-[13px] lg:text-[14px]">
           {title}
         </p>
-        <p className="mt-0.5 truncate font-mono text-[9.5px] text-[#BEB2A0] sm:text-[10.5px] lg:text-[11px]">
+        <p className="mt-0.5 truncate font-mono text-[8.5px] text-[#BEB2A0] sm:text-[9.5px] lg:text-[10px]">
           {subtitle}
         </p>
       </div>
@@ -58,7 +58,7 @@ const STUDIO_BARS: ReadonlyArray<{
 
 function CinemaPreviewCard() {
   return (
-    <div className="relative aspect-[5/4] w-full overflow-hidden rounded-[16px] border border-[#F4ECDC]/[0.13] bg-[#221B17] shadow-[0_22px_48px_-18px_rgba(0,0,0,0.85)] lg:rounded-[20px]">
+    <div className="relative aspect-[5/4] w-full overflow-hidden rounded-[14px] border border-[#F4ECDC]/[0.14] bg-[#09090B] shadow-[0_20px_42px_-16px_rgba(0,0,0,0.88)] lg:rounded-[18px]">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src="/images/cinema-preview-mountains.jpg"
@@ -66,25 +66,25 @@ function CinemaPreviewCard() {
         className="h-full w-full object-cover brightness-[0.94] contrast-[1.05]"
       />
       <div
-        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#1B1512]/82 via-transparent to-[#1B1512]/38"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#070709]/85 via-transparent to-[#070709]/40"
         aria-hidden="true"
       />
       {/* Top Cinema HUD */}
-      <div className="pointer-events-none absolute inset-x-3 top-3 flex items-center justify-between gap-1.5 font-mono text-[8.5px] text-[#F4ECDC] sm:inset-x-4 sm:top-3.5 sm:text-[9.5px] lg:text-[10.5px]">
-        <span className="whitespace-nowrap rounded-[6px] border border-[#F4ECDC]/16 bg-[#1B1512]/85 px-2 py-0.5 tabular-nums">
+      <div className="pointer-events-none absolute inset-x-2.5 top-2.5 flex items-center justify-between gap-1.5 font-mono text-[8px] text-[#F4ECDC] sm:inset-x-3.5 sm:top-3 sm:text-[9px]">
+        <span className="whitespace-nowrap rounded-[5px] border border-[#F4ECDC]/16 bg-[#09090B]/88 px-1.5 py-0.5 tabular-nums">
           1080p · 30fps
         </span>
-        <span className="whitespace-nowrap rounded-[6px] border border-[#F4ECDC]/16 bg-[#1B1512]/85 px-2 py-0.5">
+        <span className="whitespace-nowrap rounded-[5px] border border-[#F4ECDC]/16 bg-[#09090B]/88 px-1.5 py-0.5">
           LUT · Alpine
         </span>
       </div>
       {/* Multi-track timeline strip */}
-      <div className="pointer-events-none absolute inset-x-3.5 bottom-12 flex flex-col gap-1.5 sm:inset-x-4 sm:bottom-14 lg:inset-x-5 lg:bottom-16">
-        <div className="flex h-2 gap-1.5 lg:h-2.5">
+      <div className="pointer-events-none absolute inset-x-3 bottom-9 flex flex-col gap-1 sm:inset-x-3.5 sm:bottom-11 lg:bottom-12">
+        <div className="flex h-1.5 gap-1 lg:h-2">
           <span className="w-[46%] rounded-full bg-[#F4ECDC]/80" />
           <span className="w-[34%] rounded-full bg-[#f0b54a]/85" />
         </div>
-        <div className="flex h-2 gap-1.5 lg:h-2.5">
+        <div className="flex h-1.5 gap-1 lg:h-2">
           <span className="ml-[12%] w-[68%] rounded-full bg-[#BEB2A0]/65" />
         </div>
       </div>
@@ -95,7 +95,7 @@ function CinemaPreviewCard() {
 
 function OpticsPreviewCard() {
   return (
-    <div className="relative aspect-[5/4] w-full overflow-hidden rounded-[16px] border border-[#F4ECDC]/[0.13] bg-[#221B17] shadow-[0_22px_48px_-18px_rgba(0,0,0,0.85)] lg:rounded-[20px]">
+    <div className="relative aspect-[5/4] w-full overflow-hidden rounded-[14px] border border-[#F4ECDC]/[0.14] bg-[#09090B] shadow-[0_20px_42px_-16px_rgba(0,0,0,0.88)] lg:rounded-[18px]">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src="/images/optics-default-valley.jpg"
@@ -103,15 +103,15 @@ function OpticsPreviewCard() {
         className="h-full w-full object-cover brightness-[0.95] contrast-[1.06]"
       />
       <div
-        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#1B1512]/82 via-transparent to-[#1B1512]/38"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#070709]/85 via-transparent to-[#070709]/40"
         aria-hidden="true"
       />
       {/* Top RAW telemetry + tonal histogram mini widget */}
-      <div className="pointer-events-none absolute inset-x-3 top-3 flex items-start justify-between gap-2 sm:inset-x-4 sm:top-3.5">
-        <span className="whitespace-nowrap rounded-[6px] border border-[#F4ECDC]/16 bg-[#1B1512]/85 px-2 py-0.5 font-mono text-[8.5px] text-[#F4ECDC] tabular-nums sm:text-[9.5px] lg:text-[10.5px]">
+      <div className="pointer-events-none absolute inset-x-2.5 top-2.5 flex items-start justify-between gap-2 sm:inset-x-3.5 sm:top-3">
+        <span className="whitespace-nowrap rounded-[5px] border border-[#F4ECDC]/16 bg-[#09090B]/88 px-1.5 py-0.5 font-mono text-[8px] text-[#F4ECDC] tabular-nums sm:text-[9px]">
           RAW · +0.4 EV
         </span>
-        <div className="flex h-6 w-14 items-end gap-[2px] rounded-[6px] border border-[#F4ECDC]/16 bg-[#1B1512]/88 px-1.5 py-1 sm:h-7 sm:w-16 lg:h-8 lg:w-20">
+        <div className="flex h-5 w-11 items-end gap-[2px] rounded-[5px] border border-[#F4ECDC]/16 bg-[#09090B]/88 px-1.5 py-1 sm:h-6 sm:w-14 lg:h-7 lg:w-16">
           {[35, 62, 88, 94, 70, 56, 78, 48, 30].map((h, idx) => (
             <span
               key={idx}
@@ -123,10 +123,10 @@ function OpticsPreviewCard() {
       </div>
       {/* U-Point selective retouching ring */}
       <div
-        className="pointer-events-none absolute top-[44%] left-[52%] flex h-8 w-8 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-[#F4ECDC]/85 shadow-[0_0_0_5px_rgba(27,21,18,0.38)] sm:h-10 sm:w-10 lg:h-11 lg:w-11"
+        className="pointer-events-none absolute top-[43%] left-[52%] flex h-6 w-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-[#F4ECDC]/85 shadow-[0_0_0_4px_rgba(9,9,11,0.45)] sm:h-8 sm:w-8 lg:h-9 lg:w-9"
         aria-hidden="true"
       >
-        <span className="h-2 w-2 rounded-full bg-[#f0b54a]" />
+        <span className="h-1.5 w-1.5 rounded-full bg-[#f0b54a]" />
       </div>
       <CardFooter title="Optics" subtitle="Non-Destructive Darkroom" badge="live" />
     </div>
@@ -135,9 +135,9 @@ function OpticsPreviewCard() {
 
 function StudioPreviewCard() {
   return (
-    <div className="relative flex aspect-[5/4] w-full flex-col overflow-hidden rounded-[16px] border border-[#F4ECDC]/[0.13] bg-[#221B17] p-3.5 pb-12 shadow-[0_22px_48px_-18px_rgba(0,0,0,0.85)] sm:p-4 sm:pb-14 lg:rounded-[20px] lg:p-5 lg:pb-16">
-      <div className="flex items-center justify-between gap-2 font-mono text-[9px] text-[#BEB2A0] sm:text-[10px] lg:text-[10.5px]">
-        <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-[#F4ECDC]">
+    <div className="relative flex aspect-[5/4] w-full flex-col overflow-hidden rounded-[14px] border border-[#F4ECDC]/[0.14] bg-[#0B0B0E] p-2.5 pb-9 shadow-[0_20px_42px_-16px_rgba(0,0,0,0.88)] sm:p-3.5 sm:pb-11 lg:rounded-[18px] lg:p-4 lg:pb-12">
+      <div className="flex items-center justify-between gap-2 font-mono text-[8px] text-[#BEB2A0] sm:text-[9px] lg:text-[9.5px]">
+        <span className="inline-flex items-center gap-1 whitespace-nowrap text-[#F4ECDC] sm:gap-1.5">
           <span className="h-1.5 w-1.5 rounded-full bg-[#ff453a]" aria-hidden="true" />
           48 kHz · Stems
         </span>
@@ -145,7 +145,7 @@ function StudioPreviewCard() {
       </div>
 
       {/* Multi-track waveform arrange lanes + vertical red playhead contained strictly inside */}
-      <div className="relative my-auto flex flex-col gap-1.5 overflow-hidden rounded-[8px] py-1 sm:gap-2">
+      <div className="relative my-auto flex flex-col gap-1 overflow-hidden rounded-[6px] py-0.5 sm:gap-1.5">
         <span
           className="pointer-events-none absolute inset-y-0 left-[58%] z-10 w-[1.5px] bg-[#ff3b30]"
           aria-hidden="true"
@@ -155,12 +155,12 @@ function StudioPreviewCard() {
             key={lane.label}
             className={`${
               idx === 3 ? "hidden sm:flex" : "flex"
-            } h-6 items-center gap-2 rounded-[7px] border border-[#F4ECDC]/[0.09] bg-[#241D18] px-2.5 sm:h-7 lg:h-9`}
+            } h-4 items-center gap-1.5 rounded-[5px] border border-[#F4ECDC]/[0.08] bg-[#131317] px-2 sm:h-6 lg:h-7`}
           >
-            <span className="w-7 shrink-0 font-mono text-[8.5px] text-[#BEB2A0] sm:text-[9px] lg:text-[10px]">
+            <span className="w-5 shrink-0 font-mono text-[7.5px] text-[#BEB2A0] sm:w-6 sm:text-[8.5px] lg:text-[9px]">
               {lane.label}
             </span>
-            <div className="flex h-3.5 flex-1 items-center gap-[2.5px] sm:h-4 lg:h-5">
+            <div className="flex h-2.5 flex-1 items-center gap-[2px] sm:h-3.5 lg:h-4">
               {lane.heights.map((pct, i) => (
                 <span
                   key={i}
@@ -188,14 +188,14 @@ function FutureExtensionCard({
   subtitle: string;
 }) {
   return (
-    <div className="relative flex aspect-[5/4] w-full flex-col justify-between overflow-hidden rounded-[16px] border border-[#F4ECDC]/[0.13] bg-[#241D18] p-3.5 pb-12 shadow-[0_22px_48px_-18px_rgba(0,0,0,0.85)] sm:p-4 sm:pb-14 lg:rounded-[20px] lg:p-5 lg:pb-16">
+    <div className="relative flex aspect-[5/4] w-full flex-col justify-between overflow-hidden rounded-[14px] border border-[#F4ECDC]/[0.13] bg-[#0B0B0E] p-2.5 pb-9 shadow-[0_20px_42px_-16px_rgba(0,0,0,0.88)] sm:p-3.5 sm:pb-11 lg:rounded-[18px] lg:p-4 lg:pb-12">
       {kind === "ledger" ? (
         <div className="flex flex-1 flex-col justify-between pt-0.5">
-          <div className="flex items-baseline justify-between font-mono text-[10px] sm:text-[11px] lg:text-[12px]">
+          <div className="flex items-baseline justify-between font-mono text-[8.5px] sm:text-[9.5px] lg:text-[10.5px]">
             <span className="text-[#968A79]">Allocation</span>
             <span className="font-medium text-[#F4ECDC] tabular-nums">$42,810</span>
           </div>
-          <svg viewBox="0 0 180 86" className="my-auto h-16 w-full text-[#F4ECDC] sm:h-24 lg:h-32" fill="none" aria-hidden="true">
+          <svg viewBox="0 0 180 86" className="my-auto h-11 w-full text-[#F4ECDC] sm:h-16 lg:h-22" fill="none" aria-hidden="true">
             <path
               d="M4 70 C 28 66, 42 48, 68 50 C 94 52, 114 28, 140 22 C 156 18, 168 12, 176 10"
               stroke="currentColor"
@@ -213,51 +213,49 @@ function FutureExtensionCard({
 
       {kind === "scholar" ? (
         <div className="flex flex-1 flex-col justify-between pt-0.5">
-          <div className="flex items-center justify-between font-mono text-[10px] text-[#BEB2A0] sm:text-[11px] lg:text-[12px]">
+          <div className="flex items-center justify-between font-mono text-[8.5px] text-[#BEB2A0] sm:text-[9.5px] lg:text-[10.5px]">
             <span>Recall Deck</span>
             <span className="text-[#F4ECDC] tabular-nums">84%</span>
           </div>
-          <div className="my-auto space-y-2.5 lg:space-y-3">
-            <div className="h-2 w-full overflow-hidden rounded-full bg-[#F4ECDC]/[0.09]">
+          <div className="my-auto space-y-2">
+            <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#F4ECDC]/[0.09]">
               <div className="h-full w-[84%] rounded-full bg-[#F4ECDC]/85" />
             </div>
-            <div className="space-y-2 pt-1">
-              <div className="h-2.5 w-[86%] rounded-full bg-[#F4ECDC]/[0.16]" />
-              <div className="h-2.5 w-[66%] rounded-full bg-[#F4ECDC]/[0.11]" />
-              <div className="h-2.5 w-[74%] rounded-full bg-[#F4ECDC]/[0.08]" />
-              <div className="hidden h-2.5 w-[54%] rounded-full bg-[#F4ECDC]/[0.06] sm:block" />
+            <div className="space-y-1.5 pt-0.5">
+              <div className="h-2 w-[86%] rounded-full bg-[#F4ECDC]/[0.16]" />
+              <div className="h-2 w-[66%] rounded-full bg-[#F4ECDC]/[0.11]" />
+              <div className="hidden h-2 w-[74%] rounded-full bg-[#F4ECDC]/[0.08] sm:block" />
             </div>
           </div>
         </div>
       ) : null}
 
       {kind === "forge" ? (
-        <div className="flex flex-1 flex-col justify-between pt-0.5 font-mono text-[9.5px] sm:text-[10.5px] lg:text-[11.5px]">
+        <div className="flex flex-1 flex-col justify-between pt-0.5 font-mono text-[8px] sm:text-[9px] lg:text-[10px]">
           <div className="flex items-center justify-between text-[#968A79]">
             <span>nexus-bus.ts</span>
             <span className="text-[#22c55e]">+14 −3</span>
           </div>
-          <div className="my-auto space-y-1 rounded-[10px] border border-[#F4ECDC]/[0.08] bg-[#1B1512] px-3 py-2 text-[#BEB2A0] sm:py-2.5 lg:py-3">
+          <div className="my-auto space-y-0.5 rounded-[8px] border border-[#F4ECDC]/[0.08] bg-[#060608] px-2.5 py-1.5 text-[#BEB2A0] sm:py-2">
             <p className="truncate text-[#22c55e]">+ scope(&quot;optics:read&quot;)</p>
             <p className="truncate text-[#BEB2A0]">&nbsp; emit(channel, payload)</p>
             <p className="truncate text-[#f0957a]">- legacySync()</p>
             <p className="hidden truncate text-[#22c55e] sm:block">+ verifyCapability(node)</p>
-            <p className="hidden truncate text-[#968A79] lg:block">&nbsp; commitRoute()</p>
           </div>
         </div>
       ) : null}
 
       {kind === "pulse" ? (
         <div className="flex flex-1 flex-col justify-between pt-0.5">
-          <div className="flex items-center justify-between font-mono text-[10px] text-[#BEB2A0] sm:text-[11px] lg:text-[12px]">
+          <div className="flex items-center justify-between font-mono text-[8.5px] text-[#BEB2A0] sm:text-[9.5px] lg:text-[10.5px]">
             <span>Recovery · HRV</span>
             <span className="text-[#F4ECDC] tabular-nums">78 ms</span>
           </div>
-          <div className="my-auto flex h-16 items-end gap-1.5 pt-2 sm:h-24 lg:h-32">
+          <div className="my-auto flex h-11 items-end gap-1 pt-1 sm:h-16 lg:h-22">
             {[42, 58, 66, 52, 74, 88, 62, 79, 92, 68].map((v, idx) => (
               <span
                 key={idx}
-                className="flex-1 rounded-t-[3px] bg-[#F4ECDC]/[0.24]"
+                className="flex-1 rounded-t-[2px] bg-[#F4ECDC]/[0.24]"
                 style={{ height: `${v}%` }}
               />
             ))}
@@ -267,11 +265,11 @@ function FutureExtensionCard({
 
       {kind === "atlas" ? (
         <div className="flex flex-1 flex-col justify-between pt-0.5">
-          <div className="flex items-center justify-between font-mono text-[10px] text-[#968A79] sm:text-[11px] lg:text-[12px]">
+          <div className="flex items-center justify-between font-mono text-[8.5px] text-[#968A79] sm:text-[9.5px] lg:text-[10.5px]">
             <span>YYZ → NRT</span>
             <span className="text-[#F4ECDC] tabular-nums">10,330 km</span>
           </div>
-          <svg viewBox="0 0 180 86" className="my-auto h-16 w-full text-[#F4ECDC] sm:h-24 lg:h-32" fill="none" aria-hidden="true">
+          <svg viewBox="0 0 180 86" className="my-auto h-11 w-full text-[#F4ECDC] sm:h-16 lg:h-22" fill="none" aria-hidden="true">
             <path
               d="M16 64 Q 90 8 164 56"
               stroke="currentColor"
@@ -291,7 +289,7 @@ function FutureExtensionCard({
 }
 
 const COPIES = [0, 1, 2] as const;
-const CARD_SLOT_CLASS = "w-[228px] shrink-0 sm:w-[276px] lg:w-[368px] xl:w-[432px]";
+const CARD_SLOT_CLASS = "w-[136px] shrink-0 sm:w-[192px] lg:w-[258px] xl:w-[300px]";
 
 type RowTileSpec =
   | { type: "cinema"; marker?: string }
@@ -326,7 +324,7 @@ function renderRowSet(rowIndex: 1 | 2, copyIndex: number): ReactNode {
     <div
       key={copyIndex}
       aria-hidden={copyIndex > 0 ? true : undefined}
-      className="flex shrink-0 gap-3.5 pr-3.5 sm:gap-4 sm:pr-4 lg:gap-5 lg:pr-5"
+      className="flex shrink-0 gap-2.5 pr-2.5 sm:gap-3.5 sm:pr-3.5 lg:gap-4 lg:pr-4"
     >
       {ROW_CONFIGS[rowIndex].map((tile, idx) => (
         <div
@@ -342,8 +340,9 @@ function renderRowSet(rowIndex: 1 | 2, copyIndex: number): ReactNode {
 }
 
 /**
- * Simplified 2-row receding perspective gallery wall displaying large 5:4
- * live Nexus extensions (Cinema, Studio, Optics) and clearly badged TBD future extensions.
+ * Compact 2-row receding black perspective gallery wall displaying 5:4
+ * live Nexus extensions (Cinema, Studio, Optics) and clearly badged TBD future extensions,
+ * positioned high so "Build Unified Workflows" rests in clean #1B1512 coffee negative space.
  */
 export function PerspectiveExtensionGallery() {
   return (
@@ -357,7 +356,7 @@ export function PerspectiveExtensionGallery() {
         style={{ perspective: "1200px", perspectiveOrigin: "84% 48%" }}
       >
         <div
-          className="-ml-6 flex w-full shrink-0 flex-col gap-3.5 pt-1 sm:-ml-6 sm:gap-4 sm:pt-2 lg:-ml-8 lg:gap-5 lg:pt-5 xl:pt-6"
+          className="-mt-1 -ml-6 flex w-full shrink-0 flex-col gap-2.5 pt-1 sm:-ml-6 sm:gap-3.5 sm:pt-2 lg:mt-0 lg:-ml-8 lg:gap-4 lg:pt-[64px] xl:pt-[68px]"
           style={{
             transform: "rotateY(16deg) rotateX(1deg)",
             transformOrigin: "left center",
@@ -375,7 +374,7 @@ export function PerspectiveExtensionGallery() {
         </div>
       </div>
 
-      {/* Right-edge #1B1512 recession fade pushed right so large 5:4 previews shine */}
+      {/* Right-edge #1B1512 recession fade toward the spinning particle logo */}
       <div
         className="pointer-events-none absolute inset-0 hidden lg:block"
         style={{
@@ -385,28 +384,24 @@ export function PerspectiveExtensionGallery() {
         aria-hidden="true"
       />
 
-      {/* Mobile top edge feather so the gallery emerges smoothly below the top-right Welcome menu */}
+      {/* Mobile top edge feather so the gallery emerges smoothly below the architectural menu bar */}
       <div
-        className="pointer-events-none absolute inset-x-0 top-0 h-10 bg-gradient-to-b from-[#1B1512] via-[#1B1512]/45 to-transparent lg:hidden"
+        className="pointer-events-none absolute inset-x-0 top-0 h-8 bg-gradient-to-b from-[#1B1512] via-[#1B1512]/45 to-transparent lg:hidden"
         aria-hidden="true"
       />
 
-      {/* Mobile lower #1B1512 negative space carving clean room for headline + waitlist inside the gallery */}
+      {/* Mobile lower #1B1512 edge blend transition */}
       <div
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-[62%] lg:hidden"
-        style={{
-          background:
-            "linear-gradient(to top, #1B1512 0%, #1B1512 36%, rgba(27, 21, 18, 0.92) 56%, rgba(27, 21, 18, 0.46) 78%, rgba(27, 21, 18, 0) 100%)",
-        }}
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-[#1B1512] via-[#1B1512]/55 to-transparent lg:hidden"
         aria-hidden="true"
       />
 
-      {/* Desktop lower #1B1512 fade carving bottom-left headline & waitlist space */}
+      {/* Desktop lower #1B1512 negative space carving wide unobstructed room above/around headline + waitlist */}
       <div
-        className="pointer-events-none absolute inset-x-0 bottom-0 hidden h-[44%] lg:block"
+        className="pointer-events-none absolute inset-x-0 bottom-0 hidden h-[46%] lg:block"
         style={{
           background:
-            "linear-gradient(to top, #1B1512 0%, #1B1512 20%, rgba(27, 21, 18, 0.86) 48%, rgba(27, 21, 18, 0.36) 76%, rgba(27, 21, 18, 0) 100%)",
+            "linear-gradient(to top, #1B1512 0%, #1B1512 36%, rgba(27, 21, 18, 0.88) 58%, rgba(27, 21, 18, 0.34) 80%, rgba(27, 21, 18, 0) 100%)",
         }}
         aria-hidden="true"
       />

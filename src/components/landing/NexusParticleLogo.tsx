@@ -6,6 +6,7 @@ import { NexusMark } from './NexusLogo';
 import {
   buildNetworkFilamentTargets,
   DISSOLVE_CLUSTERS,
+  ORB_CLUSTERS,
   type NetworkParticleInteraction,
 } from './nexus-particle-network';
 import {
@@ -31,6 +32,7 @@ export interface NexusParticleLogoProps {
   networkStageRef?: RefObject<HTMLElement | null>;
   networkWrapperRef?: RefObject<HTMLElement | null>;
   networkInteractRef?: RefObject<NetworkParticleInteraction>;
+  networkOrbRef?: RefObject<HTMLButtonElement | null>;
   color?: string;
   particleCount?: number;
   particleShape?: 'square' | 'round';
@@ -399,6 +401,9 @@ interface StageTargets {
   netOffsetY: number;
   netWidth: number;
   netHeight: number;
+  orbDocX: number;
+  orbDocY: number;
+  orbRadius: number;
 }
 
 export function NexusParticleLogo({
@@ -407,6 +412,7 @@ export function NexusParticleLogo({
   networkStageRef,
   networkWrapperRef,
   networkInteractRef,
+  networkOrbRef,
   color = '#E8DEC8',
   particleCount = 30000,
   particleShape = 'round',
@@ -429,6 +435,7 @@ export function NexusParticleLogo({
     networkStageRef,
     networkWrapperRef,
     networkInteractRef,
+    networkOrbRef,
     onIntroStart,
   });
   const wakeRef = useRef<(() => void) | null>(null);
@@ -445,6 +452,7 @@ export function NexusParticleLogo({
       networkStageRef,
       networkWrapperRef,
       networkInteractRef,
+      networkOrbRef,
       onIntroStart,
     };
     settingsRef.current = {
@@ -820,6 +828,9 @@ export function NexusParticleLogo({
       netOffsetY: 900,
       netWidth: 1200,
       netHeight: 720,
+      orbDocX: 61,
+      orbDocY: 940,
+      orbRadius: 22,
     };
     let netLayoutSignature = '';
 
@@ -842,7 +853,11 @@ export function NexusParticleLogo({
         const p3x = targets[cId * 2] ?? viewW * 0.5;
         const p3y = targets[cId * 2 + 1] ?? cachedTargets.netOffsetY + 240;
 
-        const sectorU = (cId + 0.5) / DISSOLVE_CLUSTERS;
+        const isOrbStream = cId < ORB_CLUSTERS;
+        const orbSpan = (cId + 0.5) / ORB_CLUSTERS;
+        const sectorU = isOrbStream
+          ? 0.05 + 0.09 * orbSpan
+          : (cId - ORB_CLUSTERS + 0.5) / (DISSOLVE_CLUSTERS - ORB_CLUSTERS);
         const laneCentered = sectorU * 2 - 1;
         const fullWidthX = viewW * (0.04 + 0.92 * sectorU);
 
@@ -863,22 +878,38 @@ export function NexusParticleLogo({
         const mPourY = p0y + (qy - p0y) * 0.58;
 
         const dx = p3x - qx;
-        const dy = Math.max(240, p3y - qy);
-        const midLinearX = qx + dx * 0.52;
-        const fullSpanPull = (fullWidthX - midLinearX) * 0.46;
-        const rawC1x = qx + dx * 0.30 + fullSpanPull * 0.48;
-        const rawC1y = qy + dy * 0.36 + (meta.zDepth - 0.5) * 40;
+        const dy = Math.max(isOrbStream ? 120 : 240, p3y - qy);
+        let c1x: number;
+        let c1y: number;
+        let c2x: number;
+        let c2y: number;
 
-        // Blend departure tangent with lower-logo pour exit vector for zero kink
-        const tx = qx - mPourX;
-        const ty = qy - mPourY;
-        const tLen = Math.hypot(tx, ty) || 1;
-        const c1Len = Math.hypot(rawC1x - qx, rawC1y - qy);
-        const c1x = qx + (rawC1x - qx) * 0.68 + (tx / tLen) * c1Len * 0.24;
-        const c1y = qy + (rawC1y - qy) * 0.68 + (ty / tLen) * c1Len * 0.24;
+        if (isOrbStream) {
+          // Graceful split stream: peels leftward off the main cascade and spirals into the top-left Orb
+          const tx = qx - mPourX;
+          const ty = qy - mPourY;
+          const tLen = Math.hypot(tx, ty) || 1;
+          c1x = qx + dx * 0.36 + (tx / tLen) * 32 - viewW * (0.08 + 0.06 * orbSpan);
+          c1y = qy + dy * 0.32 + (ty / tLen) * 28 + 26;
+          c2x = p3x + 88 + orbSpan * 68;
+          c2y = p3y - 22 - orbSpan * 28;
+        } else {
+          const midLinearX = qx + dx * 0.52;
+          const fullSpanPull = (fullWidthX - midLinearX) * 0.46;
+          const rawC1x = qx + dx * 0.30 + fullSpanPull * 0.48;
+          const rawC1y = qy + dy * 0.36 + (meta.zDepth - 0.5) * 40;
 
-        const c2x = qx + dx * 0.76 + fullSpanPull * 0.72 + laneCentered * (viewW < 1024 ? 16 : 28);
-        const c2y = qy + dy * 0.74;
+          // Blend departure tangent with lower-logo pour exit vector for zero kink
+          const tx = qx - mPourX;
+          const ty = qy - mPourY;
+          const tLen = Math.hypot(tx, ty) || 1;
+          const c1Len = Math.hypot(rawC1x - qx, rawC1y - qy);
+          c1x = qx + (rawC1x - qx) * 0.68 + (tx / tLen) * c1Len * 0.24;
+          c1y = qy + (rawC1y - qy) * 0.68 + (ty / tLen) * c1Len * 0.24;
+
+          c2x = qx + dx * 0.76 + fullSpanPull * 0.72 + laneCentered * (viewW < 1024 ? 16 : 28);
+          c2y = qy + dy * 0.74;
+        }
 
         const bottomFirst = smooth(-0.92, 0.92, ry);
         const cStart = bottomFirst * 0.14 + meta.randA * 0.07;
@@ -917,7 +948,7 @@ export function NexusParticleLogo({
 
     const updateNetworkTargets = (force = false) => {
       if (!dust) return;
-      const sig = `${Math.round(cachedTargets.netOffsetX)}:${Math.round(cachedTargets.netOffsetY)}:${Math.round(cachedTargets.netWidth)}:${Math.round(cachedTargets.netHeight)}:${dust.logoCount}:${dust.totalCount}`;
+      const sig = `${Math.round(cachedTargets.netOffsetX)}:${Math.round(cachedTargets.netOffsetY)}:${Math.round(cachedTargets.netWidth)}:${Math.round(cachedTargets.netHeight)}:${Math.round(cachedTargets.orbDocX)}:${Math.round(cachedTargets.orbDocY)}:${dust.logoCount}:${dust.totalCount}`;
       if (!force && sig === netLayoutSignature) return;
       netLayoutSignature = sig;
 
@@ -930,6 +961,9 @@ export function NexusParticleLogo({
         netOffsetY: cachedTargets.netOffsetY,
         netWidth: cachedTargets.netWidth,
         netHeight: cachedTargets.netHeight,
+        orbDocX: cachedTargets.orbDocX,
+        orbDocY: cachedTargets.orbDocY,
+        orbRadius: cachedTargets.orbRadius,
       });
       dust.coreDoc = coreDoc;
       dust.clusterTargetDocs.set(clusterTargets);
@@ -1029,6 +1063,7 @@ export function NexusParticleLogo({
     let stageTransitionFlag = false;
     let landGuardUntil = 0;
     let heroGuardUntil = 0;
+    let bypassHoldUntil = 0;
     let wheelDownAccum = 0;
     let wheelUpAccum = 0;
     let touchStartY = 0;
@@ -1139,6 +1174,18 @@ export function NexusParticleLogo({
         }
       }
 
+      let orbDocX = netOffsetX + (viewW < 640 ? 51 : 61);
+      let orbDocY = netOffsetY + 40;
+      const orbRadius = 22;
+      const orbEl = refsRef.current.networkOrbRef?.current;
+      if (orbEl) {
+        const oRect = orbEl.getBoundingClientRect();
+        if (oRect.width > 4 && oRect.height > 4) {
+          orbDocX = oRect.left - stageRect.left + oRect.width * 0.5;
+          orbDocY = oRect.top - stageRect.top + oRect.height * 0.5;
+        }
+      }
+
       cachedTargets = {
         stageDocTop,
         stageHeight,
@@ -1152,6 +1199,9 @@ export function NexusParticleLogo({
         netOffsetY,
         netWidth,
         netHeight,
+        orbDocX,
+        orbDocY,
+        orbRadius,
       };
     };
 
@@ -1244,7 +1294,7 @@ export function NexusParticleLogo({
       start();
     };
 
-    const bypassStageLock = () => {
+    const bypassStageLock = (ev?: Event) => {
       phase = 'NETWORK';
       storyClock = 1;
       setTransitioningAttr(false);
@@ -1252,6 +1302,7 @@ export function NexusParticleLogo({
       lastAppliedScrollY = -1;
       landGuardUntil = 0;
       heroGuardUntil = 0;
+      bypassHoldUntil = performance.now() + 1600;
       wheelDownAccum = 0;
       wheelUpAccum = 0;
       const netWrap = refsRef.current.networkWrapperRef?.current;
@@ -1261,6 +1312,12 @@ export function NexusParticleLogo({
         delete netWrap.dataset.canvasHidden;
         lastCanvasOp = 1;
         lastUiOp = 1;
+      }
+      const targetId = (ev as CustomEvent<{ targetId?: string }> | undefined)?.detail?.targetId;
+      if (targetId) {
+        requestAnimationFrame(() => {
+          document.getElementById(targetId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
       }
       start();
     };
@@ -1772,7 +1829,9 @@ export function NexusParticleLogo({
             clampScrollInstant(expectedY);
           }
         } else if (phase === 'NETWORK') {
-          if (nowMs < landGuardUntil && Math.abs(y - wsTop) > 2) {
+          if (nowMs < bypassHoldUntil) {
+            // Smooth section-navigation glide active: do not reverse-lock while passing wsTop
+          } else if (nowMs < landGuardUntil && Math.abs(y - wsTop) > 2) {
             clampScrollInstant(wsTop);
           } else if (y <= wsTop - 2) {
             beginReverseTransition(wsTop);
@@ -1822,6 +1881,8 @@ export function NexusParticleLogo({
     if (heroAnchorRef.current) resizeObserver.observe(heroAnchorRef.current);
     const netEl = refsRef.current.networkStageRef?.current;
     if (netEl) resizeObserver.observe(netEl);
+    const orbEl = refsRef.current.networkOrbRef?.current;
+    if (orbEl) resizeObserver.observe(orbEl);
 
     wakeRef.current = start;
     resize();

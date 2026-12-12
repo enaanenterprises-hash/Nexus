@@ -1,12 +1,21 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent, type MouseEvent } from "react";
 import { ArrowRight, Check } from "lucide-react";
 import { MultilingualWelcome } from "./MultilingualWelcome";
 import { NetworkPreviewSection } from "./NetworkPreviewSection";
 import { type NetworkParticleInteraction } from "./nexus-particle-network";
 import { NexusParticleLogo } from "./NexusParticleLogo";
 import { PerspectiveExtensionGallery } from "./PerspectiveExtensionGallery";
+
+const MENU_SECTIONS = [
+  { id: "workspace", label: "Network" },
+  { id: "integrations", label: "Integrations" },
+  { id: "platform", label: "Nodes" },
+  { id: "workflows", label: "Workflows" },
+  { id: "architecture", label: "Architecture" },
+  { id: "security", label: "Security" },
+] as const;
 
 export function HeroStage() {
   const [heroRevealed, setHeroRevealed] = useState(false);
@@ -18,6 +27,7 @@ export function HeroStage() {
   const stageWrapperRef = useRef<HTMLDivElement | null>(null);
   const networkStageRef = useRef<HTMLDivElement | null>(null);
   const networkWrapperRef = useRef<HTMLDivElement | null>(null);
+  const networkOrbRef = useRef<HTMLButtonElement | null>(null);
   const networkInteractRef = useRef<NetworkParticleInteraction>({
     hoveredNodeIdx: -1,
     activeNodeIdx: -1,
@@ -35,6 +45,15 @@ export function HeroStage() {
     const timer = window.setTimeout(() => setHeroRevealed(true), 500);
     return () => window.clearTimeout(timer);
   }, []);
+
+  function handleMenuJump(e: MouseEvent<HTMLAnchorElement>, id: string) {
+    e.preventDefault();
+    if (id === "workspace") {
+      window.dispatchEvent(new CustomEvent("nexus:trigger-network"));
+      return;
+    }
+    window.dispatchEvent(new CustomEvent("nexus:bypass-stage-lock", { detail: { targetId: id } }));
+  }
 
   async function handleWaitlistSubmit(e: FormEvent) {
     e.preventDefault();
@@ -74,20 +93,62 @@ export function HeroStage() {
         aria-label="Nexus"
         className="relative flex min-h-[100svh] w-full flex-col overflow-hidden bg-[#1B1512] lg:block"
       >
-        {/* Top-Right Menu Placement (Mobile & Desktop): Smaller Gold-Tinted Off-White Multilingual Welcome */}
-        <header className="pointer-events-none relative z-30 flex w-full items-center justify-end px-5 pt-5 pb-2 sm:px-8 sm:pt-6 lg:absolute lg:top-6 lg:right-10 lg:w-auto lg:p-0 xl:top-7 xl:right-14">
-          <MultilingualWelcome revealed={heroRevealed} />
+        {/* Top Architectural Menu Bar — Left: Empty | Center: Site Sections | Right: Multilingual Welcome */}
+        <header className="relative z-40 w-full border-b border-[#F4ECDC]/[0.08] bg-[#1B1512]/88 backdrop-blur-md lg:absolute lg:inset-x-0 lg:top-0">
+          <div className="mx-auto flex h-11 w-full items-center justify-between gap-3 px-4 sm:px-8 md:grid md:h-14 md:grid-cols-[1fr_auto_1fr] lg:h-[60px] lg:px-10 xl:px-14">
+            {/* Intentionally empty top-left balance slot */}
+            <div aria-hidden="true" className="min-w-0 justify-self-start" />
+
+            {/* Centered Desktop Site Section Links */}
+            <nav
+              aria-label="Site sections"
+              className="hidden items-center gap-4 justify-self-center md:flex lg:gap-6 xl:gap-7"
+            >
+              {MENU_SECTIONS.map((item) => (
+                <a
+                  key={item.id}
+                  href={`#${item.id}`}
+                  onClick={(e) => handleMenuJump(e, item.id)}
+                  className="gal-link-underline whitespace-nowrap text-[12.5px] font-medium text-[#BEB2A0] transition-colors duration-150 hover:text-[#F4ECDC] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#F4ECDC]/75 lg:text-[13.5px]"
+                >
+                  {item.label}
+                </a>
+              ))}
+            </nav>
+
+            {/* Right-aligned Multilingual Welcome inside the menu bar on all viewports */}
+            <div className="pointer-events-none ml-auto min-w-0 shrink-0 justify-self-end md:ml-0">
+              <MultilingualWelcome revealed={heroRevealed} />
+            </div>
+          </div>
+
+          {/* Mobile Centered Site Section Bar */}
+          <nav
+            aria-label="Site sections"
+            className="flex items-center justify-center gap-3 overflow-x-auto px-3 pb-2 whitespace-nowrap text-[11px] font-medium text-[#BEB2A0] [scrollbar-width:none] md:hidden [&::-webkit-scrollbar]:hidden"
+          >
+            {MENU_SECTIONS.map((item) => (
+              <a
+                key={item.id}
+                href={`#${item.id}`}
+                onClick={(e) => handleMenuJump(e, item.id)}
+                className="transition-colors duration-150 hover:text-[#F4ECDC]"
+              >
+                {item.label}
+              </a>
+            ))}
+          </nav>
         </header>
 
-        {/* Middle Composite (Mobile) / Left Column (Desktop): 2-Row 5:4 Gallery + Headline/Waitlist in Lower Negative Space */}
+        {/* Middle Composite (Mobile) / Left Column (Desktop): Compact High 2-Row 5:4 Black Gallery + Generous Coffee Negative Space */}
         <div className="relative w-full lg:static">
-          <div className="relative h-[43svh] min-h-[318px] max-h-[420px] w-full overflow-hidden sm:h-[47svh] sm:max-h-[465px] lg:absolute lg:inset-y-0 lg:left-0 lg:h-[100svh] lg:max-h-none lg:min-h-[680px] lg:w-[64%] xl:w-[67%]">
+          <div className="relative h-[232px] w-full overflow-hidden sm:h-[310px] lg:absolute lg:inset-y-0 lg:left-0 lg:h-[100svh] lg:max-h-none lg:min-h-[680px] lg:w-[64%] xl:w-[67%]">
             <PerspectiveExtensionGallery />
           </div>
 
           <div
             data-hero-revealed={heroRevealed ? "true" : "false"}
-            className="pointer-events-auto absolute inset-x-0 bottom-0 z-30 px-5 pb-3 sm:px-10 sm:pb-5 lg:bottom-0 lg:left-0 lg:right-auto lg:w-[64%] lg:px-12 lg:pb-12 xl:w-[67%] xl:px-14 xl:pb-14"
+            className="pointer-events-auto relative z-30 px-5 pt-3 pb-2 sm:px-10 sm:pt-4 sm:pb-3 lg:absolute lg:inset-x-0 lg:bottom-0 lg:left-0 lg:right-auto lg:w-[64%] lg:px-12 lg:pt-0 lg:pb-11 xl:w-[67%] xl:px-14 xl:pb-12"
           >
             <h1 className="font-literary text-[clamp(1.625rem,6.5vw,2.25rem)] font-normal leading-[1.1] tracking-[-0.036em] text-[#F4ECDC] lg:text-[clamp(2.25rem,3.45vw,3.5rem)]">
               <span className="hero-line-mask">
@@ -170,11 +231,11 @@ export function HeroStage() {
         </div>
 
         {/* Bottom Stage (Mobile) / Right Column (Desktop): Interactive WebGL2 Champagne-White Particle Nexus Logo Anchor */}
-        <div className="pointer-events-none relative z-10 flex flex-1 items-center justify-center px-6 pt-1 pb-6 sm:pt-3 sm:pb-12 lg:ml-auto lg:h-[100svh] lg:w-[42%] lg:flex-none lg:py-10 lg:pr-6 lg:pl-2 xl:w-[41%] xl:pr-10">
+        <div className="pointer-events-none relative z-10 flex flex-1 items-center justify-center px-6 pt-1 pb-6 sm:pt-3 sm:pb-12 lg:ml-auto lg:h-[100svh] lg:w-[42%] lg:flex-none lg:py-12 lg:pr-6 lg:pl-2 xl:w-[41%] xl:pr-10">
           <div
             ref={heroAnchorRef}
             aria-hidden="true"
-            className="pointer-events-auto aspect-square w-[min(48vw,204px)] cursor-pointer sm:w-[min(44vw,270px)] lg:max-h-[80svh] lg:w-[min(38vw,520px)] lg:translate-y-3 xl:w-[min(37vw,540px)] xl:translate-y-4"
+            className="pointer-events-auto aspect-square w-[min(46vw,196px)] cursor-pointer sm:w-[min(44vw,264px)] lg:max-h-[78svh] lg:w-[min(37vw,510px)] lg:translate-y-4 xl:w-[min(36vw,528px)] xl:translate-y-5"
           />
         </div>
       </section>
@@ -184,15 +245,17 @@ export function HeroStage() {
         networkStageRef={networkStageRef}
         networkWrapperRef={networkWrapperRef}
         networkInteractRef={networkInteractRef}
+        networkOrbRef={networkOrbRef}
       />
 
-      {/* Viewport-Fixed WebGL2 Particle Stage: Spinning Logo -> Diagonal Lightfall -> Pure-Particle Network */}
+      {/* Viewport-Fixed WebGL2 Particle Stage: Spinning Logo -> Diagonal Lightfall (Split to Top-Left Orb & Canopy) */}
       <NexusParticleLogo
         heroAnchorRef={heroAnchorRef}
         stageWrapperRef={stageWrapperRef}
         networkStageRef={networkStageRef}
         networkWrapperRef={networkWrapperRef}
         networkInteractRef={networkInteractRef}
+        networkOrbRef={networkOrbRef}
         color="#E8DEC8"
         particleCount={30000}
         particleShape="round"

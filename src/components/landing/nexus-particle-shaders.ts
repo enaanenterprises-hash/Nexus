@@ -462,7 +462,17 @@ void applyNetworkCanopy(
   netSize = 0.74;
   netColor = goldCol;
 
-  if (w >= 19.0) {
+  if (w >= 29.0) {
+    // Top-Left Orb split stream: swirls into the Orb's ember rim and hands off smoothly to live CrystalizedBall
+    float ang = (w - 30.0) + uCascadeTime * (0.85 + 0.45 * random(id * 31u + 7u));
+    docPos += vec2(cos(ang), -sin(ang)) * (0.75 * settleWeight);
+    bool isOrbRim = netTarget.z > 0.72;
+    float handoff = smoothstep(0.84, 0.99, uStory);
+    netGain = isOrbRim ? mix(1.24, 0.52, handoff) : mix(0.92, 0.24, handoff);
+    netSize = isOrbRim ? mix(0.92, 0.76, handoff) : mix(0.76, 0.62, handoff);
+    netColor = mix(uGoldTones[2], uGoldTones[4], isOrbRim ? 0.74 : 0.36);
+    return;
+  } else if (w >= 19.0) {
     // Central molten Singularity Core (concentrated bright rim + swirling amber heart)
     float ang = (w - 20.0) + uCascadeTime * (0.38 + 0.28 * random(id * 31u + 3u));
     float breath = 1.0 + sin(uCascadeTime * 1.4 + seed.y * 6.2831853) * (0.55 + uNetState.z * 0.85);
@@ -628,9 +638,8 @@ void main() {
     vec2 spawnDoc = vec2(uHeroCenterDoc.x + lowest.x * uRadius, uHeroCenterDoc.y - lowest.y * uRadius);
 
     float spreadR = random(fid * 31u + 7u);
-    float destX = uIsMobile < 0.5
-      ? uViewport.x * (0.03 + 0.94 * pow(spreadR, 0.88))
-      : uViewport.x * (0.03 + 0.94 * spreadR);
+    float lanePos = pow(spreadR, 0.92);
+    float destX = uViewport.x * (0.03 + 0.94 * lanePos);
 
     float dropSpan = max(uHeroBottomDoc - 10.0 - spawnDoc.y, uRadius * 0.48);
     float yFrac = mix(s, s * s * (3.0 - 2.0 * s), 0.25);
@@ -677,20 +686,42 @@ void main() {
       return;
     }
 
-    // Scroll triggered: every falling snow flake merges seamlessly down its Lightfall curve into the Network canopy!
+    // Scroll triggered: fuse every falling snow flake directly into the EXACT same 84 Lightfall cluster lines!
     vec4 netTarget = texelFetch(tNetworkTarget, cell, 0);
-    float flakeStart = (1.0 - s) * 0.14 + random(fid * 37u + 13u) * 0.06;
-    float flakeEnd = min(flakeStart + 0.62, 0.97);
-    float flakeU = clamp((uStory - flakeStart) / max(flakeEnd - flakeStart, 0.01), 0.0, 1.0);
-    float curveT = mix(flakeU, flakeU * flakeU * (3.0 - 2.0 * flakeU), 0.42);
+    uint cId = min(uint(${DISSOLVE_CLUSTERS - 1}), uint(floor(lanePos * ${DISSOLVE_CLUSTERS}.0)));
+    vec4 r0 = texelFetch(tClusterCurve, ivec2(int(cId), 0), 0);
+    vec4 r1 = texelFetch(tClusterCurve, ivec2(int(cId), 1), 0);
+    vec4 r2 = texelFetch(tClusterCurve, ivec2(int(cId), 2), 0);
+    vec4 r3 = texelFetch(tClusterCurve, ivec2(int(cId), 3), 0);
 
-    vec2 p0 = heroEnv >= 0.16 ? heroFlakeDoc : spawnDoc;
-    vec2 fallVec = vec2(destX - spawnDoc.x, dropSpan);
-    vec2 heroDir = length(fallVec) > 1.0 ? normalize(fallVec) : vec2(0.0, 1.0);
-    float chord = length(netTarget.xy - p0);
-    vec2 c1 = p0 + heroDir * clamp(chord * 0.30, 48.0, 220.0);
-    vec2 c2 = mix(p0, netTarget.xy, 0.72) + vec2((random(fid * 29u + 5u) - 0.5) * 30.0, -28.0);
-    vec2 trajDoc = cubicBezier(p0, c1, c2, netTarget.xy, curveT);
+    float headU = clamp((uStory - r3.x) / max(r3.y - r3.x, 0.01), 0.0, 1.0);
+    float headEased = mix(headU, headU * headU * (3.0 - 2.0 * headU), 0.38);
+    float flakeDelay = clamp(mix(0.004, 0.22, 1.0 - s) + (random(fid * 37u + 13u) - 0.5) * 0.012, 0.002, 0.34);
+    float flakeU = clamp((headEased - flakeDelay) / max(1.0 - flakeDelay, 0.01), 0.0, 1.0);
+    float uPour = r3.w;
+
+    vec2 spineDoc;
+    vec2 tanDoc;
+    if (flakeU < uPour) {
+      float ps = flakeU / max(uPour, 0.01);
+      spineDoc = quadBezier(r0.xy, r0.zw, r1.xy, ps);
+      tanDoc = quadBezierDeriv(r0.xy, r0.zw, r1.xy, ps);
+    } else {
+      float pt = clamp((flakeU - uPour) / max(1.0 - uPour, 0.01), 0.0, 1.0);
+      spineDoc = cubicBezier(r1.xy, r1.zw, r2.xy, r2.zw, pt);
+      tanDoc = cubicBezierDeriv(r1.xy, r1.zw, r2.xy, r2.zw, pt);
+    }
+    float tanLen = length(tanDoc);
+    vec2 perpDoc = tanLen > 1e-4 ? vec2(-tanDoc.y, tanDoc.x) / tanLen : vec2(1.0, 0.0);
+
+    vec2 p0 = heroEnv >= 0.16 ? heroFlakeDoc : r0.xy;
+    vec2 startOffset = p0 - r0.xy;
+    vec2 endOffset = netTarget.xy - r2.zw;
+    float condenseIn = 1.0 - smoothstep(0.0, uPour + 0.20, flakeU);
+    float fanOut = smoothstep(0.70, 1.0, flakeU);
+    float inFlight = smoothstep(uPour * 0.55, uPour + 0.16, flakeU) * (1.0 - smoothstep(0.72, 0.92, flakeU));
+    float tightWake = (random(fid * 23u + 5u) + random(fid * 29u + 9u) - 1.0) * 3.0;
+    vec2 trajDoc = spineDoc + startOffset * condenseIn + endOffset * fanOut + perpDoc * tightWake * inFlight;
 
     float settleWeight = smoothstep(0.76, 1.0, flakeU);
     float netGain = 1.0;
@@ -710,16 +741,17 @@ void main() {
     }
 
     float mergeEnv = heroEnv >= 0.16
-      ? mix(heroEnv, 1.0, smoothstep(0.0, 0.22, flakeU))
-      : smoothstep(0.02, 0.26, flakeU);
-    float inPlunge = smoothstep(0.05, 0.28, flakeU) * (1.0 - smoothstep(0.68, 0.94, flakeU));
-    float dynamicGain = mix(1.0, 1.08, inPlunge);
+      ? mix(heroEnv, 1.0, smoothstep(0.0, 0.18, flakeU))
+      : smoothstep(0.02, 0.22, flakeU);
+    float plungeWeight = mix(0.88, 1.18, s);
+    float dynamicGain = mix(1.0, plungeWeight, inFlight);
     dynamicGain = mix(dynamicGain, netGain, settleWeight);
-    float sizeScale = mix(1.0, 0.96, inPlunge);
+    float sizeScale = mix(1.0, 0.98, inFlight);
     sizeScale = mix(sizeScale, netSize, settleWeight);
 
-    vec3 flakeGold = mix(heroColor, goldCol, smoothstep(0.04, 0.38, flakeU));
-    vec3 finalCol = mix(flakeGold, netColor, settleWeight);
+    vec3 ribbonGold = mix(uGoldTones[2], uGoldTones[4], 0.52 * s);
+    vec3 flightColor = mix(heroColor, ribbonGold, smoothstep(0.04, 0.34, flakeU));
+    vec3 finalCol = mix(flightColor, netColor, settleWeight);
     float px = baseSize * sizeScale * uDpr;
     gl_Position = vec4(screen / uViewport * 2.0 - 1.0, 0.0, 1.0);
     gl_PointSize = px + 1.8;

@@ -70,6 +70,7 @@ export interface NetworkPreviewSectionProps {
   networkStageRef: RefObject<HTMLDivElement | null>;
   networkWrapperRef: RefObject<HTMLElement | null>;
   networkInteractRef: RefObject<NetworkParticleInteraction>;
+  networkOrbRef?: RefObject<HTMLButtonElement | null>;
 }
 
 /**
@@ -82,6 +83,7 @@ export function NetworkPreviewSection({
   networkStageRef,
   networkWrapperRef,
   networkInteractRef,
+  networkOrbRef,
 }: NetworkPreviewSectionProps) {
   const [stageSize, setStageSize] = useState({ width: 1120, height: 740 });
   const [menuOpen, setMenuOpen] = useState(false);
@@ -470,6 +472,7 @@ export function NetworkPreviewSection({
               <NexusMenuButton
                 open={menuOpen}
                 controlsId="preview-network-menu"
+                buttonRef={networkOrbRef}
                 onClick={() => setMenuOpen((prev) => !prev)}
               />
             </div>
