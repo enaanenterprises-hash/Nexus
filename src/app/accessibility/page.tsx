@@ -43,7 +43,7 @@ export default function AccessibilityPage() {
         </li>
         <li>
           <strong>Contrast &amp; dark mode:</strong> High contrast color pairings featuring our warm off-white ink (
-          <code>#EDEAE4</code>) and warm gold accents against deep charcoal backgrounds, meeting WCAG AA contrast minimums
+          <code>#F4ECDC</code>) and warm gold accents against deep coffee backgrounds, meeting WCAG AA contrast minimums
           for body text and large headers.
         </li>
         <li>

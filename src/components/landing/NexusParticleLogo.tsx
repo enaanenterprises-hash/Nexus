@@ -6,6 +6,7 @@ import { NexusMark } from './NexusLogo';
 import {
   buildNetworkFilamentTargets,
   DISSOLVE_CLUSTERS,
+  type NetworkParticleInteraction,
 } from './nexus-particle-network';
 import {
   bloomExtractFragment,
@@ -29,6 +30,7 @@ export interface NexusParticleLogoProps {
   stageWrapperRef?: RefObject<HTMLElement | null>;
   networkStageRef?: RefObject<HTMLElement | null>;
   networkWrapperRef?: RefObject<HTMLElement | null>;
+  networkInteractRef?: RefObject<NetworkParticleInteraction>;
   color?: string;
   particleCount?: number;
   particleShape?: 'square' | 'round';
@@ -45,7 +47,7 @@ export interface NexusParticleLogoProps {
 }
 
 const DISP_MAP_SIZE = 96;
-const INTRO_SECONDS = 2.15;
+const INTRO_SECONDS = 1.9;
 const SETTLE_SECONDS = 3.2;
 const STORY_FORWARD_SECONDS = 2.35;
 const STORY_REVERSE_SECONDS = 1.4;
@@ -94,21 +96,21 @@ const mixRgb = (
 ): [number, number, number] => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 
 const buildSilverPalette = (tintHex: string) => {
-  const base = parseHexRgb(tintHex, [0.768, 0.776, 0.808]);
-  const platinum: [number, number, number] = [0.985, 0.99, 1.0];
-  const slate: [number, number, number] = [0.08, 0.084, 0.096];
+  const base = parseHexRgb(tintHex, [0.91, 0.87, 0.78]);
+  const highlight: [number, number, number] = [0.99, 0.96, 0.89];
+  const espressoShadow: [number, number, number] = [0.22, 0.16, 0.11];
   const tones: [number, number, number][] = [
-    mixRgb(base, slate, 0.36),
-    mixRgb(base, slate, 0.16),
+    mixRgb(base, espressoShadow, 0.44),
+    mixRgb(base, espressoShadow, 0.22),
     base,
-    mixRgb(base, platinum, 0.56),
-    mixRgb(base, platinum, 0.92),
+    mixRgb(base, highlight, 0.56),
+    mixRgb(base, highlight, 0.92),
   ];
 
   return {
-    rim: mixRgb(base, [0.82, 0.83, 0.87], 0.35),
-    rimHot: platinum,
-    rimDeep: mixRgb(base, slate, 0.58),
+    rim: mixRgb(base, [0.96, 0.91, 0.80], 0.45),
+    rimHot: highlight,
+    rimDeep: mixRgb(base, espressoShadow, 0.56),
     tones,
     tonesFlat: tones.flat(),
   };
@@ -219,25 +221,32 @@ const buildLogoDust = (requested: number) => {
 
     const edgeDepth = -d;
     const sheen = 0.55 + 0.45 * Math.sin(lx * 8.8 + ly * 4.8);
-    if (random() > 0.58 + 0.42 * sheen) return null;
+    const edgeProx = 1.0 - smooth(0.004, 0.115, edgeDepth);
+    const acceptProb =
+      edgeDepth < 0.022 ? 0.96 : 0.22 + 0.78 * Math.pow(edgeProx, 1.35) * (0.76 + 0.24 * sheen);
+    if (random() > acceptProb) return null;
 
     const [x, y] = rotateAroundPivot(lx, ly, bladeAngles[bladeIdx]!);
 
     const q = random();
-    const tone =
-      sheen > 0.76
-        ? q < 0.38
+    const isRim = edgeDepth < 0.032;
+    const tone = isRim
+      ? q < 0.42
+        ? 4
+        : q < 0.78
           ? 3
-          : q < 0.72
-            ? 4
-            : 2
-        : q < 0.3
+          : 2
+      : sheen > 0.76
+        ? q < 0.46
+          ? 2
+          : q < 0.80
+            ? 3
+            : 1
+        : q < 0.38
           ? 0
-          : q < 0.6
+          : q < 0.74
             ? 1
-            : q < 0.86
-              ? 2
-              : 3;
+            : 2;
 
     const thickness = Math.sqrt(clamp(edgeDepth / 0.16, 0.08, 1.0));
     const safeScale = clamp(edgeDepth / 0.09, 0.12, 1.0);
@@ -249,7 +258,7 @@ const buildLogoDust = (requested: number) => {
       z: (random() * 2 - 1) * thickness * 0.45,
       tone,
       edgeDepth,
-      s0: tone === 4 ? 1.8 : random() < 0.22 ? 2.0 : 1.35,
+      s0: isRim ? (tone === 4 ? 1.95 : 1.55 + random() * 0.42) : 1.02 + random() * 0.5,
       s1: random(),
       s2: 2.6 + random() * 3.4,
       s3: (0.07 + random() * 0.12) * safeScale,
@@ -397,7 +406,8 @@ export function NexusParticleLogo({
   stageWrapperRef,
   networkStageRef,
   networkWrapperRef,
-  color = '#c4c6ce',
+  networkInteractRef,
+  color = '#E8DEC8',
   particleCount = 30000,
   particleShape = 'round',
   depth = 0.7,
@@ -418,6 +428,7 @@ export function NexusParticleLogo({
     stageWrapperRef,
     networkStageRef,
     networkWrapperRef,
+    networkInteractRef,
     onIntroStart,
   });
   const wakeRef = useRef<(() => void) | null>(null);
@@ -433,6 +444,7 @@ export function NexusParticleLogo({
       stageWrapperRef,
       networkStageRef,
       networkWrapperRef,
+      networkInteractRef,
       onIntroStart,
     };
     settingsRef.current = {
@@ -546,7 +558,11 @@ export function NexusParticleLogo({
     const sharedHeroBottomDoc = { value: 900 };
     const sharedIsMobile = { value: 0 };
     const sharedCascadeTime = { value: 14.0 };
+    const sharedReleaseCascadeTime = { value: 14.0 };
     const sharedClusterCurve = { value: blank };
+    const sharedNetPointerDoc = { value: [0, 0, 0] };
+    const sharedNetState = { value: [-1, -1, 0.22, -1] };
+    const sharedNetPulseNodes = { value: [-1, -1, 600, 1200] };
 
     const dustUniforms = {
       ...dustShared,
@@ -574,8 +590,12 @@ export function NexusParticleLogo({
       uRimTone: { value: [1, 1, 1] },
       uShape: { value: 1 },
       uCascadeTime: sharedCascadeTime,
+      uReleaseCascadeTime: sharedReleaseCascadeTime,
       uSpinRate: { value: SPIN_RAD_PER_SEC },
       uCascadePresence: { value: 0 },
+      uNetPointerDoc: sharedNetPointerDoc,
+      uNetState: sharedNetState,
+      uNetPulseNodes: sharedNetPulseNodes,
     };
 
     const bloomExtractUniforms = {
@@ -773,6 +793,8 @@ export function NexusParticleLogo({
       rows: number;
       logoRows: number;
       logoCount: number;
+      totalCount: number;
+      coreDoc: [number, number];
       home: Texture;
       seed: Texture;
       networkTarget: Texture;
@@ -895,19 +917,21 @@ export function NexusParticleLogo({
 
     const updateNetworkTargets = (force = false) => {
       if (!dust) return;
-      const sig = `${Math.round(cachedTargets.netOffsetX)}:${Math.round(cachedTargets.netOffsetY)}:${Math.round(cachedTargets.netWidth)}:${Math.round(cachedTargets.netHeight)}:${dust.logoCount}`;
+      const sig = `${Math.round(cachedTargets.netOffsetX)}:${Math.round(cachedTargets.netOffsetY)}:${Math.round(cachedTargets.netWidth)}:${Math.round(cachedTargets.netHeight)}:${dust.logoCount}:${dust.totalCount}`;
       if (!force && sig === netLayoutSignature) return;
       netLayoutSignature = sig;
 
-      const { data, clusterTargets } = buildNetworkFilamentTargets({
+      const { data, coreDoc, clusterTargets } = buildNetworkFilamentTargets({
         logoCount: dust.logoCount,
+        totalCount: dust.totalCount,
         stateWidth: STATE_WIDTH,
-        rows: dust.logoRows,
+        rows: dust.rows,
         netOffsetX: cachedTargets.netOffsetX,
         netOffsetY: cachedTargets.netOffsetY,
         netWidth: cachedTargets.netWidth,
         netHeight: cachedTargets.netHeight,
       });
+      dust.coreDoc = coreDoc;
       dust.clusterTargetDocs.set(clusterTargets);
       dust.networkTarget.image = data;
       dust.networkTarget.needsUpdate = true;
@@ -949,13 +973,15 @@ export function NexusParticleLogo({
       for (let i = 0; i < data.count; i++) indices[i] = i;
       const points = new Geometry(gl, { aIndex: { size: 1, data: indices } });
       sharedLogoCount.value = data.logoCount;
-      const netInit = new Float32Array(STATE_WIDTH * data.logoRows * 4);
-      const networkTex = dataTexture(netInit, data.logoRows);
+      const netInit = new Float32Array(STATE_WIDTH * data.rows * 4);
+      const networkTex = dataTexture(netInit, data.rows);
       dust = {
         requested: total,
         rows: data.rows,
         logoRows: data.logoRows,
         logoCount: data.logoCount,
+        totalCount: data.count,
+        coreDoc: [600, 1200],
         home: dataTexture(data.home, data.rows),
         seed: dataTexture(data.seed, data.rows),
         networkTarget: networkTex,
@@ -991,6 +1017,9 @@ export function NexusParticleLogo({
     let phase: 'HERO' | 'TO_NETWORK' | 'NETWORK' | 'TO_HERO' = 'HERO';
     let storyClock = 0;
     let releaseSpin = 0;
+    let releaseCascadeClock = 14.0;
+    let lastPulseSerial = 0;
+    let activePulseStartMs = -10000;
     let glideStartY = 0;
     let glideTargetY = 0;
     let transitionStartNow = -1;
@@ -1174,6 +1203,7 @@ export function NexusParticleLogo({
       measureTargets();
       const wsTop = getWorkspaceScrollTop();
       releaseSpin = spinClock;
+      releaseCascadeClock = cascadeClock;
       updateClusterCurves(releaseSpin);
       phase = 'TO_NETWORK';
       setTransitioningAttr(true);
@@ -1257,12 +1287,14 @@ export function NexusParticleLogo({
       }
       if (!alive) return;
       const s = settingsRef.current;
-      const dt = Math.min(0.04, Math.max(1 / 240, (now - last) / 1000));
+      const rawDt = Math.max(1 / 240, (now - last) / 1000);
+      const dt = Math.min(0.04, rawDt);
       last = now;
       if (!s) return;
 
       const moving = !s.paused && !reducedMotion;
-      introClock = s.intro && !reducedMotion ? Math.min(1, introClock + dt / INTRO_SECONDS) : 1;
+      const introDt = Math.min(0.09, rawDt);
+      introClock = s.intro && !reducedMotion ? Math.min(1, introClock + introDt / INTRO_SECONDS) : 1;
 
       let activeScrollY = window.scrollY;
       if (reducedMotion) {
@@ -1292,6 +1324,7 @@ export function NexusParticleLogo({
           setTransitioningAttr(false);
           transitionStartNow = -1;
           spinClock = releaseSpin;
+          cascadeClock = releaseCascadeClock;
           heroGuardUntil = performance.now() + POST_HERO_GUARD_MS;
           activeScrollY = clampScrollInstant(0);
         }
@@ -1372,6 +1405,7 @@ export function NexusParticleLogo({
         swayClock += dt * Math.max(0, s.dustSpeed);
         if (phase === 'HERO') {
           spinClock += dt * SPIN_RAD_PER_SEC;
+          releaseCascadeClock = cascadeClock;
         }
         cascadeClock += dt;
       }
@@ -1411,10 +1445,31 @@ export function NexusParticleLogo({
       sharedHeroBottomDoc.value = heroBottomDom;
       sharedIsMobile.value = width < 1024 ? 1 : 0;
       sharedCascadeTime.value = cascadeClock;
+      sharedReleaseCascadeTime.value = releaseCascadeClock;
+
+      const netInteract = refsRef.current.networkInteractRef?.current;
+      if (netInteract && netInteract.pulseSerial !== lastPulseSerial) {
+        lastPulseSerial = netInteract.pulseSerial;
+        activePulseStartMs = now;
+      }
+      const inNetworkInteract = storyClock > 0.72 && pointer.inside;
+      sharedNetPointerDoc.value[0] = pointer.x;
+      sharedNetPointerDoc.value[1] = pointer.y - stageTop;
+      sharedNetPointerDoc.value[2] = inNetworkInteract ? 1 : 0;
+      sharedNetState.value[0] = netInteract ? netInteract.hoveredNodeIdx : -1;
+      sharedNetState.value[1] = netInteract ? netInteract.activeNodeIdx : -1;
+      sharedNetState.value[2] = netInteract ? netInteract.energy : 0.22;
+      const pulseElapsedSec = activePulseStartMs > 0 ? (now - activePulseStartMs) / 1000 : -1;
+      sharedNetState.value[3] =
+        pulseElapsedSec >= 0 && pulseElapsedSec < 1.45 ? pulseElapsedSec / 1.45 : -1;
+      sharedNetPulseNodes.value[0] = netInteract ? netInteract.pulseFromIdx : -1;
+      sharedNetPulseNodes.value[1] = netInteract ? netInteract.pulseToIdx : -1;
+      sharedNetPulseNodes.value[2] = dust ? dust.coreDoc[0] : cachedTargets.netOffsetX + cachedTargets.netWidth * 0.5;
+      sharedNetPulseNodes.value[3] = dust ? dust.coreDoc[1] : cachedTargets.netOffsetY + cachedTargets.netHeight * 0.5;
 
       dustUniforms.uDepth.value = clamp(s.depth, 0, 1);
       dustUniforms.uTwinkle.value = clamp(s.twinkle, 0, 1);
-      dustUniforms.uPointScale.value = Math.max(1.38, heroR / 225);
+      dustUniforms.uPointScale.value = Math.max(0.84, heroR / 200);
       dustUniforms.uReveal.value = introClock;
       dustUniforms.uTones.value = pColors.tonesFlat;
       dustUniforms.uRimTone.value = pColors.rim;
@@ -1467,11 +1522,16 @@ export function NexusParticleLogo({
         clearTarget(sceneTarget);
       }
 
-      // 2. Thresholded optical starlight sheen strictly on brightest mid-flight tips
+      // 2. Thresholded optical starlight sheen on mid-flight tips + subtle core luminescence when settled
       const flightBloom = !reducedMotion
         ? smooth(0.02, 0.16, storyClock) * (1 - smooth(0.82, 0.99, storyClock))
         : 0;
-      if (flightBloom > 0.005) {
+      const settledCoreBloom = !reducedMotion ? smooth(0.78, 0.98, storyClock) * 0.055 : 0;
+      const effectiveBloom = Math.max(
+        flightBloom * (phase === 'TO_HERO' ? 0.08 : 0.14),
+        settledCoreBloom,
+      );
+      if (effectiveBloom > 0.004) {
         renderer.render({ scene: bloomExtractMesh, target: bloomB, clear: true });
 
         blurUniforms.tSource.value = bloomB.texture;
@@ -1483,7 +1543,7 @@ export function NexusParticleLogo({
         renderer.render({ scene: blurMesh, target: bloomB, clear: true });
 
         compositeUniforms.tBloom.value = bloomB.texture;
-        compositeUniforms.uBloomStrength.value = flightBloom * (phase === 'TO_HERO' ? 0.08 : 0.14);
+        compositeUniforms.uBloomStrength.value = effectiveBloom;
       } else {
         compositeUniforms.tBloom.value = blank;
         compositeUniforms.uBloomStrength.value = 0;

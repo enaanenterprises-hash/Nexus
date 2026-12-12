@@ -2,7 +2,7 @@ import { DISSOLVE_CLUSTERS } from "./nexus-particle-network";
 
 export const MAX_PARTICLES = 64000;
 export const STATE_WIDTH = 256;
-export const HERO_FLAKES = 640;
+export const HERO_FLAKES = 1024;
 export const EXTRA_PARTICLES = HERO_FLAKES;
 
 export const passVertex = `#version 300 es
@@ -109,7 +109,7 @@ uniform vec2 uTurn;
 uniform float uSpin;
 uniform float uLagStrength;
 
-vec3 drift(vec4 home, vec4 seed, uint id, out float life, out float trailAtten) {
+vec3 drift(vec4 home, vec4 seed, uint id, out float life, out float trailAtten, out float trailWake) {
   vec3 p = home.xyz;
   float t = uDustTime;
   float u = fract(t / seed.z + seed.y);
@@ -135,29 +135,41 @@ vec3 drift(vec4 home, vec4 seed, uint id, out float life, out float trailAtten) 
     sin(t * (w1 + w2) * 0.5 + seed.w * 20.0)
   );
 
-  // Slow glacial clockwise spin + organic trailing particle inertia inside the spinning logo
+  // Richer glacial rotational wake: ~42% of grains trail behind the spinning blade contours
   float rPivot = length(p.xy - NEXUS_PIVOT);
   float edgeSoft = clamp(edgeDepth / 0.08, 0.0, 1.0);
   float rLag = random(id * 11u + 19u);
   float lagAngle = 0.0;
   trailAtten = 1.0;
+  trailWake = 0.0;
 
-  if (rLag < 0.78) {
-    lagAngle = (0.014 + 0.032 * (1.0 - edgeSoft * 0.6)) * (0.25 + 0.75 * rPivot) * u * uLagStrength;
-  } else {
-    float wakeT = (rLag - 0.78) / 0.22;
+  if (rLag < 0.58) {
+    lagAngle = (0.012 + 0.022 * (1.0 - edgeSoft * 0.6)) * (0.25 + 0.75 * rPivot) * u * uLagStrength;
+  } else if (rLag < 0.84) {
+    float wakeT = (rLag - 0.58) / 0.26;
     lagAngle =
-      (0.048 + 0.115 * wakeT * (1.0 - edgeSoft * 0.45)) *
+      (0.055 + 0.145 * wakeT * (1.0 - edgeSoft * 0.42)) *
       (0.35 + 0.65 * rPivot) *
-      smoothstep(0.05, 0.95, u) *
+      smoothstep(0.04, 0.94, u) *
       uLagStrength;
-    trailAtten = mix(1.0, 0.62, smoothstep(0.04, 0.14, lagAngle));
+    trailWake = smoothstep(0.04, 0.20, lagAngle);
+    trailAtten = mix(0.96, 0.54, trailWake);
+  } else {
+    float longT = (rLag - 0.84) / 0.16;
+    lagAngle =
+      (0.16 + 0.22 * longT * (1.0 - edgeSoft * 0.35)) *
+      (0.45 + 0.55 * rPivot) *
+      smoothstep(0.04, 0.94, u) *
+      uLagStrength;
+    trailWake = smoothstep(0.08, 0.34, lagAngle);
+    trailAtten = mix(0.86, 0.28, trailWake);
   }
 
   p.xy = rotPivot(p.xy, -uSpin + lagAngle);
-  if (rLag >= 0.78) {
+  if (rLag >= 0.58) {
     vec2 outDir = normalize(p.xy - NEXUS_PIVOT + vec2(1e-4));
-    p.xy += outDir * (lagAngle * 0.14);
+    float curlScale = rLag >= 0.84 ? 0.22 : 0.16;
+    p.xy += outDir * (lagAngle * curlScale);
   }
 
   vec3 centered = vec3(p.xy - NEXUS_PIVOT, p.z);
@@ -420,8 +432,12 @@ uniform vec3 uTones[5];
 uniform vec3 uGoldTones[5];
 uniform vec3 uRimTone;
 uniform float uCascadeTime;
+uniform float uReleaseCascadeTime;
 uniform float uSpinRate;
 uniform float uCascadePresence;
+uniform vec3 uNetPointerDoc;
+uniform vec4 uNetState;
+uniform vec4 uNetPulseNodes;
 
 out vec3 vColor;
 out float vSize;
@@ -429,6 +445,119 @@ ${hashChunk}
 ${logoGeometryChunk}
 ${dustChunk}
 ${trajectoryChunk}
+
+void applyNetworkCanopy(
+  uint id,
+  vec4 seed,
+  vec4 netTarget,
+  vec3 goldCol,
+  float settleWeight,
+  inout vec2 docPos,
+  out float netGain,
+  out float netSize,
+  out vec3 netColor
+) {
+  float w = netTarget.w;
+  netGain = 0.60;
+  netSize = 0.74;
+  netColor = goldCol;
+
+  if (w >= 19.0) {
+    // Central molten Singularity Core (concentrated bright rim + swirling amber heart)
+    float ang = (w - 20.0) + uCascadeTime * (0.38 + 0.28 * random(id * 31u + 3u));
+    float breath = 1.0 + sin(uCascadeTime * 1.4 + seed.y * 6.2831853) * (0.55 + uNetState.z * 0.85);
+    docPos += vec2(cos(ang), -sin(ang)) * (1.1 + breath * 1.1) * settleWeight;
+    if (netTarget.z > 0.72) {
+      netGain = 0.82 + uNetState.z * 0.16;
+      netSize = 0.86;
+      netColor = mix(uGoldTones[2], uGoldTones[3], 0.68);
+    } else {
+      netGain = 0.42 + uNetState.z * 0.14;
+      netSize = 0.72;
+      netColor = mix(uGoldTones[1], uGoldTones[2], 0.55);
+    }
+  } else if (w >= 9.0) {
+    // 50 Branch Node Particle Orbs (concentrated glowing perimeter ring + inner core)
+    float nodeIdx = floor(netTarget.z + 0.05);
+    bool isRim = (netTarget.z - nodeIdx) > 0.25;
+    bool isHovered = uNetState.x >= -0.5 && abs(nodeIdx - uNetState.x) < 0.35;
+    bool isActive = uNetState.y >= -0.5 && abs(nodeIdx - uNetState.y) < 0.35;
+    bool isHighlighted = isHovered || isActive;
+
+    float ang = (w - 10.0) + uCascadeTime * (isHighlighted ? 0.95 : 0.55);
+    float expandPx = isHighlighted ? 2.6 : (0.45 + 0.45 * sin(uCascadeTime * 1.8 + seed.y * 6.2831853));
+    docPos += vec2(cos(ang), -sin(ang)) * expandPx * settleWeight;
+
+    if (isRim) {
+      netGain = isHighlighted ? 1.75 : 1.12;
+      netSize = isHighlighted ? 1.12 : 0.88;
+      netColor = isHighlighted ? uGoldTones[4] : mix(uGoldTones[3], uGoldTones[4], 0.54);
+    } else {
+      netGain = isHighlighted ? 0.95 : 0.46;
+      netSize = isHighlighted ? 0.86 : 0.72;
+      netColor = mix(goldCol, uGoldTones[3], 0.38);
+    }
+  } else if (w >= 3.8) {
+    // Live Inter-Node Bridges (Studio <-> Cinema, Brief <-> Focus)
+    float rawAng = (w - 4.0) / 0.7 - 3.14159265;
+    float phaseFlow = fract(uCascadeTime * 0.22 + seed.y) - 0.5;
+    docPos += vec2(cos(rawAng), -sin(rawAng)) * (phaseFlow * 20.0 * settleWeight);
+
+    float fromIdx = floor(netTarget.z + 0.005);
+    float toIdx = floor(fract(netTarget.z + 0.005) * 100.0 + 0.5);
+    bool activeBridge = uNetState.w >= 0.0 && (
+      abs(fromIdx - uNetPulseNodes.x) < 0.4 ||
+      abs(toIdx - uNetPulseNodes.x) < 0.4 ||
+      abs(fromIdx - uNetPulseNodes.y) < 0.4 ||
+      abs(toIdx - uNetPulseNodes.y) < 0.4
+    );
+    netGain = activeBridge ? 1.42 : (0.86 + uNetState.z * 0.16);
+    netSize = activeBridge ? 0.92 : 0.80;
+    netColor = activeBridge ? uGoldTones[4] : mix(goldCol, uGoldTones[3], 0.62);
+  } else if (w < -5.0) {
+    // Delicate Ambient Canopy Stardust
+    float tLive = uCascadeTime * (0.36 + 0.24 * seed.y);
+    docPos += vec2(sin(tLive * 1.4 + seed.y * 19.0), cos(tLive * 1.1 + seed.y * 13.0)) * (3.8 * settleWeight);
+    netGain = 0.34;
+    netSize = 0.62;
+    netColor = mix(uGoldTones[0], goldCol, 0.5);
+  } else {
+    // Primary Canopy Silk Filaments & Feathered Tails
+    float phaseFlow = fract(uCascadeTime * 0.13 + seed.y) - 0.5;
+    docPos += vec2(cos(w), -sin(w)) * (phaseFlow * 12.0 * settleWeight);
+
+    float targetNode = floor(netTarget.z + 0.001);
+    bool branchLit =
+      (uNetState.x >= -0.5 && abs(targetNode - uNetState.x) < 0.35) ||
+      (uNetState.y >= -0.5 && abs(targetNode - uNetState.y) < 0.35);
+    netGain = branchLit ? 1.18 : 0.58;
+    netSize = branchLit ? 0.84 : 0.72;
+    netColor = branchLit ? mix(uGoldTones[3], uGoldTones[4], 0.55) : goldCol;
+  }
+
+  // Interactive cursor micro-swirl inside the pure-particle canopy
+  if (uNetPointerDoc.z > 0.5 && settleWeight > 0.05) {
+    vec2 dPtr = docPos - uNetPointerDoc.xy;
+    float ptrDist = length(dPtr);
+    float ptrFall = exp(-(ptrDist * ptrDist) / (76.0 * 76.0)) * settleWeight;
+    if (ptrFall > 0.004) {
+      vec2 radialDir = ptrDist > 1.0 ? dPtr / ptrDist : vec2(0.0, -1.0);
+      vec2 tangDir = vec2(-radialDir.y, radialDir.x);
+      docPos += (radialDir * 4.5 + tangDir * 2.5) * ptrFall;
+      netGain += ptrFall * 0.36;
+      netColor = mix(netColor, uGoldTones[4], ptrFall * 0.45);
+    }
+  }
+
+  // Radial gold pulse wave expanding from Singularity Core when node or prompt triggers
+  if (uNetState.w >= 0.0 && settleWeight > 0.05) {
+    float waveR = uNetState.w * 480.0;
+    float dCore = length(docPos - uNetPulseNodes.zw);
+    float waveBand = exp(-pow((dCore - waveR) / 58.0, 2.0)) * (1.0 - uNetState.w) * settleWeight;
+    netGain += waveBand * 0.78;
+    netColor = mix(netColor, uGoldTones[4], waveBand * 0.68);
+  }
+}
 
 void main() {
   ivec2 cell = ivec2(int(mod(aIndex, ${STATE_WIDTH}.0)), int(floor(aIndex / ${STATE_WIDTH}.0)));
@@ -457,13 +586,15 @@ void main() {
 
   float life;
   float trailAtten;
+  float trailWake;
   vec3 p;
   if (needFullDrift) {
-    p = drift(home, seed, id, life, trailAtten);
+    p = drift(home, seed, id, life, trailAtten, trailWake);
   } else {
     life = sin(3.14159265 * fract(uDustTime / seed.z + seed.y));
     p = home.xyz;
     trailAtten = 1.0;
+    trailWake = 0.0;
   }
 
   float front = p.z * 0.5 + 0.5;
@@ -471,10 +602,9 @@ void main() {
   float depthLight = mix(1.0, 0.48 + 0.66 * front, uDepth);
   float fade = smoothstep(0.03, 0.14, life);
 
-  // ── POOL 2: Hero gentle snow/leaf flakes peeling diagonally across the entire bottom ─
+  // ── POOL 2: Hero Snow Flakes -> Seamless Lightfall Merge -> Network Canopy ──
   if (id >= logoEnd) {
-    float heroFlakeFade = 1.0 - smoothstep(0.04, 0.30, uStory);
-    if (heroFlakeFade <= 0.002 || uCascadePresence <= 0.002) {
+    if (uCascadePresence <= 0.002) {
       vColor = vec3(0.0);
       vSize = 0.0;
       gl_Position = vec4(-2.0, -2.0, 0.0, 1.0);
@@ -484,7 +614,8 @@ void main() {
 
     uint fid = id - logoEnd;
     float cycleSpeed = 0.055 + 0.032 * random(fid * 43u + 9u);
-    float s = fract(uCascadeTime * cycleSpeed + float(fid) / ${HERO_FLAKES}.0 + random(fid * 17u + 3u) * 0.04);
+    float activeCascadeT = uStory > 0.001 ? uReleaseCascadeTime : uCascadeTime;
+    float s = fract(activeCascadeT * cycleSpeed + float(fid) / ${HERO_FLAKES}.0 + random(fid * 17u + 3u) * 0.04);
     float zDepth = random(fid * 47u + 13u);
     float birthSpin = uSpin - s * (1.0 / max(cycleSpeed, 0.01)) * uSpinRate;
 
@@ -512,22 +643,65 @@ void main() {
     ) * sin(s * 3.14159265);
     float swayY = sin(s * 8.0 + float(fid)) * 3.0;
 
-    float scrollBoost = smoothstep(0.0, 0.30, uStory) * 0.38;
-    vec2 docPos = vec2(
-      mix(spawnDoc.x, destX, min(1.15, xFrac + scrollBoost)) + swayX,
-      spawnDoc.y + dropSpan * min(1.22, yFrac + scrollBoost) + swayY
+    vec2 heroFlakeDoc = vec2(
+      mix(spawnDoc.x, destX, xFrac) + swayX,
+      spawnDoc.y + dropSpan * yFrac + swayY
     );
 
     float birthFade = smoothstep(0.0, 0.14, s);
     float deathFade =
       (1.0 - smoothstep(0.74, 0.98, s)) *
-      (1.0 - smoothstep(uHeroBottomDoc - 34.0, uHeroBottomDoc - 4.0, docPos.y));
+      (1.0 - smoothstep(uHeroBottomDoc - 34.0, uHeroBottomDoc - 4.0, heroFlakeDoc.y));
     float balance = uIsMobile < 0.5
-      ? mix(0.68, 1.0, smoothstep(uViewport.x * 0.14, uViewport.x * 0.52, docPos.x))
+      ? mix(0.68, 1.0, smoothstep(uViewport.x * 0.14, uViewport.x * 0.52, heroFlakeDoc.x))
       : 1.0;
-    float env = birthFade * deathFade * balance * heroFlakeFade * uCascadePresence;
+    float heroEnv = birthFade * deathFade * balance * uCascadePresence;
 
-    if (env <= 0.002) {
+    vec3 heroColor = mix(silverCol, goldCol, smoothstep(0.08, 0.72, s));
+    float baseSize = seed.x * uPointScale * (0.38 + 0.92 * life) * depthSize;
+
+    if (uStory <= 0.001) {
+      if (heroEnv <= 0.002) {
+        vColor = vec3(0.0);
+        vSize = 0.0;
+        gl_Position = vec4(-2.0, -2.0, 0.0, 1.0);
+        gl_PointSize = 0.0;
+        return;
+      }
+      vec2 glPos = docToWebgl(heroFlakeDoc);
+      gl_Position = vec4(glPos / uViewport * 2.0 - 1.0, 0.0, 1.0);
+      float px = baseSize * uDpr;
+      gl_PointSize = px + 1.8;
+      vSize = px;
+      vColor = heroColor * alpha * mix(0.65, 1.0, fade) * twinkle * depthLight * heroEnv * uEncode;
+      return;
+    }
+
+    // Scroll triggered: every falling snow flake merges seamlessly down its Lightfall curve into the Network canopy!
+    vec4 netTarget = texelFetch(tNetworkTarget, cell, 0);
+    float flakeStart = (1.0 - s) * 0.14 + random(fid * 37u + 13u) * 0.06;
+    float flakeEnd = min(flakeStart + 0.62, 0.97);
+    float flakeU = clamp((uStory - flakeStart) / max(flakeEnd - flakeStart, 0.01), 0.0, 1.0);
+    float curveT = mix(flakeU, flakeU * flakeU * (3.0 - 2.0 * flakeU), 0.42);
+
+    vec2 p0 = heroEnv >= 0.16 ? heroFlakeDoc : spawnDoc;
+    vec2 fallVec = vec2(destX - spawnDoc.x, dropSpan);
+    vec2 heroDir = length(fallVec) > 1.0 ? normalize(fallVec) : vec2(0.0, 1.0);
+    float chord = length(netTarget.xy - p0);
+    vec2 c1 = p0 + heroDir * clamp(chord * 0.30, 48.0, 220.0);
+    vec2 c2 = mix(p0, netTarget.xy, 0.72) + vec2((random(fid * 29u + 5u) - 0.5) * 30.0, -28.0);
+    vec2 trajDoc = cubicBezier(p0, c1, c2, netTarget.xy, curveT);
+
+    float settleWeight = smoothstep(0.76, 1.0, flakeU);
+    float netGain = 1.0;
+    float netSize = 1.0;
+    vec3 netColor = goldCol;
+    if (settleWeight > 0.005) {
+      applyNetworkCanopy(id, seed, netTarget, goldCol, settleWeight, trajDoc, netGain, netSize, netColor);
+    }
+
+    vec2 screen = docToWebgl(trajDoc);
+    if (screen.y < -24.0 || screen.y > uViewport.y + 24.0) {
       vColor = vec3(0.0);
       vSize = 0.0;
       gl_Position = vec4(-2.0, -2.0, 0.0, 1.0);
@@ -535,21 +709,43 @@ void main() {
       return;
     }
 
-    vec3 color = mix(silverCol, goldCol, smoothstep(0.08, 0.76, s));
-    float size = seed.x * uPointScale * (0.48 + 0.72 * life) * depthSize;
-    vec2 glPos = docToWebgl(docPos);
-    gl_Position = vec4(glPos / uViewport * 2.0 - 1.0, 0.0, 1.0);
-    float px = size * uDpr;
+    float mergeEnv = heroEnv >= 0.16
+      ? mix(heroEnv, 1.0, smoothstep(0.0, 0.22, flakeU))
+      : smoothstep(0.02, 0.26, flakeU);
+    float inPlunge = smoothstep(0.05, 0.28, flakeU) * (1.0 - smoothstep(0.68, 0.94, flakeU));
+    float dynamicGain = mix(1.0, 1.08, inPlunge);
+    dynamicGain = mix(dynamicGain, netGain, settleWeight);
+    float sizeScale = mix(1.0, 0.96, inPlunge);
+    sizeScale = mix(sizeScale, netSize, settleWeight);
+
+    vec3 flakeGold = mix(heroColor, goldCol, smoothstep(0.04, 0.38, flakeU));
+    vec3 finalCol = mix(flakeGold, netColor, settleWeight);
+    float px = baseSize * sizeScale * uDpr;
+    gl_Position = vec4(screen / uViewport * 2.0 - 1.0, 0.0, 1.0);
     gl_PointSize = px + 1.8;
     vSize = px;
-    vColor = color * alpha * mix(0.65, 1.0, fade) * twinkle * depthLight * env * uEncode;
+    vColor =
+      finalCol *
+      dynamicGain *
+      alpha *
+      mix(fade, 0.92, smoothstep(0.08, 0.55, flakeU)) *
+      twinkle *
+      depthLight *
+      mergeEnv *
+      uEncode;
     return;
   }
 
-  // ── POOL 1: Exact Hero Logo Particles -> Diagonal Lightfall -> Network Filaments ─
+  // ── POOL 1: Sculptural Depth Logo Particles -> Diagonal Lightfall -> Pure-Particle Network ──
   if (uStirred > 0.5 && uStory < 0.25) {
     p += texelFetch(tOffset, cell, 0).xyz * (1.0 - smoothstep(0.0, 0.24, uStory));
   }
+
+  float edgeDepth = (fract(home.w) / 0.9) * 0.16;
+  float edgeBand = 1.0 - smoothstep(0.006, 0.068, edgeDepth);
+  float deepInterior = smoothstep(0.028, 0.132, edgeDepth);
+  float heroDepthGain = mix(1.24, 0.40, deepInterior) + edgeBand * 0.22;
+  float heroDepthSize = mix(1.08, 0.80, deepInterior);
 
   float reveal = 1.0;
   float introSizeScale = 1.0;
@@ -596,9 +792,9 @@ void main() {
   vec2 heroDoc = uHeroCenterDoc + vec2(p.x, -p.y) * uRadius;
   vec2 screen = docToWebgl(heroDoc);
 
-  vec3 color = silverCol;
-  float sizeScale = 1.0;
-  float storyGain = 1.0;
+  vec3 color = mix(silverCol, goldCol, trailWake * 0.22);
+  float sizeScale = heroDepthSize;
+  float storyGain = heroDepthGain;
   float storyMask = trailAtten;
 
   if (inStory) {
@@ -607,22 +803,12 @@ void main() {
     vec2 trajDoc = evalDissolveTrajectory(id, cR0, cR1, cR2, cR3, netTarget, heroDoc, localU, goldMix);
 
     uint rankInCluster = id / ${DISSOLVE_CLUSTERS}u;
-    float settleWeight = smoothstep(0.80, 1.0, localU);
-
-    // Subtle living motion once particles arrive on Network filaments / Singularity Core
-    if (settleWeight > 0.01) {
-      float tLive = uCascadeTime * (0.36 + 0.24 * seed.y);
-      if (netTarget.w > 4.0) {
-        float ang = netTarget.w - 10.0 + uCascadeTime * (0.45 + 0.35 * random(id * 31u + 3u));
-        vec2 orbDrift = vec2(cos(ang), -sin(ang)) * (1.2 + 1.8 * sin(tLive * 2.0 + seed.y * 6.28));
-        trajDoc += orbDrift * settleWeight;
-      } else if (netTarget.w < -4.0) {
-        trajDoc += vec2(sin(tLive * 1.4 + seed.y * 19.0), cos(tLive * 1.1 + seed.y * 13.0)) * (4.0 * settleWeight);
-      } else {
-        float phaseFlow = fract(uCascadeTime * 0.12 + seed.y) - 0.5;
-        vec2 tanDirDoc = vec2(cos(netTarget.w), -sin(netTarget.w));
-        trajDoc += tanDirDoc * (phaseFlow * 16.0 * settleWeight);
-      }
+    float settleWeight = smoothstep(0.76, 1.0, localU);
+    float netGain = 0.60;
+    float netSize = 0.74;
+    vec3 netColor = goldCol;
+    if (settleWeight > 0.005) {
+      applyNetworkCanopy(id, seed, netTarget, goldCol, settleWeight, trajDoc, netGain, netSize, netColor);
     }
 
     screen = docToWebgl(trajDoc);
@@ -630,21 +816,24 @@ void main() {
     vec3 activeGold = rankInCluster < 24u && headU > 0.04 && headU < 0.94
       ? mix(uGoldTones[3], uGoldTones[4], 0.68)
       : goldCol;
-    color = mix(silverCol, activeGold, goldMix);
+    vec3 flightColor = mix(color, activeGold, goldMix);
+    color = mix(flightColor, netColor, settleWeight);
 
+    float unfoldDepth = smoothstep(0.04, 0.28, localU);
     float uPour = cR3.w;
     float inPlunge = smoothstep(uPour * 0.55, uPour + 0.16, localU) * (1.0 - smoothstep(0.66, 0.92, localU));
     float plungeWeight = rankInCluster < 24u
       ? 1.24
       : (rankInCluster < 256u ? mix(0.45, 0.98, tailFade) : 0.72 * tailFade);
-    float settleBrightness = netTarget.w > 4.0 ? 0.42 : 0.26;
-    float dynamicGain = mix(1.0, plungeWeight, inPlunge);
-    dynamicGain = mix(dynamicGain, settleBrightness, smoothstep(0.76, 1.0, uStory));
+    float startGain = mix(heroDepthGain, 1.0, unfoldDepth);
+    float dynamicGain = mix(startGain, plungeWeight, inPlunge);
+    dynamicGain = mix(dynamicGain, netGain, settleWeight);
 
     storyGain = dynamicGain;
     storyMask = mix(trailAtten, 1.0, smoothstep(0.03, 0.18, localU));
-    sizeScale = mix(1.0, rankInCluster < 24u ? 1.04 : (rankInCluster < 256u ? 0.98 : 0.90), smoothstep(0.10, 0.36, localU));
-    sizeScale = mix(sizeScale, netTarget.w > 4.0 ? 0.74 : 0.56, settleWeight);
+    float baseScale = mix(heroDepthSize, 1.0, unfoldDepth);
+    sizeScale = mix(baseScale, rankInCluster < 24u ? 1.04 : (rankInCluster < 256u ? 0.98 : 0.90), smoothstep(0.10, 0.36, localU));
+    sizeScale = mix(sizeScale, netSize, settleWeight);
     twinkle = mix(twinkle, 0.65 + 0.35 * twinkle, inPlunge);
     fade = mix(fade, 0.92, smoothstep(0.08, 0.55, localU));
     reveal = mix(reveal, 1.0, smoothstep(0.04, 0.16, localU));
@@ -782,7 +971,8 @@ void main() {
   vec3 v = texelFetch(tVelocity, cell, 0).xyz;
   float life;
   float trailAtten;
-  vec3 base = drift(home, seed, id, life, trailAtten);
+  float trailWake;
+  vec3 base = drift(home, seed, id, life, trailAtten, trailWake);
   vec3 p = base + o;
 
   vec2 gap = p.xy - uBrush.xy;

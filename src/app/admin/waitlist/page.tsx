@@ -31,7 +31,7 @@ async function WaitlistTable() {
   }
 
   return (
-    <main className="min-h-[100svh] bg-[#EDEAE4] px-6 py-16 text-[15px] text-[#11100F]"><div className="mx-auto max-w-[720px]">
+    <main className="min-h-[100svh] bg-[#EDEAE4] px-6 py-16 text-[15px] text-[#1B1512]"><div className="mx-auto max-w-[720px]">
       <h1 className="font-editorial text-[2rem] font-medium tracking-[-0.03em]">Waitlist</h1>
       <p className="mt-2 text-[#636570]">{problem ?? `${rows.length} signup${rows.length === 1 ? "" : "s"}, newest first.`}</p>
       {rows.length > 0 ? (

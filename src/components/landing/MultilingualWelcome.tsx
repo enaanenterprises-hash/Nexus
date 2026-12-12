@@ -38,7 +38,7 @@ function shuffleIndices(excludeIdx: number): number[] {
 }
 
 const BASE_TYPOGRAPHY =
-  "font-literary text-[clamp(2.5rem,10.5vw,3.5rem)] font-normal leading-[1.16] tracking-[-0.036em] lg:text-[clamp(4.15rem,6.4vw,6.4rem)]";
+  "font-literary text-[clamp(1.3rem,4.6vw,1.65rem)] font-normal leading-[1.2] tracking-[-0.024em] lg:text-[clamp(1.65rem,2.1vw,2.2rem)]";
 
 export function MultilingualWelcome({
   revealed,
@@ -159,7 +159,7 @@ export function MultilingualWelcome({
               dir={current.dir}
               data-welcome-phase={phase}
               className={`welcome-slot ${phaseClass} ${
-                current.compact ? "text-[0.56em] sm:text-[0.62em] lg:text-[0.62em]" : ""
+                current.compact ? "text-[0.74em] sm:text-[0.78em] lg:text-[0.78em]" : ""
               }`}
             >
               <span className="hero-silver-ink">{current.text}</span>

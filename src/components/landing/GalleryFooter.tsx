@@ -69,16 +69,16 @@ export function GalleryFooter() {
     <footer
       id="gallery-footer"
       aria-label="Site footer"
-      className="border-t border-[#11100F]/[0.08] bg-[#EDEAE4] text-[#11100F]"
+      className="border-t border-[#1B1512]/[0.08] bg-[#EDEAE4] text-[#1B1512]"
     >
-      {/* Band 1: Pure Gallery White Centered Vertical Editorial Navigation */}
+      {/* Band 1: Warm Paper Centered Vertical Editorial Navigation */}
       <div className="mx-auto flex max-w-[1360px] flex-col items-center px-6 pt-20 pb-10 sm:px-10 sm:pt-28 sm:pb-14">
         <nav aria-label="Footer navigation" className="flex flex-col items-center gap-1.5 text-center sm:gap-2">
           {MONUMENTAL_LINKS.map((link) => (
             <Link
               key={link.href}
               href={link.href}
-              className="gal-link-underline font-editorial px-4 py-1 text-[clamp(2rem,4.3vw,3.35rem)] font-medium leading-[1.15] tracking-[-0.032em] text-[#11100F] transition-colors duration-200 hover:text-[#52545d] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#11100F]"
+              className="gal-link-underline font-editorial px-4 py-1 text-[clamp(2rem,4.3vw,3.35rem)] font-medium leading-[1.15] tracking-[-0.032em] text-[#1B1512] transition-colors duration-200 hover:text-[#524b45] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1B1512]"
             >
               {link.label}
             </Link>
@@ -100,7 +100,7 @@ export function GalleryFooter() {
                 x="600"
                 y="292"
                 textAnchor="middle"
-                fill="#11100F"
+                fill="#1B1512"
                 style={{
                   fontFamily: "var(--font-display)",
                   fontSize: "388px",
@@ -117,21 +117,21 @@ export function GalleryFooter() {
 
       {/* Band 3: Ceremonial 3-Column Meta Row + Centered Legal & Live Status Bar */}
       <div className="mx-auto max-w-[1360px] px-6 sm:px-10">
-        <div className="grid grid-cols-1 items-center gap-8 border-t border-[#11100F]/[0.09] py-9 md:grid-cols-3">
+        <div className="grid grid-cols-1 items-center gap-8 border-t border-[#1B1512]/[0.09] py-9 md:grid-cols-3">
           <div className="flex items-center justify-center gap-3 md:justify-start">
             <Link
               href="/"
               aria-label="Nexus Atelier home"
-              className="inline-flex items-center gap-2.5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#11100F]"
+              className="inline-flex items-center gap-2.5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1B1512]"
             >
               <NexusMark className="h-8 w-8 shrink-0" />
-              <span className="font-editorial text-[16.5px] font-medium tracking-[-0.025em] text-[#11100F]">Nexus Atelier</span>
+              <span className="font-editorial text-[16.5px] font-medium tracking-[-0.025em] text-[#1B1512]">Nexus Atelier</span>
             </Link>
           </div>
 
           <div className="gal-laurel-group flex items-center justify-center gap-3 text-center">
             <LaurelSprig />
-            <p className="font-editorial text-[16px] font-medium leading-[1.25] tracking-[-0.015em] text-[#11100F] sm:text-[17px]">
+            <p className="font-editorial text-[16px] font-medium leading-[1.25] tracking-[-0.015em] text-[#1B1512] sm:text-[17px]">
               One room,
               <br />
               every workflow
@@ -139,18 +139,18 @@ export function GalleryFooter() {
             <LaurelSprig mirrored />
           </div>
 
-          <div className="text-center text-[13px] leading-[1.55] text-[#52545d] md:text-right">
+          <div className="text-center text-[13px] leading-[1.55] text-[#524b45] md:text-right">
             <p>Designed &amp; Engineered in Toronto</p>
-            <p className="text-[#636570]">By Nexus Neural Labs</p>
+            <p className="text-[#665d55]">By Nexus Neural Labs</p>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2.5 border-t border-[#11100F]/[0.07] py-6 text-[13px] text-[#636570]">
+        <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2.5 border-t border-[#1B1512]/[0.07] py-6 text-[13px] text-[#665d55]">
           {LEGAL_LINKS.map((link) => (
             <Link
               key={link.href}
               href={link.href}
-              className="gal-link-underline transition-colors duration-150 hover:text-[#11100F] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#11100F]"
+              className="gal-link-underline transition-colors duration-150 hover:text-[#1B1512] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B1512]"
             >
               {link.label}
             </Link>
@@ -159,7 +159,7 @@ export function GalleryFooter() {
             <span className="h-2 w-2 rounded-full bg-[#15803d]" aria-hidden="true" />
             <span>Open Beta</span>
           </span>
-          <span className="text-[#636570]">&copy; 2026 Nexus Neural Labs</span>
+          <span className="text-[#665d55]">&copy; 2026 Nexus Neural Labs</span>
         </div>
       </div>
     </footer>

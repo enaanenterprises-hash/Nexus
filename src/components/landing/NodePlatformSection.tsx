@@ -1161,16 +1161,16 @@ export function NodePlatformSection() {
   return (
     <section
       id="platform"
-      className="scroll-mt-24 border-b border-white/[0.08] bg-[#11100F] px-6 py-20 sm:px-10 lg:px-14 lg:py-24"
+      className="scroll-mt-24 border-b border-[#F4ECDC]/[0.08] bg-[#1B1512] px-6 py-20 sm:px-10 lg:px-14 lg:py-24"
       aria-label="Node platform and extension API"
     >
       <div className="mx-auto grid max-w-[1280px] grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
         {/* Left: Editorial headline + Live Node Switcher Rail */}
         <div className="lg:col-span-4">
-          <h2 className="font-editorial text-[clamp(2.2rem,3.8vw,3.3rem)] font-medium leading-[1.06] tracking-[-0.032em] text-[#EDEAE4] [text-wrap:balance]">
+          <h2 className="font-editorial text-[clamp(2.2rem,3.8vw,3.3rem)] font-medium leading-[1.06] tracking-[-0.032em] text-[#F4ECDC] [text-wrap:balance]">
             Full apps, snapped into one bus
           </h2>
-          <p className="font-literary mt-4 max-w-[36ch] text-[16.5px] leading-[1.6] text-[#a1a1a6]">
+          <p className="font-literary mt-4 max-w-[36ch] text-[16.5px] leading-[1.6] text-[#BEB2A0]">
             Like extensions in a code editor—each Node is a complete application built on one
             permission-scoped API. Preview the two creative Nodes live in Nexus today.
           </p>
@@ -1178,7 +1178,7 @@ export function NodePlatformSection() {
           <div
             role="tablist"
             aria-label="Preview live Nexus Nodes"
-            className="mt-8 divide-y divide-white/[0.08] border-y border-white/[0.08]"
+            className="mt-8 divide-y divide-[#F4ECDC]/[0.08] border-y border-[#F4ECDC]/[0.08]"
           >
             {NODE_ITEMS.map((node) => {
               const selected = node.id === selectedId;
@@ -1191,13 +1191,13 @@ export function NodePlatformSection() {
                   aria-selected={selected}
                   aria-controls={`node-panel-${node.id}`}
                   onClick={() => setSelectedId(node.id)}
-                  className={`relative flex min-h-[64px] w-full cursor-pointer items-center justify-between gap-4 px-3.5 py-3.5 text-left transition-colors duration-150 focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-white/75 ${
-                    selected ? "bg-white/[0.04]" : "hover:bg-white/[0.02]"
+                  className={`relative flex min-h-[64px] w-full cursor-pointer items-center justify-between gap-4 px-3.5 py-3.5 text-left transition-colors duration-150 focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#F4ECDC]/75 ${
+                    selected ? "bg-[#F4ECDC]/[0.05]" : "hover:bg-[#F4ECDC]/[0.025]"
                   }`}
                 >
                   {selected ? (
                     <span
-                      className="pointer-events-none absolute inset-y-2 left-0 w-[2px] bg-[#EDEAE4]"
+                      className="pointer-events-none absolute inset-y-2 left-0 w-[2px] bg-[#F4ECDC]"
                       aria-hidden="true"
                     />
                   ) : null}
@@ -1206,8 +1206,8 @@ export function NodePlatformSection() {
                     <span
                       className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border text-[12px] font-semibold transition-colors ${
                         selected
-                          ? "border-white/50 bg-[#1e2028] text-[#EDEAE4]"
-                          : "border-white/[0.12] bg-[#16171d] text-[#9d9da6]"
+                          ? "border-[#F4ECDC]/50 bg-[#2B221D] text-[#F4ECDC]"
+                          : "border-[#F4ECDC]/[0.12] bg-[#241C18] text-[#BEB2A0]"
                       }`}
                     >
                       {node.monogram}
@@ -1215,18 +1215,18 @@ export function NodePlatformSection() {
                     <div className="min-w-0">
                       <span
                         className={`block text-[15px] font-medium transition-colors ${
-                          selected ? "text-[#EDEAE4]" : "text-[#a1a1a6]"
+                          selected ? "text-[#F4ECDC]" : "text-[#BEB2A0]"
                         }`}
                       >
                         {node.name}
                       </span>
-                      <span className="block truncate text-[12.5px] text-[#8e8e95]">
+                      <span className="block truncate text-[12.5px] text-[#968A79]">
                         {node.tagline}
                       </span>
                     </div>
                   </div>
 
-                  <span className="inline-flex shrink-0 items-center gap-1.5 text-[12px] font-medium text-[#d1d1d6]">
+                  <span className="inline-flex shrink-0 items-center gap-1.5 text-[12px] font-medium text-[#DCD0BD]">
                     <span className="h-1.5 w-1.5 rounded-full bg-[#22c55e]" aria-hidden="true" />
                     <span>{node.statusLabel}</span>
                   </span>
@@ -1235,7 +1235,7 @@ export function NodePlatformSection() {
             })}
           </div>
 
-          <p className="mt-5 text-[12.5px] leading-[1.55] text-[#8e8e95]">
+          <p className="mt-5 text-[12.5px] leading-[1.55] text-[#968A79]">
             Next on the bus: Research Reader, Study Space, and third-party Nodes built on the open
             manifest API.
           </p>
@@ -1248,18 +1248,18 @@ export function NodePlatformSection() {
             id={`node-panel-${activeNode.id}`}
             role="tabpanel"
             aria-labelledby={`node-tab-${activeNode.id}`}
-            className="lp-stage-panel overflow-hidden rounded-[22px] border border-white/[0.1] bg-[#0b0b0f] shadow-[0_24px_80px_-32px_rgba(0,0,0,0.85)]"
+            className="lp-stage-panel overflow-hidden rounded-[22px] border border-[#F4ECDC]/[0.1] bg-[#16110E] shadow-[0_24px_80px_-32px_rgba(0,0,0,0.85)]"
           >
             {/* Window Chrome Bar */}
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] bg-[#121318] px-5 py-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#F4ECDC]/[0.08] bg-[#211A16] px-5 py-3">
               <div className="flex items-center gap-2.5">
-                <span className="flex h-6 w-6 items-center justify-center rounded-full border border-white/[0.16] bg-[#181920] text-[10.5px] font-semibold text-[#EDEAE4]">
+                <span className="flex h-6 w-6 items-center justify-center rounded-full border border-[#F4ECDC]/[0.16] bg-[#2B221D] text-[10.5px] font-semibold text-[#F4ECDC]">
                   {activeNode.monogram}
                 </span>
-                <span className="text-[13.5px] font-medium text-[#EDEAE4]">{activeNode.name}</span>
+                <span className="text-[13.5px] font-medium text-[#F4ECDC]">{activeNode.name}</span>
               </div>
 
-              <span className="rounded-full border border-white/[0.14] bg-white/[0.04] px-2.5 py-0.5 font-mono text-[11px] text-[#d1d1d6]">
+              <span className="rounded-full border border-[#F4ECDC]/[0.14] bg-[#F4ECDC]/[0.04] px-2.5 py-0.5 font-mono text-[11px] text-[#DCD0BD]">
                 {activeNode.scope}
               </span>
             </div>
@@ -1271,11 +1271,11 @@ export function NodePlatformSection() {
             )}
 
             {/* Open Manifest API Footer */}
-            <div className="border-t border-white/[0.08] bg-[#121318] px-5 py-3">
-              <code className="block break-words font-mono text-[11.5px] leading-[1.55] text-[#9d9da6]">
+            <div className="border-t border-[#F4ECDC]/[0.08] bg-[#211A16] px-5 py-3">
+              <code className="block break-words font-mono text-[11.5px] leading-[1.55] text-[#BEB2A0]">
                 defineExtension({"{ "}id:{" "}
-                <span className="text-[#EDEAE4]">&quot;dev.nexus.{activeNode.id}&quot;</span>, api:{" "}
-                1, scope: <span className="text-[#d1d1d6]">&quot;{activeNode.scope}&quot;</span>
+                <span className="text-[#F4ECDC]">&quot;dev.nexus.{activeNode.id}&quot;</span>, api:{" "}
+                1, scope: <span className="text-[#DCD0BD]">&quot;{activeNode.scope}&quot;</span>
                 {" }"})
               </code>
             </div>

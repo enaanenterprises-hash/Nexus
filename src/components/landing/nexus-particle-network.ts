@@ -5,15 +5,43 @@ import { add, bezier, clamp, mulberry32, polar, type Vec } from "@/lib/network/g
 
 export const DISSOLVE_CLUSTERS = 84;
 
+export interface NetworkParticleInteraction {
+  hoveredNodeIdx: number; // -1 if none
+  activeNodeIdx: number; // -1 if none
+  energy: number; // 0.22 idle, 0.68 responding, 1.0 thinking
+  pulseSerial: number;
+  pulseFromIdx: number; // -1 or 0..49
+  pulseToIdx: number; // -1 or 0..49
+}
+
+const CORE_NODE_META: ReadonlyArray<Pick<BranchNodeMeta, "name" | "tierLabel" | "monogram">> = [
+  { name: "Studio", tierLabel: "Audio & Stems", monogram: "St" },
+  { name: "Cinema", tierLabel: "Video Timeline", monogram: "Cn" },
+  { name: "Daily Brief", tierLabel: "Morning Context", monogram: "DB" },
+  { name: "Focus Guard", tierLabel: "Deep Work", monogram: "FG" },
+];
+
 export const NETWORK_PREVIEW_NODES: BranchNodeMeta[] = Array.from(
   { length: TOTAL_EXTENSION_SLOTS },
-  (_, idx) => ({
-    slotId: `preview-${idx}`,
-    status: "occupied",
-    monogram: "",
-    name: `Node ${idx + 1}`,
-    tierLabel: "Connected branch",
-  }),
+  (_, idx) => {
+    const featured = CORE_NODE_META[idx];
+    if (featured) {
+      return {
+        slotId: `preview-${idx}`,
+        status: "occupied",
+        monogram: featured.monogram,
+        name: featured.name,
+        tierLabel: featured.tierLabel,
+      };
+    }
+    return {
+      slotId: `preview-${idx}`,
+      status: "occupied",
+      monogram: "",
+      name: `Branch ${idx + 1}`,
+      tierLabel: "Connected branch",
+    };
+  },
 );
 
 export const NETWORK_PREVIEW_LINKS: ExtensionLink[] = [
@@ -44,7 +72,7 @@ export const NETWORK_PREVIEW_LINKS: ExtensionLink[] = [
 ];
 
 export function getNetworkBottomClearance(width: number): number {
-  return width < 540 ? 334 : 284;
+  return width < 540 ? 346 : 302;
 }
 
 function bezierTangent(p0: Vec, c1: Vec, c2: Vec, p3: Vec, t: number): Vec {
@@ -76,12 +104,13 @@ function strandControls(
 interface RawFilamentTarget {
   docX: number;
   docY: number;
-  flowOrder: number;
+  tagB: number;
   roleAngle: number;
 }
 
 export interface NetworkFilamentTargetParams {
   logoCount: number;
+  totalCount: number;
   stateWidth: number;
   rows: number;
   netOffsetX: number;
@@ -91,9 +120,16 @@ export interface NetworkFilamentTargetParams {
 }
 
 /**
- * Samples exact Network canopy filaments, feathered tails, inter-node bridges,
- * node jewels, and central Singularity Core into a horizontally bucketed RGBA32F
- * lookup table in stage-document space matching the 84 shooting-star clusters.
+ * Samples pure-particle Network canopy filaments, feathered tails, inter-node live bridges,
+ * 50 edge-concentrated branch node particle orbs, and the molten Singularity Core into an
+ * RGBA32F lookup table covering BOTH Pool 1 (logo) and Pool 2 (falling snow flakes).
+ *
+ * Channel W encoding:
+ * - [-3.5, 3.5]: primary canopy filaments & latent bridges (tangent angle in radians); tagB = target nodeIdx + u * 0.99
+ * - [4.0, 8.4]: live glowing bridges; W = 4.0 + (angle + PI) * 0.7; tagB = bridgeIndex + u * 0.99
+ * - [10.0, 16.3]: 50 branch node particle orbs; W = 10.0 + theta; tagB = node.index + (isRim ? 0.5 : 0.0)
+ * - [20.0, 26.3]: Singularity Core; W = 20.0 + theta; tagB = rimFrac (0..1)
+ * - < -5.0 (-10.0): ambient canopy stardust; tagB = flowOrder
  */
 export function buildNetworkFilamentTargets(params: NetworkFilamentTargetParams): {
   data: Float32Array;
@@ -102,6 +138,7 @@ export function buildNetworkFilamentTargets(params: NetworkFilamentTargetParams)
 } {
   const {
     logoCount,
+    totalCount,
     stateWidth,
     rows,
     netOffsetX,
@@ -112,7 +149,7 @@ export function buildNetworkFilamentTargets(params: NetworkFilamentTargetParams)
 
   const data = new Float32Array(stateWidth * rows * 4);
   const clusterTargets = new Float32Array(DISSOLVE_CLUSTERS * 2);
-  if (logoCount <= 0 || netWidth < 20 || netHeight < 20) {
+  if (logoCount <= 0 || totalCount <= 0 || netWidth < 20 || netHeight < 20) {
     return {
       data,
       coreDoc: [netOffsetX + netWidth * 0.5, netOffsetY + netHeight * 0.5],
@@ -141,22 +178,22 @@ export function buildNetworkFilamentTargets(params: NetworkFilamentTargetParams)
       const offset = ((node.index % 3) - 1) * 0.04;
       const c1 = add(p0, polar(len * 0.42, node.angle + offset));
       const c2 = add(p0, polar(len * 0.78, node.angle - offset));
-      return { p0, c1, c2, p3 };
+      return { nodeIndex: node.index, p0, c1, c2, p3 };
     });
 
-  // Weight Tier 1 and Tier 2 edges higher so structural golden trunks stand out crisp
+  // Weight Tier 1 trunks heavily for bold braided primary canopy filaments
   const edgePool: number[] = [];
   for (let i = 0; i < layout.edges.length; i++) {
     const e = layout.edges[i]!;
-    const copies = e.tier === 1 ? 5 : e.tier === 2 ? 3 : 2;
+    const copies = e.tier === 1 ? 6 : e.tier === 2 ? 3 : 2;
     for (let c = 0; c < copies; c++) edgePool.push(i);
   }
 
-  // Weight live bridges higher so active cross-branch synapses glow
+  // Weight live links heavily so active Studio<->Cinema and Brief<->Focus synapses glow brightly
   const bridgePool: number[] = [];
   for (let i = 0; i < layout.bridges.length; i++) {
     const br = layout.bridges[i]!;
-    const copies = br.isLive ? 4 : 1;
+    const copies = br.isLive ? 7 : 1;
     for (let c = 0; c < copies; c++) bridgePool.push(i);
   }
 
@@ -168,96 +205,121 @@ export function buildNetworkFilamentTargets(params: NetworkFilamentTargetParams)
   const ySpan = Math.max(40, layout.core.y - minY + 24);
   const toFlowOrder = (domY: number) => clamp((domY - minY + 12) / ySpan, 0, 0.96);
 
-  const raw: RawFilamentTarget[] = new Array(logoCount);
   const coreDom = layout.core;
-  const coreRadius = layout.compact ? 15.5 : 19;
+  const coreRadius = layout.compact ? 18 : 23;
 
-  for (let k = 0; k < logoCount; k++) {
-    const p = k / logoCount;
+  const sampleTarget = (p: number): RawFilamentTarget => {
     let pt: Vec;
     let roleAngle: number;
-    let flowOrder: number;
+    let tagB: number;
 
-    if (p < 0.66 && edgePool.length > 0) {
-      // Primary branching silk filaments (58%) + outer canopy feathered tails (8%)
-      if (p > 0.58 && tailSegments.length > 0) {
+    if (p < 0.52 && edgePool.length > 0) {
+      // Primary canopy edges (46%) & feathered canopy tails (6%)
+      if (p > 0.46 && tailSegments.length > 0) {
         const seg = tailSegments[Math.floor(rnd() * tailSegments.length)]!;
         const u = Math.pow(rnd(), 0.85);
         pt = bezier(seg.p0, seg.c1, seg.c2, seg.p3, u);
         const tan = bezierTangent(seg.p0, seg.c1, seg.c2, seg.p3, u);
         roleAngle = Math.atan2(-tan.y, tan.x);
-        flowOrder = toFlowOrder(pt.y);
+        tagB = seg.nodeIndex + u * 0.98;
       } else {
         const edge = layout.edges[edgePool[Math.floor(rnd() * edgePool.length)]!]!;
-        const spreadCount = edge.tier === 1 ? 7 : edge.tier === 2 ? 5 : 3;
+        const spreadCount = edge.tier === 1 ? 8 : edge.tier === 2 ? 5 : 3;
         const lane = Math.floor(rnd() * spreadCount);
         const denom = Math.max(1, (spreadCount - 1) * 0.5);
         const offsetScale =
-          ((lane - (spreadCount - 1) * 0.5) / denom) * 0.12 + (rnd() - 0.5) * 0.02;
+          ((lane - (spreadCount - 1) * 0.5) / denom) * 0.1 + (rnd() - 0.5) * 0.018;
         const [c1, c2] = strandControls(edge.p0, edge.c1, edge.c2, edge.p3, offsetScale);
         const u = rnd();
         pt = bezier(edge.p0, c1, c2, edge.p3, u);
         const tan = bezierTangent(edge.p0, c1, c2, edge.p3, u);
         roleAngle = Math.atan2(-tan.y, tan.x);
-        flowOrder = toFlowOrder(pt.y);
+        tagB = edge.toIndex + u * 0.98;
       }
-    } else if (p < 0.86 && bridgePool.length > 0) {
-      // Inter-node cross-canopy bridges & live synapse arches
-      const br = layout.bridges[bridgePool[Math.floor(rnd() * bridgePool.length)]!]!;
-      const offsetScale = (rnd() - 0.5) * 0.08;
+    } else if (p < 0.68 && bridgePool.length > 0) {
+      // Cross-canopy bridges & live synapse arches
+      const brIdx = bridgePool[Math.floor(rnd() * bridgePool.length)]!;
+      const br = layout.bridges[brIdx]!;
+      const offsetScale = (rnd() - 0.5) * (br.isLive ? 0.055 : 0.08);
       const [c1, c2] = strandControls(br.p0, br.c1, br.c2, br.p3, offsetScale);
       const u = rnd();
       pt = bezier(br.p0, c1, c2, br.p3, u);
       const tan = bezierTangent(br.p0, c1, c2, br.p3, u);
-      roleAngle = Math.atan2(-tan.y, tan.x);
-      flowOrder = toFlowOrder(pt.y);
-    } else if (p < 0.95) {
-      // Central molten Singularity Core (4.5%) + 50 branch node jewels (4.5%)
-      if (p < 0.905 || layout.nodes.length === 0) {
-        const rimBias = rnd() < 0.45 ? 0.78 + rnd() * 0.28 : Math.sqrt(rnd()) * 0.82;
-        const theta = rnd() * Math.PI * 2;
-        pt = {
-          x: coreDom.x + Math.cos(theta) * coreRadius * rimBias,
-          y: coreDom.y + Math.sin(theta) * coreRadius * rimBias,
-        };
-        roleAngle = 10.0 + theta;
-        flowOrder = clamp(0.88 + rimBias * 0.12, 0.85, 1.0);
+      const rawAng = Math.atan2(-tan.y, tan.x);
+      if (br.isLive) {
+        roleAngle = 4.0 + (rawAng + Math.PI) * 0.7;
+        tagB = br.fromIndex + br.toIndex * 0.01;
       } else {
-        const node = layout.nodes[Math.floor(rnd() * layout.nodes.length)]!;
-        const nodeR = node.tier === 1 ? 5.6 : node.tier === 2 ? 4.6 : 3.6;
-        const theta = rnd() * Math.PI * 2;
-        const r = Math.sqrt(rnd()) * nodeR;
-        pt = {
-          x: node.pos.x + Math.cos(theta) * r,
-          y: node.pos.y + Math.sin(theta) * r,
-        };
-        roleAngle = 10.0 + theta;
-        flowOrder = toFlowOrder(node.pos.y);
+        roleAngle = rawAng;
+        tagB = br.toIndex + u * 0.98;
       }
+    } else if (p < 0.86 && layout.nodes.length > 0) {
+      // 50 Branch Node Particle Orbs: ~70% concentrated glowing ring, ~30% delicate core interior
+      const rawNodeChoice = rnd();
+      // Weight first 4 interactive hubs slightly higher so they shine as distinct landmarks
+      const node =
+        rawNodeChoice < 0.16 && layout.nodes.length >= 4
+          ? layout.nodes[Math.floor(rnd() * 4)]!
+          : layout.nodes[Math.floor(rnd() * layout.nodes.length)]!;
+      const nodeR =
+        node.tier === 1
+          ? layout.compact
+            ? 6.5
+            : 8.8
+          : node.tier === 2
+            ? layout.compact
+              ? 4.8
+              : 6.2
+            : layout.compact
+              ? 3.5
+              : 4.6;
+      const theta = rnd() * Math.PI * 2;
+      const isRim = rnd() < 0.7;
+      const rFrac = isRim ? 0.76 + rnd() * 0.26 : Math.sqrt(rnd()) * 0.72;
+      pt = {
+        x: node.pos.x + Math.cos(theta) * nodeR * rFrac,
+        y: node.pos.y + Math.sin(theta) * nodeR * rFrac,
+      };
+      roleAngle = 10.0 + theta;
+      tagB = node.index + (isRim ? 0.5 : 0.0);
+    } else if (p < 0.96) {
+      // Molten Singularity Core: ~68% concentrated along the radiant outer rim, ~32% softer swirling center
+      const isRim = rnd() < 0.68;
+      const rimFrac = isRim ? 0.74 + rnd() * 0.32 : Math.sqrt(rnd()) * 0.74;
+      const theta = rnd() * Math.PI * 2;
+      pt = {
+        x: coreDom.x + Math.cos(theta) * coreRadius * rimFrac,
+        y: coreDom.y + Math.sin(theta) * coreRadius * rimFrac,
+      };
+      roleAngle = 20.0 + theta;
+      tagB = clamp(rimFrac, 0, 1);
     } else {
-      // Delicate ambient stardust motes floating near the canopy edges
+      // Delicate ambient stardust motes floating near canopy outer branches
       const edge = layout.edges[Math.floor(rnd() * layout.edges.length)]!;
       const basePt = bezier(edge.p0, edge.c1, edge.c2, edge.p3, rnd());
-      const jitter = 6 + rnd() * 16;
+      const jitter = 6 + rnd() * 18;
       const theta = rnd() * Math.PI * 2;
       pt = {
         x: clamp(basePt.x + Math.cos(theta) * jitter, 8, netWidth - 8),
         y: clamp(basePt.y + Math.sin(theta) * jitter, 8, netHeight - 16),
       };
       roleAngle = -10.0;
-      flowOrder = toFlowOrder(pt.y);
+      tagB = toFlowOrder(pt.y);
     }
 
-    raw[k] = {
+    return {
       docX: netOffsetX + pt.x,
       docY: netOffsetY + pt.y,
-      flowOrder,
+      tagB,
       roleAngle,
     };
-  }
+  };
 
-  // Sort all sampled targets left-to-right across the Network canvas so each of the 96
-  // Lightfall meteor clusters flows into a coherent horizontal sector of the canopy
+  // ── Pool 1: Hero Logo Particles -> 84 horizontally ordered Lightfall clusters ──
+  const raw: RawFilamentTarget[] = new Array(logoCount);
+  for (let k = 0; k < logoCount; k++) {
+    raw[k] = sampleTarget(k / logoCount);
+  }
   raw.sort((a, b) => a.docX - b.docX || a.docY - b.docY);
 
   const baseCount = Math.floor(logoCount / DISSOLVE_CLUSTERS);
@@ -268,14 +330,12 @@ export function buildNetworkFilamentTargets(params: NetworkFilamentTargetParams)
     const size = baseCount + (b < extra ? 1 : 0);
     bucketOffsets[b] = cursor;
 
-    // Place horizontal median at offset + 0 so rank === 0 defines the cluster's exact anchor target
     if (size > 1) {
       const medianIdx = cursor + Math.floor(size * 0.5);
       const medianItem = raw[medianIdx]!;
       raw[medianIdx] = raw[cursor]!;
       raw[cursor] = medianItem;
 
-      // Fisher-Yates shuffle remaining members inside the horizontal bucket
       for (let i = size - 1; i > 1; i--) {
         const j = 1 + Math.floor(rnd() * i);
         const tmp = raw[cursor + i]!;
@@ -297,11 +357,39 @@ export function buildNetworkFilamentTargets(params: NetworkFilamentTargetParams)
     bucketWriteIdx[cId] = localIdx + 1;
 
     const chosen = raw[offset + localIdx]!;
-
     data[id * 4] = chosen.docX;
     data[id * 4 + 1] = chosen.docY;
-    data[id * 4 + 2] = chosen.flowOrder;
+    data[id * 4 + 2] = chosen.tagB;
     data[id * 4 + 3] = chosen.roleAngle;
+  }
+
+  // ── Pool 2: Falling Snow Flakes -> Seamless canopy settlement aligned with each flake's Hero spreadR ──
+  const flakeCount = Math.max(0, totalCount - logoCount);
+  if (flakeCount > 0) {
+    const glslRandom = (vInput: number): number => {
+      const v = (Math.imul(vInput >>> 0, 747796405) + 2891336453) >>> 0;
+      const w = Math.imul((v >>> ((v >>> 28) + 4)) ^ v, 277803737) >>> 0;
+      return ((w >>> 22) ^ w) / 4294967295;
+    };
+
+    const flakeRaw: RawFilamentTarget[] = new Array(flakeCount);
+    const flakeIdsBySpread: number[] = Array.from({ length: flakeCount }, (_, idx) => idx);
+    for (let f = 0; f < flakeCount; f++) {
+      flakeRaw[f] = sampleTarget(f / flakeCount);
+    }
+    flakeRaw.sort((a, b) => a.docX - b.docX || a.docY - b.docY);
+    flakeIdsBySpread.sort(
+      (a, b) => glslRandom(a * 31 + 7) - glslRandom(b * 31 + 7),
+    );
+    for (let rank = 0; rank < flakeCount; rank++) {
+      const fid = flakeIdsBySpread[rank]!;
+      const chosen = flakeRaw[rank]!;
+      const slot = logoCount + fid;
+      data[slot * 4] = chosen.docX;
+      data[slot * 4 + 1] = chosen.docY;
+      data[slot * 4 + 2] = chosen.tagB;
+      data[slot * 4 + 3] = chosen.roleAngle;
+    }
   }
 
   return {
