@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type MouseEvent } from "react";
 import Link from "next/link";
 import { ArrowRight, Check } from "lucide-react";
+import GlassSurface from "./GlassSurface";
 import { MultilingualWelcome } from "./MultilingualWelcome";
 import { NetworkPreviewSection } from "./NetworkPreviewSection";
 import { type NetworkParticleInteraction } from "./nexus-particle-network";
@@ -22,10 +23,12 @@ export function HeroStage() {
   const [heroRevealed, setHeroRevealed] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
   const [overLight, setOverLight] = useState(false);
+  const [activeNavId, setActiveNavId] = useState<string | null>(null);
   const [email, setEmail] = useState("");
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
   const [message, setMessage] = useState<string | null>(null);
 
+  const headerRef = useRef<HTMLElement | null>(null);
   const heroAnchorRef = useRef<HTMLDivElement | null>(null);
   const stageWrapperRef = useRef<HTMLDivElement | null>(null);
   const networkStageRef = useRef<HTMLDivElement | null>(null);
@@ -50,13 +53,47 @@ export function HeroStage() {
   }, []);
 
   useEffect(() => {
+    const elements = MENU_SECTIONS.map((item) => document.getElementById(item.id)).filter(
+      (el): el is HTMLElement => Boolean(el),
+    );
+    if (elements.length === 0) return;
+
+    const visibleMap = new Map<string, number>();
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            visibleMap.set(entry.target.id, entry.intersectionRatio);
+          } else {
+            visibleMap.delete(entry.target.id);
+          }
+        }
+        let bestId: string | null = null;
+        let bestRatio = 0;
+        for (const [id, ratio] of visibleMap) {
+          if (ratio > bestRatio) {
+            bestRatio = ratio;
+            bestId = id;
+          }
+        }
+        setActiveNavId(bestId);
+      },
+      { threshold: [0.15, 0.35, 0.6], rootMargin: "-15% 0px -35% 0px" },
+    );
+
+    elements.forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
     let raf = 0;
     const footerEl = document.getElementById("gallery-footer");
     const syncChrome = () => {
       raf = 0;
       const scrolledNow =
         window.scrollY > 32 || document.documentElement.dataset.stageTransitioning === "true";
-      const lightNow = footerEl ? footerEl.getBoundingClientRect().top <= 60 : false;
+      const probeY = (headerRef.current?.getBoundingClientRect().bottom ?? 68) + 2;
+      const lightNow = footerEl ? footerEl.getBoundingClientRect().top <= probeY : false;
       setIsScrolled((prev) => (prev === scrolledNow ? prev : scrolledNow));
       setOverLight((prev) => (prev === lightNow ? prev : lightNow));
     };
@@ -135,89 +172,107 @@ export function HeroStage() {
         id="hero-top"
         data-obsidian-band="true"
         aria-label="Nexus"
-        className="relative flex min-h-[100svh] w-full flex-col overflow-hidden bg-[#120A00] pt-[74px] md:pt-[60px] lg:block lg:pt-0"
+        className="relative flex min-h-[100svh] w-full flex-col overflow-hidden bg-[#120A00] pt-[94px] md:pt-[76px] lg:block lg:pt-0"
       >
-        {/* Fixed Persistent Top Menu Bar — Left: Welcome / Nexus Atelier | Center: Sections | Right: Sign in */}
+        {/* Fixed Persistent Liquid Glass Top Menu Pill (<GlassSurface />) */}
         <header
+          ref={headerRef}
           data-scrolled={isScrolled ? "true" : "false"}
-          className={`fixed inset-x-0 top-0 z-50 w-full backdrop-blur-md transition-colors duration-250 ${
-            overLight
-              ? "border-b border-[#120A00]/[0.10] bg-[#EDEAE4]/92 text-[#120A00] shadow-[0_8px_24px_-16px_rgba(18,10,0,0.18)]"
-              : "border-b border-[#F4ECDC]/[0.09] bg-[#1A0F03]/90 text-[#F4ECDC] shadow-[0_10px_30px_-16px_rgba(0,0,0,0.72)]"
-          }`}
+          className="pointer-events-none fixed inset-x-0 top-3 z-50 px-3 sm:top-4 sm:px-6"
         >
-          <div className="mx-auto flex h-11 w-full items-center justify-between gap-3 px-4 sm:px-8 md:grid md:h-14 md:grid-cols-[1fr_auto_1fr] lg:h-[60px] lg:px-10 xl:px-14">
-            {/* Top-left Multilingual Welcome (morphs into Nexus Atelier on scroll) */}
-            <div className="min-w-0 shrink-0 justify-self-start">
-              <MultilingualWelcome
-                revealed={heroRevealed}
-                scrolled={isScrolled}
-                overLight={overLight}
-                onBrandClick={handleBrandHome}
-              />
-            </div>
-
-            {/* Centered Desktop Site Section Links */}
-            <nav
-              aria-label="Site sections"
-              className="hidden items-center gap-4 justify-self-center md:flex lg:gap-6 xl:gap-7"
-            >
-              {MENU_SECTIONS.map((item) => (
-                <a
-                  key={item.id}
-                  href={`#${item.id}`}
-                  onClick={(e) => handleMenuJump(e, item.id)}
-                  className={`gal-link-underline whitespace-nowrap text-[12.5px] font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-4 lg:text-[13.5px] ${
-                    overLight
-                      ? "text-[#524b45] hover:text-[#120A00] focus-visible:outline-[#120A00]"
-                      : "text-[#BEB2A0] hover:text-[#F4ECDC] focus-visible:outline-[#F4ECDC]/75"
-                  }`}
-                >
-                  {item.label}
-                </a>
-              ))}
-            </nav>
-
-            {/* Top-right Sign in action linking to /signup */}
-            <div className="shrink-0 justify-self-end">
-              <Link
-                href="/signup"
-                className={`inline-flex min-h-[32px] items-center justify-center rounded-full border px-3.5 text-[12.5px] font-medium whitespace-nowrap transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 sm:min-h-[36px] sm:px-4 sm:text-[13px] ${
-                  overLight
-                    ? "border-[#120A00]/[0.18] bg-[#120A00] text-[#EDEAE4] hover:bg-[#291908] focus-visible:outline-[#120A00]"
-                    : "border-[#F4ECDC]/[0.20] bg-[#291908] text-[#F4ECDC] hover:border-[#F4ECDC]/40 hover:bg-[#33200B] focus-visible:outline-[#F4ECDC]/75"
-                }`}
-              >
-                Sign in
-              </Link>
-            </div>
-          </div>
-
-          {/* Mobile Centered Site Section Bar */}
-          <nav
-            aria-label="Site sections"
-            className={`flex items-center justify-center gap-3 overflow-x-auto px-3 pb-2 whitespace-nowrap text-[11px] font-medium [scrollbar-width:none] md:hidden [&::-webkit-scrollbar]:hidden ${
-              overLight ? "text-[#524b45]" : "text-[#BEB2A0]"
+          <GlassSurface
+            width="100%"
+            height="auto"
+            borderRadius={26}
+            borderWidth={0.3}
+            brightness={54}
+            opacity={0.82}
+            blur={6}
+            displace={2.2}
+            distortionScale={-215}
+            redOffset={0}
+            greenOffset={14}
+            blueOffset={28}
+            xChannel="R"
+            yChannel="G"
+            backgroundOpacity={1}
+            saturation={1.45}
+            className={`landing-glass-nav landing-glass-nav--dark landing-glass-nav--coffee pointer-events-auto mx-auto max-w-[1160px] ${
+              overLight ? "landing-glass-nav--over-light" : ""
             }`}
           >
-            {MENU_SECTIONS.map((item) => (
-              <a
-                key={item.id}
-                href={`#${item.id}`}
-                onClick={(e) => handleMenuJump(e, item.id)}
-                className={`transition-colors duration-150 ${
-                  overLight ? "hover:text-[#120A00]" : "hover:text-[#F4ECDC]"
-                }`}
+            <div className="flex w-full flex-col">
+              <div className="flex h-[44px] w-full items-center justify-between gap-2 pr-1.5 pl-4 sm:pr-2 sm:pl-5 md:grid md:h-[50px] md:grid-cols-[1fr_auto_1fr] lg:h-[52px]">
+                {/* Top-left Multilingual Welcome (morphs into Nexus Atelier on scroll) */}
+                <div className="min-w-0 shrink-0 justify-self-start">
+                  <MultilingualWelcome
+                    revealed={heroRevealed}
+                    scrolled={isScrolled}
+                    overLight={false}
+                    onBrandClick={handleBrandHome}
+                    className="landing-glass-text--dark"
+                  />
+                </div>
+
+                {/* Centered Desktop Site Section Links */}
+                <nav
+                  aria-label="Site sections"
+                  className="hidden items-center gap-0.5 justify-self-center md:flex lg:gap-1"
+                >
+                  {MENU_SECTIONS.map((item) => {
+                    const isActive = isScrolled && activeNavId === item.id;
+                    return (
+                      <a
+                        key={item.id}
+                        href={`#${item.id}`}
+                        onClick={(e) => handleMenuJump(e, item.id)}
+                        data-active={isActive ? "true" : "false"}
+                        className={`landing-glass-text--dark inline-flex h-8 items-center rounded-full px-2 text-[12px] font-medium whitespace-nowrap transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F4ECDC]/75 lg:px-3 lg:text-[13.5px] ${
+                          isActive
+                            ? "bg-[#F4ECDC]/[0.13] text-[#F4ECDC] ring-1 ring-inset ring-[#F4ECDC]/[0.20]"
+                            : "text-[#DCD0BD] hover:bg-[#F4ECDC]/[0.09] hover:text-[#F4ECDC]"
+                        }`}
+                      >
+                        {item.label}
+                      </a>
+                    );
+                  })}
+                </nav>
+
+                {/* Top-right Sign in action linking to /signup */}
+                <div className="shrink-0 justify-self-end">
+                  <Link
+                    href="/signup"
+                    className="landing-glass-text--dark inline-flex h-8 items-center justify-center rounded-full bg-[#F4ECDC]/[0.09] px-3.5 text-[12.5px] font-medium whitespace-nowrap text-[#F4ECDC] ring-1 ring-inset ring-[#F4ECDC]/[0.20] transition-all duration-150 hover:bg-[#F4ECDC]/[0.16] hover:ring-[#F4ECDC]/[0.34] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F4ECDC]/75 sm:h-9 sm:px-4 sm:text-[13px]"
+                  >
+                    Sign in
+                  </Link>
+                </div>
+              </div>
+
+              {/* Mobile Centered Site Section Bar */}
+              <nav
+                aria-label="Site sections"
+                className="flex w-full items-center justify-center gap-2 overflow-x-auto border-t border-[#F4ECDC]/[0.09] px-4 py-1.5 text-[10.5px] font-medium whitespace-nowrap text-[#DCD0BD] [scrollbar-width:none] sm:gap-3 sm:text-[11.5px] md:hidden [&::-webkit-scrollbar]:hidden"
               >
-                {item.label}
-              </a>
-            ))}
-          </nav>
+                {MENU_SECTIONS.map((item) => (
+                  <a
+                    key={item.id}
+                    href={`#${item.id}`}
+                    onClick={(e) => handleMenuJump(e, item.id)}
+                    className="landing-glass-text--dark transition-colors duration-150 hover:text-[#F4ECDC]"
+                  >
+                    {item.label}
+                  </a>
+                ))}
+              </nav>
+            </div>
+          </GlassSurface>
         </header>
 
         {/* Middle Composite (Mobile) / Left Column (Desktop): Compact High 2-Row 5:4 Black Gallery + Generous Coffee Negative Space */}
         <div className="relative w-full lg:static">
-          <div className="relative h-[220px] w-full overflow-hidden sm:h-[296px] lg:absolute lg:inset-y-0 lg:left-0 lg:h-[100svh] lg:max-h-none lg:min-h-[680px] lg:w-[64%] xl:w-[67%]">
+          <div className="relative h-[212px] w-full overflow-hidden sm:h-[290px] lg:absolute lg:inset-y-0 lg:left-0 lg:h-[100svh] lg:max-h-none lg:min-h-[680px] lg:w-[64%] xl:w-[67%]">
             <PerspectiveExtensionGallery />
           </div>
 
@@ -251,50 +306,66 @@ export function HeroStage() {
               </span>
             </h1>
 
-            {/* Full Enter-Email Waitlist Form directly below Hero Headline in elevated coffee shade (#291908) */}
+            {/* Full Enter-Email Waitlist Pill directly below Hero Headline (<GlassSurface />) */}
             <div className="hero-waitlist-enter mt-3.5 w-full max-w-[420px] sm:mt-4 lg:mt-5 lg:max-w-[436px]">
-              {status === "success" ? (
-                <div
-                  role="status"
-                  className="flex min-h-[48px] items-center gap-3 rounded-full border border-emerald-400/30 bg-[#291908]/94 px-4 py-2 text-left shadow-[0_18px_40px_-14px_rgba(0,0,0,0.85)] sm:min-h-[52px]"
-                >
-                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#22c55e] text-[#050507]">
-                    <Check className="h-3.5 w-3.5" strokeWidth={2.5} aria-hidden="true" />
-                  </span>
-                  <span className="truncate text-[13.5px] font-medium text-[#4ade80] sm:text-[14px]">
-                    {message}
-                  </span>
-                </div>
-              ) : (
-                <form
-                  onSubmit={handleWaitlistSubmit}
-                  className="flex min-h-[48px] w-full items-center gap-1.5 rounded-full border border-[#F4ECDC]/[0.18] bg-[#291908]/94 p-1.5 pl-4 shadow-[0_18px_40px_-14px_rgba(0,0,0,0.88),inset_0_1px_0_rgba(244,236,220,0.09)] transition-colors focus-within:border-[#F4ECDC]/42 sm:min-h-[52px]"
-                >
-                  <label htmlFor="hero-waitlist-email" className="sr-only">
-                    Email address for waitlist
-                  </label>
-                  <input
-                    id="hero-waitlist-email"
-                    type="email"
-                    required
-                    autoComplete="email"
-                    inputMode="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    disabled={status === "loading"}
-                    placeholder="Enter your email"
-                    className="min-w-0 flex-1 bg-transparent text-[13.5px] text-[#F4ECDC] outline-none placeholder:text-[#A89C8B] sm:text-[14.5px]"
-                  />
-                  <button
-                    type="submit"
-                    disabled={status === "loading"}
-                    className="gal-btn-tactile group inline-flex min-h-[40px] shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-gradient-to-b from-[#F8F2E4] via-[#EFE4CE] to-[#D2C09E] px-3.5 text-[13px] font-medium text-[#120A00] ring-1 ring-[#120A00]/15 shadow-[0_8px_22px_-6px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(248,242,228,1)] transition-all duration-200 hover:brightness-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F4ECDC]/75 disabled:opacity-60 sm:min-h-[42px] sm:px-5 sm:text-[14px]"
-                  >
-                    <span>{status === "loading" ? "Joining…" : "Join waitlist"}</span>
-                    <ArrowRight className="gal-arrow-shift h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
-                  </button>
-                </form>
-              )}
+              <GlassSurface
+                width="100%"
+                height="auto"
+                borderRadius={28}
+                borderWidth={0.28}
+                brightness={54}
+                opacity={0.82}
+                blur={6}
+                displace={2.2}
+                distortionScale={-190}
+                redOffset={0}
+                greenOffset={12}
+                blueOffset={24}
+                xChannel="R"
+                yChannel="G"
+                backgroundOpacity={1}
+                saturation={1.45}
+                className={`landing-glass-pill landing-glass-nav--dark landing-glass-nav--coffee w-full ${
+                  status === "success" ? "landing-glass-pill--success" : ""
+                }`}
+              >
+                {status === "success" ? (
+                  <div role="status" className="flex min-h-[48px] w-full items-center gap-3 px-4 py-2 text-left sm:min-h-[52px]">
+                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#22c55e] text-[#050507]">
+                      <Check className="h-3.5 w-3.5" strokeWidth={2.5} aria-hidden="true" />
+                    </span>
+                    <span className="landing-glass-text--dark truncate text-[13.5px] font-medium text-[#4ade80] sm:text-[14px]">
+                      {message}
+                    </span>
+                  </div>
+                ) : (
+                  <form onSubmit={handleWaitlistSubmit} className="flex min-h-[48px] w-full items-center gap-1.5 p-1.5 pl-4 sm:min-h-[52px]">
+                    <label htmlFor="hero-waitlist-email" className="sr-only">
+                      Email address for waitlist
+                    </label>
+                    <input
+                      id="hero-waitlist-email"
+                      type="email"
+                      required
+                      autoComplete="email"
+                      inputMode="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      disabled={status === "loading"}
+                      placeholder="Enter your email"
+                      className="landing-glass-text--dark min-w-0 flex-1 bg-transparent text-[13.5px] text-[#F4ECDC] outline-none placeholder:text-[#BEB2A0] sm:text-[14.5px]"
+                    />
+                    <button
+                      type="submit"
+                      disabled={status === "loading"}
+                      className="gal-btn-tactile group inline-flex min-h-[40px] shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-gradient-to-b from-[#F8F2E4] via-[#EFE4CE] to-[#D2C09E] px-3.5 text-[13px] font-medium text-[#120A00] ring-1 ring-[#120A00]/15 shadow-[0_8px_22px_-6px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(248,242,228,1)] transition-all duration-200 hover:brightness-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F4ECDC]/75 disabled:opacity-60 sm:min-h-[42px] sm:px-5 sm:text-[14px]"
+                    >
+                      <span>{status === "loading" ? "Joining…" : "Join waitlist"}</span>
+                      <ArrowRight className="gal-arrow-shift h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+                    </button>
+                  </form>
+                )}
+              </GlassSurface>
 
               {status === "error" && message ? (
                 <p role="alert" className="mt-2 px-3 text-[12.5px] text-[#fca5a5]">
@@ -310,7 +381,7 @@ export function HeroStage() {
           <div
             ref={heroAnchorRef}
             aria-hidden="true"
-            className="pointer-events-auto aspect-square w-[min(46vw,196px)] -translate-y-2 cursor-pointer sm:w-[min(44vw,264px)] lg:max-h-[78svh] lg:w-[min(37vw,510px)] lg:-translate-y-5 xl:w-[min(36vw,528px)] xl:-translate-y-6"
+            className="pointer-events-auto aspect-square w-[min(44vw,186px)] -translate-y-2 cursor-pointer sm:w-[min(44vw,264px)] lg:max-h-[78svh] lg:w-[min(37vw,510px)] lg:-translate-y-5 xl:w-[min(36vw,528px)] xl:-translate-y-6"
           />
         </div>
       </section>

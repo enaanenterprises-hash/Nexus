@@ -1,10 +1,9 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { Check } from "lucide-react";
+import { ArrowRight, Check } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import GlassSurface from "./GlassSurface";
 
 export function WaitlistForm({
   compact = false,
@@ -50,18 +49,44 @@ export function WaitlistForm({
 
   if (status === "success") {
     return (
-      <div
-        className={`waitlist-success-box ${isLight ? "waitlist-success-box--light" : ""}`}
-        role="status"
+      <GlassSurface
+        width="100%"
+        height="auto"
+        borderRadius={28}
+        borderWidth={0.28}
+        brightness={54}
+        opacity={0.82}
+        blur={6}
+        displace={2.2}
+        distortionScale={-190}
+        redOffset={0}
+        greenOffset={12}
+        blueOffset={24}
+        xChannel="R"
+        yChannel="G"
+        backgroundOpacity={1}
+        saturation={1.45}
+        className={`landing-glass-pill landing-glass-nav--dark landing-glass-nav--coffee landing-glass-pill--success w-full ${
+          isLight ? "landing-glass-nav--over-light" : ""
+        }`}
       >
-        <span className="waitlist-success-icon">
-          <Check className="size-3.5" strokeWidth={2.5} />
-        </span>
-        <div>
-          <strong className="waitlist-success-title">You&apos;re on the list!</strong>
-          <p className="waitlist-success-desc">{message}</p>
+        <div
+          className="flex min-h-[52px] w-full items-center gap-3 px-4 py-2 text-left sm:min-h-[54px]"
+          role="status"
+        >
+          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#22c55e] text-[#050507]">
+            <Check className="size-3.5" strokeWidth={2.5} />
+          </span>
+          <div className="min-w-0">
+            <strong className="landing-glass-text--dark block truncate text-[13.5px] font-medium text-[#4ade80]">
+              You&apos;re on the list!
+            </strong>
+            {message ? (
+              <p className="landing-glass-text--dark truncate text-[12px] text-[#DCD0BD]">{message}</p>
+            ) : null}
+          </div>
         </div>
-      </div>
+      </GlassSurface>
     );
   }
 
@@ -70,38 +95,53 @@ export function WaitlistForm({
       onSubmit={handleSubmit}
       className={`waitlist-form ${compact ? "waitlist-form--compact" : ""} ${isLight ? "waitlist-form--light" : ""}`}
     >
-      <div className="waitlist-input-group">
-        <label htmlFor={`waitlist-email-${theme}`} className="sr-only">
-          Email address
-        </label>
-        <Input
-          id={`waitlist-email-${theme}`}
-          type="email"
-          required
-          autoComplete="email"
-          inputMode="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          placeholder="Enter your email to be notified"
-          disabled={status === "loading"}
-          className={
-            isLight
-              ? "waitlist-input h-auto border-black/12 bg-transparent shadow-none focus-visible:ring-0 sm:border-0"
-              : "waitlist-input h-auto border-white/12 bg-transparent shadow-none focus-visible:ring-0 sm:border-0"
-          }
-        />
-        <Button
-          type="submit"
-          disabled={status === "loading"}
-          className={
-            isLight
-              ? "waitlist-submit-btn waitlist-submit-btn--light h-auto rounded-full bg-[#120A00] font-medium text-[#EDEAE4] transition-colors hover:bg-[#291908]"
-              : "waitlist-submit-btn h-auto rounded-full bg-[#F4ECDC] font-medium text-[#120A00] transition-colors hover:bg-[#F4ECDC]/90"
-          }
-        >
-          {status === "loading" ? "Joining…" : "Join waitlist"}
-        </Button>
-      </div>
+      <GlassSurface
+        width="100%"
+        height="auto"
+        borderRadius={28}
+        borderWidth={0.28}
+        brightness={54}
+        opacity={0.82}
+        blur={6}
+        displace={2.2}
+        distortionScale={-190}
+        redOffset={0}
+        greenOffset={12}
+        blueOffset={24}
+        xChannel="R"
+        yChannel="G"
+        backgroundOpacity={1}
+        saturation={1.45}
+        className={`landing-glass-pill landing-glass-nav--dark landing-glass-nav--coffee w-full ${
+          isLight ? "landing-glass-nav--over-light" : ""
+        }`}
+      >
+        <div className="flex min-h-[50px] w-full items-center gap-1.5 p-1.5 pl-4 sm:min-h-[54px]">
+          <label htmlFor={`waitlist-email-${theme}`} className="sr-only">
+            Email address
+          </label>
+          <input
+            id={`waitlist-email-${theme}`}
+            type="email"
+            required
+            autoComplete="email"
+            inputMode="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="Enter your email to be notified"
+            disabled={status === "loading"}
+            className="landing-glass-text--dark min-w-0 flex-1 bg-transparent text-[13.5px] text-[#F4ECDC] outline-none placeholder:text-[#BEB2A0] sm:text-[14.5px]"
+          />
+          <button
+            type="submit"
+            disabled={status === "loading"}
+            className="gal-btn-tactile group inline-flex min-h-[40px] shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-gradient-to-b from-[#F8F2E4] via-[#EFE4CE] to-[#D2C09E] px-4 text-[13px] font-medium whitespace-nowrap text-[#120A00] ring-1 ring-[#120A00]/15 shadow-[0_8px_22px_-6px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(248,242,228,1)] transition-all duration-200 hover:brightness-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F4ECDC]/75 disabled:opacity-60 sm:min-h-[42px] sm:px-5 sm:text-[14px]"
+          >
+            <span>{status === "loading" ? "Joining…" : "Join waitlist"}</span>
+            <ArrowRight className="gal-arrow-shift h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+          </button>
+        </div>
+      </GlassSurface>
 
       {status === "error" && message ? (
         <Alert

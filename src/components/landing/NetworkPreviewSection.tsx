@@ -271,7 +271,7 @@ export function NetworkPreviewSection({
       id="workspace"
       data-obsidian-band="true"
       aria-label="Nexus Network interactive preview"
-      className="relative w-full overflow-hidden bg-[#120A00] pt-[74px] pb-6 md:pt-[62px] sm:pb-8"
+      className="relative w-full overflow-hidden bg-[#120A00] pt-[92px] pb-6 md:pt-[76px] sm:pb-8"
     >
       <div
         ref={(el) => {
@@ -282,7 +282,7 @@ export function NetworkPreviewSection({
       >
         <div
           ref={networkStageRef}
-          className="relative h-[max(588px,min(760px,calc(100svh-76px)))] w-full overflow-hidden bg-[#120A00] sm:h-[max(680px,min(840px,calc(100svh-76px)))] lg:h-[calc(100svh-64px)] lg:min-h-[660px] lg:max-h-[1040px]"
+          className="relative h-[max(588px,min(760px,calc(100svh-96px)))] w-full overflow-hidden bg-[#120A00] sm:h-[max(680px,min(840px,calc(100svh-86px)))] lg:h-[calc(100svh-80px)] lg:min-h-[660px] lg:max-h-[1040px]"
         >
           {/* Subtle top & bottom #120A00 feathered scrims ensuring luminous particle contrast and crisp readability */}
           <div

@@ -168,10 +168,15 @@
   outline-offset: 2px;
 }
 
-/* Landing top navigation bar specialization: zero extra inner padding + adaptive optical legibility over transparent refraction */
+/* Landing pill & navigation specialization: zero outer padding + optical legibility over transparent refraction */
 .landing-glass-nav .glass-surface__content {
   padding: 0;
   justify-content: space-between;
+}
+
+.landing-glass-pill .glass-surface__content {
+  padding: 0;
+  justify-content: stretch;
 }
 
 .landing-glass-nav--light {
@@ -247,12 +252,66 @@
     0 2px 8px rgba(0, 0, 0, 0.22);
 }
 
+.landing-glass-nav--coffee {
+  position: relative;
+  border: none;
+}
+
+.landing-glass-nav--coffee.glass-surface--svg,
+.landing-glass-nav--coffee.glass-surface--fallback {
+  background: rgba(0, 0, 0, var(--glass-frost, 1));
+  box-shadow:
+    0 0 2px 1px rgba(244, 236, 220, 0.36) inset,
+    0 0 12px 4px rgba(244, 236, 220, 0.16) inset,
+    0 12px 34px -10px rgba(0, 0, 0, 0.72),
+    0 2px 8px rgba(0, 0, 0, 0.44);
+}
+
+.landing-glass-nav--coffee.glass-surface--fallback {
+  -webkit-backdrop-filter: blur(22px) saturate(165%) brightness(1.06);
+  backdrop-filter: blur(22px) saturate(165%) brightness(1.06);
+}
+
+.landing-glass-nav--coffee.landing-glass-nav--over-light,
+.landing-glass-nav--coffee.glass-surface--svg.landing-glass-nav--over-light,
+.landing-glass-nav--coffee.glass-surface--fallback.landing-glass-nav--over-light {
+  background: rgba(0, 0, 0, var(--glass-frost, 1));
+  box-shadow:
+    0 0 2px 1px rgba(244, 236, 220, 0.42) inset,
+    0 0 12px 4px rgba(244, 236, 220, 0.18) inset,
+    0 14px 36px -10px rgba(18, 10, 0, 0.44),
+    0 2px 8px rgba(18, 10, 0, 0.24);
+}
+
+.landing-glass-pill.landing-glass-nav--coffee:focus-within {
+  box-shadow:
+    0 0 2px 1px rgba(244, 236, 220, 0.56) inset,
+    0 0 14px 4px rgba(244, 236, 220, 0.22) inset,
+    0 14px 36px -10px rgba(0, 0, 0, 0.78);
+}
+
+.landing-glass-pill--success.landing-glass-nav--coffee {
+  box-shadow:
+    0 0 2px 1px rgba(74, 222, 128, 0.48) inset,
+    0 0 12px 4px rgba(74, 222, 128, 0.18) inset,
+    0 12px 34px -10px rgba(0, 0, 0, 0.72);
+}
+
 @media (prefers-reduced-transparency: reduce) {
   .landing-glass-nav--obsidian,
   .landing-glass-nav--obsidian.glass-surface--svg,
   .landing-glass-nav--obsidian.glass-surface--fallback,
   .landing-glass-nav--obsidian.landing-glass-nav--over-light {
     background: rgba(12, 13, 18, 0.94);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  .landing-glass-nav--coffee,
+  .landing-glass-nav--coffee.glass-surface--svg,
+  .landing-glass-nav--coffee.glass-surface--fallback,
+  .landing-glass-nav--coffee.landing-glass-nav--over-light {
+    background: #000000;
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
   }

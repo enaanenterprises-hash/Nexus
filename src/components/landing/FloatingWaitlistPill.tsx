@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { ArrowRight, Check, X } from "lucide-react";
+import GlassSurface from "./GlassSurface";
 
 export function FloatingWaitlistPill() {
   const [visible, setVisible] = useState(false);
@@ -119,93 +120,89 @@ export function FloatingWaitlistPill() {
   return (
     <aside
       aria-label="Quick waitlist signup"
-      className={`fixed bottom-4 left-1/2 z-40 w-[min(92vw,456px)] -translate-x-1/2 transition-all duration-300 ease-out sm:bottom-5 ${
-        visible ? "pointer-events-auto translate-y-0 opacity-100" : "pointer-events-none translate-y-5 opacity-0"
-      }`}
+      className="pointer-events-none fixed inset-x-0 bottom-4 z-40 flex justify-center px-4 sm:bottom-5"
     >
       <div
-        className={`rounded-full p-1.5 pl-3.5 transition-all duration-300 ${
-          overDark ? "apple-glass--dark" : "apple-glass"
+        className={`w-full max-w-[456px] transition-all duration-300 ease-out ${
+          visible ? "pointer-events-auto translate-y-0 opacity-100" : "pointer-events-none translate-y-5 opacity-0"
         }`}
       >
-        {status === "success" ? (
-          <div className="flex items-center justify-between gap-2 py-1 pr-1" role="status">
-            <div className="flex items-center gap-2.5">
-              <span
-                className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${
-                  overDark ? "bg-[#27c93f] text-[#050507]" : "bg-[#15803d] text-[#EDEAE4]"
-                }`}
+        <GlassSurface
+          width="100%"
+          height="auto"
+          borderRadius={28}
+          borderWidth={0.28}
+          brightness={54}
+          opacity={0.82}
+          blur={6}
+          displace={2.2}
+          distortionScale={-190}
+          redOffset={0}
+          greenOffset={12}
+          blueOffset={24}
+          xChannel="R"
+          yChannel="G"
+          backgroundOpacity={1}
+          saturation={1.45}
+          className={`landing-glass-pill landing-glass-nav--dark landing-glass-nav--coffee w-full ${
+            overDark ? "" : "landing-glass-nav--over-light"
+          } ${status === "success" ? "landing-glass-pill--success" : ""}`}
+        >
+          {status === "success" ? (
+            <div className="flex min-h-[50px] w-full items-center justify-between gap-2 p-1.5 pl-4" role="status">
+              <div className="flex min-w-0 items-center gap-2.5">
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#22c55e] text-[#050507]">
+                  <Check className="h-3.5 w-3.5" strokeWidth={2.5} aria-hidden="true" />
+                </span>
+                <span className="landing-glass-text--dark truncate text-[13.5px] font-medium text-[#4ade80]">
+                  {message}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDismissed(true)}
+                aria-label="Dismiss waitlist bar"
+                className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-[#BEB2A0] transition-colors hover:bg-[#F4ECDC]/[0.09] hover:text-[#F4ECDC] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F4ECDC]/75"
               >
-                <Check className="h-3.5 w-3.5" strokeWidth={2.5} aria-hidden="true" />
-              </span>
-              <span
-                className={`truncate text-[13.5px] font-medium ${
-                  overDark ? "text-[#4ade80]" : "text-[#14532d]"
-                }`}
-              >
-                {message}
-              </span>
+                <X className="h-3.5 w-3.5" strokeWidth={1.8} />
+              </button>
             </div>
-            <button
-              type="button"
-              onClick={() => setDismissed(true)}
-              aria-label="Dismiss waitlist bar"
-              className={`flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors ${
-                overDark
-                  ? "text-[#968A79] hover:bg-[#F4ECDC]/[0.08] hover:text-[#F4ECDC]"
-                  : "text-[#665d55] hover:bg-[#120A00]/[0.06] hover:text-[#120A00]"
-              }`}
-            >
-              <X className="h-3.5 w-3.5" strokeWidth={1.8} />
-            </button>
-          </div>
-        ) : (
-          <form onSubmit={handleSubmit} className="flex items-center gap-1.5">
-            <label htmlFor="floating-waitlist-email" className="sr-only">
-              Email address for open beta
-            </label>
-            <input
-              id="floating-waitlist-email"
-              type="email"
-              required
-              autoComplete="email"
-              inputMode="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              disabled={status === "loading"}
-              placeholder={status === "error" && message ? message : "Enter your email to be notified"}
-              className={`min-h-[38px] min-w-0 flex-1 bg-transparent px-1.5 text-[14px] focus:outline-none ${
-                overDark
-                  ? "text-[#F4ECDC] placeholder:text-[#A89C8B]"
-                  : "text-[#120A00] placeholder:text-[#665d55]"
-              }`}
-            />
-            <button
-              type="submit"
-              disabled={status === "loading"}
-              className={`gal-btn-tactile inline-flex min-h-[38px] shrink-0 cursor-pointer items-center gap-1 rounded-full px-4 text-[13.5px] font-medium focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-60 ${
-                overDark
-                  ? "bg-[#F4ECDC] text-[#120A00] hover:bg-[#F4ECDC] focus-visible:outline-[#F4ECDC]/75"
-                  : "bg-[#120A00] text-[#EDEAE4] hover:bg-[#291908] focus-visible:outline-[#120A00]"
-              }`}
-            >
-              <span>{status === "loading" ? "…" : "Join beta"}</span>
-              <ArrowRight className="gal-arrow-shift h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              onClick={() => setDismissed(true)}
-              aria-label="Dismiss waitlist bar"
-              className={`flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 ${
-                overDark
-                  ? "text-[#968A79] hover:bg-[#F4ECDC]/[0.08] hover:text-[#F4ECDC] focus-visible:outline-[#F4ECDC]/75"
-                  : "text-[#665d55] hover:bg-[#120A00]/[0.06] hover:text-[#120A00] focus-visible:outline-[#120A00]"
-              }`}
-            >
-              <X className="h-3.5 w-3.5" strokeWidth={1.8} />
-            </button>
-          </form>
-        )}
+          ) : (
+            <form onSubmit={handleSubmit} className="flex min-h-[50px] w-full items-center gap-1.5 p-1.5 pl-4">
+              <label htmlFor="floating-waitlist-email" className="sr-only">
+                Email address for open beta
+              </label>
+              <input
+                id="floating-waitlist-email"
+                type="email"
+                required
+                autoComplete="email"
+                inputMode="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                disabled={status === "loading"}
+                placeholder={status === "error" && message ? message : "Enter your email to be notified"}
+                className="landing-glass-text--dark min-h-[38px] min-w-0 flex-1 bg-transparent px-1 text-[14px] text-[#F4ECDC] placeholder:text-[#BEB2A0] focus:outline-none"
+              />
+              <button
+                type="submit"
+                disabled={status === "loading"}
+                className="gal-btn-tactile inline-flex min-h-[38px] shrink-0 cursor-pointer items-center gap-1 rounded-full bg-gradient-to-b from-[#F8F2E4] via-[#EFE4CE] to-[#D2C09E] px-4 text-[13.5px] font-medium text-[#120A00] ring-1 ring-[#120A00]/15 shadow-[0_8px_22px_-6px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(248,242,228,1)] transition-all duration-200 hover:brightness-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F4ECDC]/75 disabled:opacity-60"
+              >
+                <span>{status === "loading" ? "…" : "Join beta"}</span>
+                <ArrowRight className="gal-arrow-shift h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setDismissed(true)}
+                aria-label="Dismiss waitlist bar"
+                className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-[#BEB2A0] transition-colors hover:bg-[#F4ECDC]/[0.09] hover:text-[#F4ECDC] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F4ECDC]/75"
+              >
+                <X className="h-3.5 w-3.5" strokeWidth={1.8} />
+              </button>
+            </form>
+          )}
+        </GlassSurface>
       </div>
     </aside>
   );

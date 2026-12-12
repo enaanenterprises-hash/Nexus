@@ -356,7 +356,7 @@ export function PerspectiveExtensionGallery() {
         style={{ perspective: "1200px", perspectiveOrigin: "84% 48%" }}
       >
         <div
-          className="-mt-1 -ml-6 flex w-full shrink-0 flex-col gap-2.5 pt-1 sm:-ml-6 sm:gap-3.5 sm:pt-2 lg:mt-0 lg:-ml-8 lg:gap-4 lg:pt-[64px] xl:pt-[68px]"
+          className="-mt-1 -ml-6 flex w-full shrink-0 flex-col gap-2.5 pt-1 sm:-ml-6 sm:gap-3.5 sm:pt-2 lg:mt-0 lg:-ml-8 lg:gap-4 lg:pt-[70px] xl:pt-[74px]"
           style={{
             transform: "rotateY(16deg) rotateX(1deg)",
             transformOrigin: "left center",
